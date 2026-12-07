@@ -44,6 +44,18 @@
 
 ---
 
+## What's NEW!
+
+- [2026/12] 🔥 **Blackwell 1× B300 Persistent Megakernel + NVFP4/FP8 + DFlash2**: In-tree SM103a persistent megakernel paired with Four-Six NVFP4+FP8 mixed-precision PTQ and DFlash2 speculative decoding accelerates `Qwen3.8-27B` to **1,196.9 tok/s** dual-image multimodal decode (**1,282.7 tok/s** text-only, TTFT **51.65 ms**, **1.87×** over stock NVFP4+DFlash2 with 100% AST match). See [Hardware Profiles & Kernels](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html).
+- [2026/12] 🔥 **Single-GPU 3-Service CUDA MPS Co-Location**: Generic CUDA MPS orchestration (`ruainfer/orchestrator/mps.py`) co-locates `Qwen3.8-27B`, `Molmo2-8B-NVFP4`, and vLLM-pooled `FastSAM-x + SigLIP2` on a single B300, cutting combined 1-turn cycle latency by **36.1%** (`706.4 ms → 451.1 ms` p50) and saving **9.5 GiB** VRAM (`184.7 → 175.2 GiB`). See [Stacks, Engines & MPS](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/stacks.html).
+- [2026/12] 🔥 **Low-Latency Perception Acceleration (`point_ngram` & CUDA-Graphed Pooling)**: Added `point_ngram` speculative decoding for `Molmo2-8B` (**60.5 ms** warm on B300, **91.6 ms** on H100, **145.6 ms** on A800, `0 px` drift) and CUDA-Graphed `FastSAM-x + SigLIP2` pooling (**17.7 ms** parity / **29.1 ms** RPC E2E on B300 — **5.43× / 3.22×** speedup; **9.26 ms** on H100; **21.9 ms** on A800). See [Benchmarks](https://rlinf.github.io/RUAInfer/en/rst_source/benchmarks/index.html).
+- [2026/12] 🔥 **8× H100 (SM90) Fused Hopper Kernels & 8× A800 (SM80) DFlash2**: Shipped SM90 custom CUDA kernels (GDN MTP / Split-V, MNNVL AR+Norm, fused QK-Norm/MRoPE/Gate) reaching **522.1 tok/s** FP8 / **430.1 tok/s** BF16 multimodal decode (`DP=2×TP=4` up to **14,323.2 tok/s** at `c=128`), plus 8× A800 BF16 DFlash2 (`K=7`) reaching **574.5 tok/s** (`0.344 s` tool-call p50). See [Hardware Profiles & Kernels](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html).
+- [2026/12] 🔥 **RUA-Native Closed-Loop Runtime Primitives**: Added ingress media offload (`ruainfer/media/`), cross-role `frame_ref` (`ruainfer://frame/<id>`) observation ring buffer, `supersede_group` stale-drop & active stream abort, episode KV cache eviction, and dual-codec `msgpack` + `/dev/shm` zero-copy Role RPC. See [Serving Interfaces & Role Contracts](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html).
+- [2026/12] 🔥 **RPent-lento × RUAInfer Asynchronous Closed-Loop Evaluation**: Paired `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps on 1× B300) reaches **47.5% (19/40)** SR@2000 (**+7.5 pp** over Sync Baseline **40.0%**, **80.0%** on `LIBERO-Object`, mean observer latency **0.179 s**), alongside real-world (`33.5 s → 17.6 s`) and simulation demos. See the [Leaderboard](#leaderboard--verified-benchmarks).
+- [2026/12] 🔥 **Initial Open-Source Release & Bilingual Docs**: Released standalone CPU core + `RUAInferClient` SDK, `lento` stack configs (A800/H100/B300), pluggable `vLLM` / `SGLang` / `Strata9` / `PyTorch` engine registry, and online docs: [English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/).
+
+---
+
 ## Architecture
 
 <div align="center">

@@ -44,6 +44,18 @@
 
 ---
 
+## 最新动态
+
+- [2026/12] 🔥 **Blackwell 单卡 B300 Persistent Megakernel + NVFP4/FP8 + DFlash2**：内嵌 SM103a 持久核结合 Four-Six NVFP4+FP8 混合精度量化与 DFlash2 投机解码，将 `Qwen3.8-27B` 双图多模态解码推至 **1,196.9 tok/s**（纯文本 **1,282.7 tok/s**，TTFT **51.65 ms**，较无 Megakernel 提速 **1.87×**，AST 100% 一致）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
+- [2026/12] 🔥 **单卡三服务通用 CUDA MPS 混部**：通过通用 MPS 编排（`ruainfer/orchestrator/mps.py`）在单张 B300 上混部 `Qwen3.8-27B`、`Molmo2-8B-NVFP4` 与 vLLM pooling 版 `FastSAM-x + SigLIP2`，将单轮联合推理耗时压缩 **36.1%**（`706.4 ms → 451.1 ms` p50），同时节省 **9.5 GiB** 显存（`184.7 → 175.2 GiB`）。详见[推理栈、引擎与 MPS](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/stacks.html)。
+- [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
+- [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
+- [2026/12] 🔥 **RUA 原生实时物理闭环运行时原语**：内置入口媒体流处理（`ruainfer/media/`）、跨角色 `frame_ref`（`ruainfer://frame/<id>`）观测环形缓冲、`supersede_group` 陈旧请求丢弃与在途流主动中止、Episode 级 KV Cache 驱逐，以及 `msgpack` + `/dev/shm` 零拷贝 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
+- [2026/12] 🔥 **RPent-lento × RUAInfer 异步闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局）配对评测中，异步方案 `SR@2000` 达 **47.5% (19/40)**（较无异步 Observer 同步基线 **40.0%** 提升 **+7.5 pp**，`LIBERO-Object` 达 **80.0%**，Observer 均延 **0.179 s**），并同步发布真机（`33.5 s → 17.6 s`）与仿真对比演示。详见[性能榜单与实测基准](#性能榜单与实测基准)。
+- [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
+
+---
+
 ## 系统架构
 
 <div align="center">
