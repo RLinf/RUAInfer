@@ -54,4 +54,4 @@
 
 - **8× A800 (``a800.yaml``)** ：SM80 缺少硬件 FP8/NVFP4 TensorCore，全栈采用无损 BF16（ ``Qwen3.8-27B``TP=8 低并发用 DFlash2、中并发用 MTP3、``c>=64`` 关闭投机；``Molmo2-8B`` 位于 GPU 6；``FastSAM-x + SigLIP2`` 位于 GPU 7）。
 - **8× H100 (``h100.yaml``)** ：SM90a Hopper CUDA 算子加速 GDN 解码（ ``grid_v=4``）、MNNVL AllReduce + GemmaRMSNorm 融合与 ``--local-argmax-reduction``，支持 ``TP=8`` 低延迟与 ``DP=2 × TP=4`` FP8 高吞吐拓扑。
-- **1× B300 (``b300.yaml``)** ：严格单卡部署（ ``max_gpus: 1``，275 GiB HBM3e），结合离线 Four-Six NVFP4 + 静态 FP8 量化（ ``scripts/quantize/export_qwen38_nvfp4.py``、``export_molmo2_nvfp4.py``）、内嵌 SM103a Persistent Megakernel + DFlash2，以及通用单卡 CUDA MPS 实现三服务（ ``VLLM::EngineCore`` ）同卡混部。
+- **1× B300 (``b300.yaml``)** ：严格单卡部署（ ``max_gpus: 1``，275 GiB HBM3e），结合离线 Four-Six NVFP4 + 静态 FP8 量化（ ``scripts/quantize/export_qwen38_nvfp4.py``、``export_molmo2_nvfp4.py``）、集成自上游 `PEAR <https://github.com/mit-han-lab/pear>`_ 的 SM103a Persistent Megakernel + DFlash2（RUAInfer 负责将其封装集成到多角色 vLLM 栈并结合通用 CUDA MPS 实现单卡混部），以及通用单卡 CUDA MPS 实现三服务（ ``VLLM::EngineCore`` ）同卡混部。

@@ -5,6 +5,12 @@ NVFP4 (`M=4` vs `M=6` per-block MSE selection) + static FP8 quantization helpers
 for NVIDIA Blackwell (`sm_103a` B300/B200) and RTX Blackwell (`sm_120` RTX 5090 /
 RTX PRO 6000).
 
+## Upstream Attribution
+
+- **Blackwell Megakernels**: The SM103a/SM120 persistent decode and draft-verify megakernels (`blackwell/`, `rtx_blackwell/`, `deploy_kernels.py`, `worker_extension.py`) are directly integrated and adapted from **MIT HAN Lab's [PEAR](https://github.com/mit-han-lab/pear)** (`pear/models/qwen3_5/deploy/`, Apache-2.0, [arXiv:2611.18562](https://arxiv.org/abs/2611.18562)).
+- **Speculative Drafting & Quantization**: Block-diffusion drafting uses upstream **DFlash / DFlash2**, and NVFP4 mixed-precision block scaling follows upstream **Four-Six**.
+- **RUAInfer's Contribution**: Packaging these upstream Blackwell kernels and quantization utilities behind RUAInfer's hardware validation, multi-role `VllmEngineBackend`, and single-GPU 3-service CUDA MPS co-location stack (`ruainfer/orchestrator/mps.py`).
+
 ## Layout
 
 - `blackwell/nvfp4/`: SM103a NVFP4+FP8 persistent decode megakernel + fused DFlash2 draft kernel (`csrc/`, `draft/`, `extension.py`, `runner.py`, `schedule.py`, `step.py`)

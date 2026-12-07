@@ -21,7 +21,7 @@ Design Goals
 4. **Multi-Engine & Hardware Acceleration**:
 
    - Pluggable serving engines: ``vllm`` (default datacenter serving), ``sglang`` (plugin slot), ``strata9`` (edge / on-device engine target), and ``pytorch`` (direct execution).
-   - Tuned profiles for **A800 (SM80 BF16)**, **H100 (SM90 BF16/FP8 + Hopper CUDA kernels)**, and **B300 (SM103a NVFP4/FP8 Persistent Megakernel + DFlash2)**, plus placeholder profiles for **RTX 4090** and **Domestic GPUs** (``TBD``).
+   - Tuned profiles for **A800 (SM80 BF16)**, **H100 (SM90 BF16/FP8 + Hopper CUDA kernels)**, and **B300 (integrated upstream PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2)**, plus placeholder profiles for **RTX 4090** and **Domestic GPUs** (``TBD``).
    - Generic CUDA MPS management (``ruainfer/orchestrator/mps.py``) configurable per hardware YAML (enabled by default on 1-GPU B300).
 
 RUA-Native Infrastructure Capabilities
@@ -64,4 +64,4 @@ RUA-Native Infrastructure Capabilities
 Acknowledgements & References
 -----------------------------
 
-RUAInfer acknowledges and references **PEAR** (persistent megakernel & SM103a cooperative draft-target execution), **RPent**, **vLLM**, **SGLang**, **Strata9** (edge inference engine target), **DFlash / DFlash2**, **Four-Six**, **FlashInfer**, and upstream foundation models (**Qwen3.8**, **Molmo 2**, **FastSAM**, **SigLIP 2**, and **SAM 3**). See ``NOTICE`` and ``CITATION.cff`` at the repository root.
+RUAInfer clearly distinguishes upstream open-source research components from RUAInfer's own engineering: ``ruainfer/engines/kernels/sm103_blackwell/`` directly integrates and adapts Blackwell SM103a/SM120 persistent megakernels from **PEAR** (`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_, Apache-2.0), **RPent**, **vLLM**, **SGLang**, **Strata9** (edge inference engine target), **DFlash / DFlash2**, **Four-Six**, **FlashInfer**, and upstream foundation models (**Qwen3.8**, **Molmo 2**, **FastSAM**, **SigLIP 2**, and **SAM 3**). See ``NOTICE`` and ``CITATION.cff`` at the repository root.

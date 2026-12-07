@@ -107,7 +107,7 @@
      - 归档来源
    * - ``Qwen3.8-27B-r32`` (1× B300)
      - vLLM NVFP4+DFlash2 无 Megakernel (219.07 ms, 579.72 tok/s)
-     - 内嵌 SM103a NVFP4+FP8 Megakernel + DFlash2
+     - 集成 PEAR SM103a Megakernel + Four-Six NVFP4 + DFlash2
      - TTFT **51.65 ms**（双图）/ 38.37 ms（纯文本），L1 p50 **117.33 ms** (**1,082.41 tok/s**，**1.87×**)，Long-Decode 1,196.90–1,282.71 tok/s
      - ``b300/r32_nvfp4_in_tree_megakernel.json``
    * - ``Molmo2-8B-NVFP4`` (1× B300)

@@ -37,8 +37,8 @@
         "zh": "解码 tok/s ↑"
       },
       "note": {
-        "en": "B300 NVFP4+DFlash2+Megakernel reaches 1,196.9 tok/s (dual-img mm, ITL 0.84 ms) and 1,282.7 tok/s (text-only).",
-        "zh": "B300 NVFP4+DFlash2+Megakernel 在双图多模态下达 1,196.9 tok/s（ITL 0.84 ms），纯文本达 1,282.7 tok/s。"
+        "en": "Integrating PEAR SM103a megakernel + Four-Six NVFP4 + DFlash2 reaches 1,196.9 tok/s (dual-img mm, ITL 0.84 ms) / 1,282.7 tok/s (text-only).",
+        "zh": "集成上游 PEAR SM103a Megakernel + Four-Six NVFP4 + DFlash2 达 1,196.9 tok/s（双图多模态）/ 1,282.7 tok/s（纯文本）。"
       },
       "bars": [
         {

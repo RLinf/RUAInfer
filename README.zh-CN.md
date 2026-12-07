@@ -46,7 +46,7 @@
 
 ## 最新动态
 
-- [2026/12] 🔥 **Blackwell 单卡 B300 Persistent Megakernel + NVFP4/FP8 + DFlash2**：内嵌 SM103a 持久核结合 Four-Six NVFP4+FP8 混合精度量化与 DFlash2 投机解码，将 `Qwen3.8-27B` 双图多模态解码推至 **1,196.9 tok/s**（纯文本 **1,282.7 tok/s**，TTFT **51.65 ms**，较无 Megakernel 提速 **1.87×**，AST 100% 一致）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
+- [2026/12] 🔥 **集成上游 PEAR SM103a Megakernel + Four-Six NVFP4 + DFlash2（1× B300）**：将 MIT HAN Lab 开源项目 **[PEAR](https://github.com/mit-han-lab/pear)** 的 Blackwell SM103a 持久核与上游 **Four-Six** NVFP4/FP8 混合精度量化、**DFlash2** 投机解码集成进 RUAInfer 多角色 vLLM 服务栈，在单卡 B300 上实现 `Qwen3.8-27B` 双图多模态解码 **1,196.9 tok/s**（纯文本 **1,282.7 tok/s**，TTFT **51.65 ms**，较无 Megakernel 基线提速 **1.87×**，AST 100% 一致）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
 - [2026/12] 🔥 **单卡三服务通用 CUDA MPS 混部**：通过通用 MPS 编排（`ruainfer/orchestrator/mps.py`）在单张 B300 上混部 `Qwen3.8-27B`、`Molmo2-8B-NVFP4` 与 vLLM pooling 版 `FastSAM-x + SigLIP2`，将单轮联合推理耗时压缩 **36.1%**（`706.4 ms → 451.1 ms` p50），同时节省 **9.5 GiB** 显存（`184.7 → 175.2 GiB`）。详见[推理栈、引擎与 MPS](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/stacks.html)。
 - [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
 - [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
@@ -122,7 +122,7 @@
 
 | 角色 / 模型 | 基线配置 | RUAInfer 优化配置 | 实测加速比 / 指标 | 归档证据 |
 |---|---|---|---|---|
-| **Planner (`Qwen3.8-27B-r32`, 1×B300)** | 无 Megakernel NVFP4+DFlash2（`219.07 ms`, `579.72 tok/s`）/ BF16 Megakernel（`240.19 ms`, `528.76 tok/s`） | **内嵌 SM103a NVFP4+FP8 Megakernel + DFlash2** | TTFT **`51.65 ms`**（双图）/ `38.37 ms`（纯文本），L1 p50 **`117.33 ms`**（**`1,082.41 tok/s`**，较无 Megakernel **`1.87×`**），长解码 **`1,196.90–1,282.71 tok/s`**，`157,012 MiB`，`100%` AST/数学一致 | [`r32_nvfp4_in_tree_megakernel.json`](benchmarks/results/b300/r32_nvfp4_in_tree_megakernel.json) |
+| **Planner (`Qwen3.8-27B-r32`, 1×B300)** | 无 Megakernel NVFP4+DFlash2（`219.07 ms`, `579.72 tok/s`）/ BF16 Megakernel（`240.19 ms`, `528.76 tok/s`） | **集成上游 [PEAR](https://github.com/mit-han-lab/pear) SM103a Megakernel + Four-Six NVFP4/FP8 + DFlash2** | TTFT **`51.65 ms`**（双图）/ `38.37 ms`（纯文本），L1 p50 **`117.33 ms`**（**`1,082.41 tok/s`**，较无 Megakernel **`1.87×`**），长解码 **`1,196.90–1,282.71 tok/s`**，`157,012 MiB`，`100%` AST/数学一致 | [`r32_nvfp4_in_tree_megakernel.json`](benchmarks/results/b300/r32_nvfp4_in_tree_megakernel.json) |
 | **Planner 多并发 (`1×B300`, 无 Megakernel)** | — | `r32_nvfp4_conc` | `c=1`：`581.14 tok/s`，`c=4`：`639.18 tok/s`，`c=8`：**`968.95 tok/s`** | [`r32_nvfp4_conc.json`](benchmarks/results/b300/r32_nvfp4_conc.json) |
 | **Grounder (`Molmo2-8B-NVFP4`, 1×B300)** | `B0_R2_JSON_Baseline`（Cold-1 `149.90` / B2-Cold `169.69 ms`） | **`P0` (NVFP4 + `point_ngram`)** / `B2` (`msgpack`) | Single-Warm **`60.47 ms`**（Prewarm `47.39 ms`、Batch2-Warm `73.59 ms`）/ Cold-1 **`123.08 ms`**（`27,902–44,450 MiB`） | [`p0_molmo_ablation.json`](benchmarks/results/b300/p0_molmo_ablation.json), [`round3_molmo_ablation.json`](benchmarks/results/b300/round3_molmo_ablation.json) |
 | **Segmenter (`FastSAM-x + SigLIP2`, vLLM pooling)** | `F0_Legacy_InProcess`（均值 `95.55 ms` / p50 `95.79 ms`, `2,450 MiB`） | **`F1_vLLM_Parity`** / **`F3_vLLM_RPC_E2E`** | `F1`：均值 **`17.60 ms`** / p50 `17.73 ms`（**`5.43×`**）；`F3` RPC E2E：均值 **`29.63 ms`** / p50 `29.09 ms`（**`3.22×`**），`4,142 MiB` | [`fastsam_vllm_ablation.json`](benchmarks/results/b300/fastsam_vllm_ablation.json) |
@@ -268,7 +268,7 @@ if ground_res.found and ground_res.point_xy is not None:
 
 RUAInfer 的架构设计与内核优化参考、致谢并集成了以下开源项目与研究成果（完整归属清单见 [`NOTICE`](NOTICE)）：
 
-- **[PEAR](NOTICE)**：为我们单卡 B300 (SM103a) Persistent Megakernel 持久核调度与协同草稿-验证执行提供了核心设计参考。
+- **[PEAR (MIT HAN Lab)](https://github.com/mit-han-lab/pear)**（[arXiv:2611.18562](https://arxiv.org/abs/2611.18562)，Apache-2.0）：提供 `ruainfer/engines/kernels/sm103_blackwell/` 所集成的上游 Blackwell SM103a/SM120 持久核与草稿-验证核（完整归属见 [`NOTICE`](NOTICE)）。
 - **[RPent](https://github.com/RLinf/RPent)**：上层 Robot Use Agent (RUA) 多智能体框架与 `lento` 双循环异步执行架构。
 - **[vLLM](https://github.com/vllm-project/vllm)** 与 **[SGLang](https://github.com/sgl-project/sglang)**：高吞吐 PagedAttention、Pooling Runner、投机解码与结构化输出服务引擎。
 - **Strata9**：RUAInfer 内置接入槽位的端侧具身推理引擎目标。

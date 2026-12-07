@@ -107,7 +107,7 @@ All figures below come directly from archived JSON measurements under ``benchmar
      - Source
    * - ``Qwen3.8-27B-r32`` (1x B300)
      - vLLM NVFP4+DFlash2 w/o Megakernel (219.07 ms, 579.72 tok/s)
-     - In-tree SM103a NVFP4+FP8 Megakernel + DFlash2
+     - Integrated PEAR SM103a Megakernel + Four-Six NVFP4 + DFlash2
      - TTFT **51.65 ms** (mm) / 38.37 ms (text), L1 p50 **117.33 ms** (**1,082.41 tok/s**, **1.87x**), Long-Decode 1,196.90–1,282.71 tok/s
      - ``b300/r32_nvfp4_in_tree_megakernel.json``
    * - ``Molmo2-8B-NVFP4`` (1x B300)

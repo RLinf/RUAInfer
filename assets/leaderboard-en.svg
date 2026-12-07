@@ -73,8 +73,8 @@
     </g>
     <line x1="16" x2="604" y1="381" y2="381" stroke="#e4dfea"/>
     <text x="16" y="400" class="detail">
-      <tspan x="16" dy="0">* B300 NVFP4+DFlash2+Megakernel reaches 1,196.9 tok/s (dual-img mm, ITL 0.84 ms) and</tspan>
-      <tspan x="16" dy="17">1,282.7 tok/s (text-only).</tspan>
+      <tspan x="16" dy="0">* Integrating PEAR SM103a megakernel + Four-Six NVFP4 + DFlash2 reaches 1,196.9 tok/s</tspan>
+      <tspan x="16" dy="17">(dual-img mm, ITL 0.84 ms) / 1,282.7 tok/s (text-only).</tspan>
     </text>
   </g>
   <g transform="translate(670,104)">
