@@ -1,0 +1,93 @@
+{
+  "quantization": "none",
+  "speculative": null,
+  "gpu_memory_utilization": 0.14,
+  "load_s": 51.81,
+  "vram_mib": 39022,
+  "first_live_call_ms": 134.85,
+  "cold_512_avg_ms": 75.9,
+  "cold_1024_avg_ms": 99.53,
+  "same_frame_q1_cold_ms": 75.38,
+  "same_frame_q2_q4_cached_avg_ms": 2039.82,
+  "same_frame_4q_total_ms": 6194.83,
+  "batch_2_same_frame_ms": 83.53,
+  "batch_4_total_ms": 98.28,
+  "batch_4_qps": 40.7,
+  "concurrency_throughput": {
+    "1": {
+      "distinct_total_ms": 76.97,
+      "distinct_qps": 12.99,
+      "same_frame_total_ms": 76.21,
+      "same_frame_qps": 13.12
+    },
+    "4": {
+      "distinct_total_ms": 106.77,
+      "distinct_qps": 37.46,
+      "same_frame_total_ms": 93.49,
+      "same_frame_qps": 42.79
+    },
+    "8": {
+      "distinct_total_ms": 127.14,
+      "distinct_qps": 62.92,
+      "same_frame_total_ms": 112.4,
+      "same_frame_qps": 71.17
+    },
+    "16": {
+      "distinct_total_ms": 147.69,
+      "distinct_qps": 108.33,
+      "same_frame_total_ms": 143.44,
+      "same_frame_qps": 111.55
+    }
+  },
+  "points_512": {
+    "black bowl": [
+      153.088,
+      278.528
+    ],
+    "white plate": [
+      372.224,
+      333.824
+    ],
+    "red coffee mug": [
+      246.784,
+      231.424
+    ],
+    "green bottle": [
+      409.088,
+      132.608
+    ]
+  },
+  "answers_sample": {
+    "black bowl": "<points coords=\"1 1 299 544\">",
+    "white plate": "<points coords=\"1 1 727 652\">",
+    "red coffee mug": "<points coords=\"1 1 482 452\">",
+    "green bottle": "<points coords=\"1 1 799 259\">"
+  },
+  "mean_pixel_l2_vs_bf16": 0.92,
+  "method_checks_valid": {
+    "ground": true,
+    "ground_surface": true,
+    "observation_target": true,
+    "inventory": true,
+    "inspect_articulation": true,
+    "inspect_fact": true
+  },
+  "inventory_sample": [
+    "table",
+    "cup",
+    "bottle",
+    "plate",
+    "cube"
+  ],
+  "engine_stats": {
+    "backend": "vllm",
+    "checkpoint": "<work_dir>/models/Molmo2-8B",
+    "quantization": "none",
+    "speculative_method": null,
+    "calls": 86,
+    "point_fast_calls": 83,
+    "image_cache_hits": 38,
+    "image_cache_misses": 48
+  },
+  "label": "r2_none_none"
+}

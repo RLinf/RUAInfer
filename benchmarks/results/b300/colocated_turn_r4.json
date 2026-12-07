@@ -1,0 +1,1729 @@
+{
+  "gpu": "NVIDIA B300 SXM6 AC (GPU 0 ONLY)",
+  "round3_reference": {
+    "Mode_S_Serial": 368.18,
+    "Mode_D1_SafeOverlap": 349.59,
+    "Mode_D2_FullOverlap": 307.66
+  },
+  "suites": {
+    "R4_NoMPS_Crop8": {
+      "use_mps": false,
+      "molmo_max_crops": null,
+      "vram_after_qwen_mib": 130084,
+      "vram_after_molmo_mib": 158012,
+      "vram_all_3_colocated_mib": 168068,
+      "qwen_preflight": null,
+      "modes": {
+        "Mode_S_Serial": {
+          "steady_avg_total_ms": 317.38,
+          "steady_hz": 3.15,
+          "steady_min_total_ms": 314.63,
+          "steady_avg_stage1_sam3_ms": 59.89,
+          "steady_avg_molmo_prewarm_ms": 0.0,
+          "steady_avg_stage2_qwen38_ms": 117.64,
+          "steady_avg_stage2_decode_tok_s": 1382.2,
+          "steady_avg_stage3_molmo2_ms": 131.55,
+          "steady_avg_stage4_sam3_pt_ms": 8.24,
+          "steady_avg_point_iou": 0.999315,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 81.5,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 117.7,
+              "stage2_qwen38_ttft_ms": 88.62,
+              "stage2_qwen38_tokens": 47,
+              "stage2_qwen38_decode_tok_s": 1581.7,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 199.2,
+              "stage3_molmo2_ms": 135.89,
+              "stage4_sam3_pt_ms": 11.53,
+              "total_turn_ms": 346.68,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 60.53,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 120.0,
+              "stage2_qwen38_ttft_ms": 82.08,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1318.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 180.53,
+              "stage3_molmo2_ms": 131.65,
+              "stage4_sam3_pt_ms": 8.35,
+              "total_turn_ms": 320.6,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 59.56,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 117.05,
+              "stage2_qwen38_ttft_ms": 83.34,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1334.7,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 176.61,
+              "stage3_molmo2_ms": 131.96,
+              "stage4_sam3_pt_ms": 8.27,
+              "total_turn_ms": 316.91,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999526
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 59.58,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 115.86,
+              "stage2_qwen38_ttft_ms": 82.37,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1493.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 175.44,
+              "stage3_molmo2_ms": 131.04,
+              "stage4_sam3_pt_ms": 8.1,
+              "total_turn_ms": 314.63,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            }
+          ]
+        },
+        "Mode_D1_SafeOverlap": {
+          "steady_avg_total_ms": 325.38,
+          "steady_hz": 3.07,
+          "steady_min_total_ms": 323.17,
+          "steady_avg_stage1_sam3_ms": 115.58,
+          "steady_avg_molmo_prewarm_ms": 113.27,
+          "steady_avg_stage2_qwen38_ms": 114.86,
+          "steady_avg_stage2_decode_tok_s": 1511.7,
+          "steady_avg_stage3_molmo2_ms": 85.08,
+          "steady_avg_stage4_sam3_pt_ms": 9.42,
+          "steady_avg_point_iou": 0.999237,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 116.76,
+              "molmo_prewarm_ms": 115.13,
+              "stage2_qwen38_ms": 119.8,
+              "stage2_qwen38_ttft_ms": 81.76,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1314.3,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 237.09,
+              "stage3_molmo2_ms": 84.79,
+              "stage4_sam3_pt_ms": 8.54,
+              "total_turn_ms": 330.49,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999368
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 115.86,
+              "molmo_prewarm_ms": 114.76,
+              "stage2_qwen38_ms": 112.44,
+              "stage2_qwen38_ttft_ms": 82.87,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1690.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 228.75,
+              "stage3_molmo2_ms": 84.88,
+              "stage4_sam3_pt_ms": 9.5,
+              "total_turn_ms": 323.21,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999447
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 115.48,
+              "molmo_prewarm_ms": 112.57,
+              "stage2_qwen38_ms": 112.06,
+              "stage2_qwen38_ttft_ms": 82.52,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1523.3,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 227.9,
+              "stage3_molmo2_ms": 85.77,
+              "stage4_sam3_pt_ms": 9.44,
+              "total_turn_ms": 323.17,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 115.39,
+              "molmo_prewarm_ms": 112.49,
+              "stage2_qwen38_ms": 120.07,
+              "stage2_qwen38_ttft_ms": 82.22,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1321.0,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 235.78,
+              "stage3_molmo2_ms": 84.6,
+              "stage4_sam3_pt_ms": 9.31,
+              "total_turn_ms": 329.77,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998974
+            }
+          ]
+        },
+        "Mode_D2_FullOverlap": {
+          "steady_avg_total_ms": 282.71,
+          "steady_hz": 3.54,
+          "steady_min_total_ms": 273.41,
+          "steady_avg_stage1_sam3_ms": 176.52,
+          "steady_avg_molmo_prewarm_ms": 173.41,
+          "steady_avg_stage2_qwen38_ms": 198.83,
+          "steady_avg_stage2_decode_tok_s": 821.8,
+          "steady_avg_stage3_molmo2_ms": 73.58,
+          "steady_avg_stage4_sam3_pt_ms": 9.2,
+          "steady_avg_point_iou": 0.999105,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 169.86,
+              "molmo_prewarm_ms": 167.31,
+              "stage2_qwen38_ms": 194.94,
+              "stage2_qwen38_ttft_ms": 151.33,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1077.8,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 196.15,
+              "stage3_molmo2_ms": 82.57,
+              "stage4_sam3_pt_ms": 9.5,
+              "total_turn_ms": 288.21,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999447
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 176.23,
+              "molmo_prewarm_ms": 178.97,
+              "stage2_qwen38_ms": 198.28,
+              "stage2_qwen38_ttft_ms": 143.98,
+              "stage2_qwen38_tokens": 49,
+              "stage2_qwen38_decode_tok_s": 883.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 198.97,
+              "stage3_molmo2_ms": 69.13,
+              "stage4_sam3_pt_ms": 9.19,
+              "total_turn_ms": 277.29,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 175.1,
+              "molmo_prewarm_ms": 170.25,
+              "stage2_qwen38_ms": 193.87,
+              "stage2_qwen38_ttft_ms": 143.96,
+              "stage2_qwen38_tokens": 36,
+              "stage2_qwen38_decode_tok_s": 701.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 195.22,
+              "stage3_molmo2_ms": 68.81,
+              "stage4_sam3_pt_ms": 9.38,
+              "total_turn_ms": 273.41,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 178.22,
+              "molmo_prewarm_ms": 171.0,
+              "stage2_qwen38_ms": 204.33,
+              "stage2_qwen38_ttft_ms": 145.26,
+              "stage2_qwen38_tokens": 53,
+              "stage2_qwen38_decode_tok_s": 880.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 205.6,
+              "stage3_molmo2_ms": 82.81,
+              "stage4_sam3_pt_ms": 9.03,
+              "total_turn_ms": 297.44,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998895
+            }
+          ]
+        }
+      },
+      "sam3_stats": {
+        "backend": "vllm",
+        "vllm_registered": true,
+        "precision": "bf16",
+        "fp8_layers_converted": 0,
+        "backbone_mode": "cudagraph",
+        "backbone_batch2_graph": true,
+        "backbone_batch2_calls": 13,
+        "grounding_graph_enabled": true,
+        "max_image_cache": 8,
+        "image_cache_hits": 13,
+        "image_cache_misses": 26,
+        "text_cache_hits": 168,
+        "text_cache_misses": 7,
+        "batched_category_calls": 26,
+        "grounding_mode": "compile_cudagraph",
+        "grounding_graph_buckets": [
+          1,
+          8
+        ],
+        "grounding_graph_hits": 17,
+        "pair16_graph_hits": 15,
+        "grounding_graph_fallbacks": 0,
+        "resident_images": 8,
+        "resident_texts": 7
+      },
+      "molmo_stats": {
+        "backend": "vllm",
+        "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+        "quantization": "nvfp4",
+        "speculative_method": "point_ngram",
+        "max_crops": null,
+        "calls": 26,
+        "point_fast_calls": 26,
+        "prewarm_calls": 9,
+        "image_cache_hits": 9,
+        "image_cache_misses": 13
+      }
+    },
+    "R4_MPS_Crop8": {
+      "use_mps": true,
+      "molmo_max_crops": null,
+      "vram_after_qwen_mib": 130152,
+      "vram_after_molmo_mib": 157578,
+      "vram_all_3_colocated_mib": 167104,
+      "qwen_preflight": {
+        "rc": 0,
+        "stdout_tail": "tokens_details\": {\"reasoning_tokens\": 0}}}, {\"test\": \"python-tool\", \"elapsed_s\": 0.06615234199853148, \"model\": \"Qwen3.8-27B\", \"usage\": {\"prompt_tokens\": 291, \"total_tokens\": 323, \"completion_tokens\": 32, \"prompt_tokens_details\": {\"cached_tokens\": 0, \"created_cache_tokens\": 0, \"multimodal_tokens\": null}, \"completion_tokens_details\": {\"reasoning_tokens\": 0}}}, {\"test\": \"tool-history\", \"elapsed_s\": 0.044499466006527655, \"model\": \"Qwen3.8-27B\", \"usage\": {\"prompt_tokens\": 98, \"total_tokens\": 100, \"completion_tokens\": 2, \"prompt_tokens_details\": {\"cached_tokens\": 0, \"created_cache_tokens\": 0, \"multimodal_tokens\": null}, \"completion_tokens_details\": {\"reasoning_tokens\": 0}}}, {\"test\": \"over-context\", \"http_status\": 400, \"rejected\": true}], \"robot_actions_executed\": false, \"code_executed\": false}\n"
+      },
+      "modes": {
+        "Mode_S_Serial": {
+          "steady_avg_total_ms": 598.4,
+          "steady_hz": 1.67,
+          "steady_min_total_ms": 595.62,
+          "steady_avg_stage1_sam3_ms": 198.0,
+          "steady_avg_molmo_prewarm_ms": 0.0,
+          "steady_avg_stage2_qwen38_ms": 114.17,
+          "steady_avg_stage2_decode_tok_s": 1401.1,
+          "steady_avg_stage3_molmo2_ms": 278.76,
+          "steady_avg_stage4_sam3_pt_ms": 7.4,
+          "steady_avg_point_iou": 0.999158,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 218.61,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 113.04,
+              "stage2_qwen38_ttft_ms": 83.8,
+              "stage2_qwen38_tokens": 47,
+              "stage2_qwen38_decode_tok_s": 1573.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 331.65,
+              "stage3_molmo2_ms": 282.87,
+              "stage4_sam3_pt_ms": 10.28,
+              "total_turn_ms": 624.87,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999368
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 198.87,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 115.26,
+              "stage2_qwen38_ttft_ms": 81.63,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1397.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 314.13,
+              "stage3_molmo2_ms": 278.3,
+              "stage4_sam3_pt_ms": 7.48,
+              "total_turn_ms": 599.98,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998974
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 197.55,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 113.89,
+              "stage2_qwen38_ttft_ms": 80.12,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1332.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 311.44,
+              "stage3_molmo2_ms": 280.68,
+              "stage4_sam3_pt_ms": 7.42,
+              "total_turn_ms": 599.61,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 197.59,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 113.35,
+              "stage2_qwen38_ttft_ms": 79.42,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1473.8,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 310.94,
+              "stage3_molmo2_ms": 277.31,
+              "stage4_sam3_pt_ms": 7.31,
+              "total_turn_ms": 595.62,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            }
+          ]
+        },
+        "Mode_D1_SafeOverlap": {
+          "steady_avg_total_ms": 467.15,
+          "steady_hz": 2.14,
+          "steady_min_total_ms": 461.12,
+          "steady_avg_stage1_sam3_ms": 218.23,
+          "steady_avg_molmo_prewarm_ms": 178.52,
+          "steady_avg_stage2_qwen38_ms": 111.76,
+          "steady_avg_stage2_decode_tok_s": 1515.2,
+          "steady_avg_stage3_molmo2_ms": 128.13,
+          "steady_avg_stage4_sam3_pt_ms": 8.65,
+          "steady_avg_point_iou": 0.999105,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 216.36,
+              "molmo_prewarm_ms": 179.34,
+              "stage2_qwen38_ms": 115.94,
+              "stage2_qwen38_ttft_ms": 77.7,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1307.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 332.76,
+              "stage3_molmo2_ms": 128.57,
+              "stage4_sam3_pt_ms": 8.24,
+              "total_turn_ms": 469.64,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 213.95,
+              "molmo_prewarm_ms": 178.81,
+              "stage2_qwen38_ms": 109.32,
+              "stage2_qwen38_ttft_ms": 79.93,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1700.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 323.66,
+              "stage3_molmo2_ms": 128.05,
+              "stage4_sam3_pt_ms": 9.36,
+              "total_turn_ms": 461.12,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 220.9,
+              "molmo_prewarm_ms": 178.6,
+              "stage2_qwen38_ms": 106.83,
+              "stage2_qwen38_ttft_ms": 77.28,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1522.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 328.02,
+              "stage3_molmo2_ms": 128.17,
+              "stage4_sam3_pt_ms": 8.27,
+              "total_turn_ms": 464.52,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999131
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 219.85,
+              "molmo_prewarm_ms": 178.14,
+              "stage2_qwen38_ms": 119.13,
+              "stage2_qwen38_ttft_ms": 81.3,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1321.7,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 339.26,
+              "stage3_molmo2_ms": 128.18,
+              "stage4_sam3_pt_ms": 8.32,
+              "total_turn_ms": 475.82,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999132
+            }
+          ]
+        },
+        "Mode_D2_FullOverlap": {
+          "steady_avg_total_ms": 416.84,
+          "steady_hz": 2.4,
+          "steady_min_total_ms": 410.67,
+          "steady_avg_stage1_sam3_ms": 280.25,
+          "steady_avg_molmo_prewarm_ms": 237.4,
+          "steady_avg_stage2_qwen38_ms": 129.4,
+          "steady_avg_stage2_decode_tok_s": 1082.9,
+          "steady_avg_stage3_molmo2_ms": 127.79,
+          "steady_avg_stage4_sam3_pt_ms": 8.26,
+          "steady_avg_point_iou": 0.99921,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 270.81,
+              "molmo_prewarm_ms": 232.98,
+              "stage2_qwen38_ms": 123.09,
+              "stage2_qwen38_ttft_ms": 87.53,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1321.5,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 271.2,
+              "stage3_molmo2_ms": 127.43,
+              "stage4_sam3_pt_ms": 8.2,
+              "total_turn_ms": 406.82,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999526
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 274.3,
+              "molmo_prewarm_ms": 238.26,
+              "stage2_qwen38_ms": 126.76,
+              "stage2_qwen38_ttft_ms": 86.29,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1161.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 274.7,
+              "stage3_molmo2_ms": 127.83,
+              "stage4_sam3_pt_ms": 8.13,
+              "total_turn_ms": 410.67,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 278.02,
+              "molmo_prewarm_ms": 233.98,
+              "stage2_qwen38_ms": 124.21,
+              "stage2_qwen38_ttft_ms": 88.85,
+              "stage2_qwen38_tokens": 36,
+              "stage2_qwen38_decode_tok_s": 990.0,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 278.71,
+              "stage3_molmo2_ms": 127.56,
+              "stage4_sam3_pt_ms": 8.31,
+              "total_turn_ms": 414.59,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 288.42,
+              "molmo_prewarm_ms": 239.96,
+              "stage2_qwen38_ms": 137.22,
+              "stage2_qwen38_ttft_ms": 91.65,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1097.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 288.94,
+              "stage3_molmo2_ms": 127.99,
+              "stage4_sam3_pt_ms": 8.33,
+              "total_turn_ms": 425.27,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            }
+          ]
+        }
+      },
+      "sam3_stats": {
+        "backend": "vllm",
+        "vllm_registered": true,
+        "precision": "bf16",
+        "fp8_layers_converted": 0,
+        "backbone_mode": "cudagraph",
+        "backbone_batch2_graph": true,
+        "backbone_batch2_calls": 13,
+        "grounding_graph_enabled": true,
+        "max_image_cache": 8,
+        "image_cache_hits": 13,
+        "image_cache_misses": 26,
+        "text_cache_hits": 168,
+        "text_cache_misses": 7,
+        "batched_category_calls": 26,
+        "grounding_mode": "compile_cudagraph",
+        "grounding_graph_buckets": [
+          1,
+          8
+        ],
+        "grounding_graph_hits": 17,
+        "pair16_graph_hits": 15,
+        "grounding_graph_fallbacks": 0,
+        "resident_images": 8,
+        "resident_texts": 7
+      },
+      "molmo_stats": {
+        "backend": "vllm",
+        "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+        "quantization": "nvfp4",
+        "speculative_method": "point_ngram",
+        "max_crops": null,
+        "calls": 26,
+        "point_fast_calls": 26,
+        "prewarm_calls": 9,
+        "image_cache_hits": 9,
+        "image_cache_misses": 13
+      }
+    },
+    "R4_MPS_Crop2": {
+      "use_mps": true,
+      "molmo_max_crops": 2,
+      "vram_after_qwen_mib": 130152,
+      "vram_after_molmo_mib": 157398,
+      "vram_all_3_colocated_mib": 166924,
+      "qwen_preflight": null,
+      "modes": {
+        "Mode_S_Serial": {
+          "steady_avg_total_ms": 525.95,
+          "steady_hz": 1.9,
+          "steady_min_total_ms": 520.68,
+          "steady_avg_stage1_sam3_ms": 198.17,
+          "steady_avg_molmo_prewarm_ms": 0.0,
+          "steady_avg_stage2_qwen38_ms": 116.15,
+          "steady_avg_stage2_decode_tok_s": 1381.2,
+          "steady_avg_stage3_molmo2_ms": 204.05,
+          "steady_avg_stage4_sam3_pt_ms": 7.52,
+          "steady_avg_point_iou": 0.999158,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 220.75,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 122.98,
+              "stage2_qwen38_ttft_ms": 93.75,
+              "stage2_qwen38_tokens": 47,
+              "stage2_qwen38_decode_tok_s": 1573.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 343.73,
+              "stage3_molmo2_ms": 208.49,
+              "stage4_sam3_pt_ms": 10.63,
+              "total_turn_ms": 562.92,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999368
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 198.79,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 123.38,
+              "stage2_qwen38_ttft_ms": 85.47,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1318.8,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 322.17,
+              "stage3_molmo2_ms": 204.12,
+              "stage4_sam3_pt_ms": 7.71,
+              "total_turn_ms": 534.08,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998974
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 197.91,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 114.07,
+              "stage2_qwen38_ttft_ms": 80.5,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1340.5,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 311.98,
+              "stage3_molmo2_ms": 203.58,
+              "stage4_sam3_pt_ms": 7.49,
+              "total_turn_ms": 523.1,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 197.82,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 110.99,
+              "stage2_qwen38_ttft_ms": 77.3,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1484.3,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 308.81,
+              "stage3_molmo2_ms": 204.44,
+              "stage4_sam3_pt_ms": 7.37,
+              "total_turn_ms": 520.68,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            }
+          ]
+        },
+        "Mode_D1_SafeOverlap": {
+          "steady_avg_total_ms": 461.93,
+          "steady_hz": 2.16,
+          "steady_min_total_ms": 446.76,
+          "steady_avg_stage1_sam3_ms": 217.98,
+          "steady_avg_molmo_prewarm_ms": 104.01,
+          "steady_avg_stage2_qwen38_ms": 112.23,
+          "steady_avg_stage2_decode_tok_s": 1510.0,
+          "steady_avg_stage3_molmo2_ms": 123.19,
+          "steady_avg_stage4_sam3_pt_ms": 8.2,
+          "steady_avg_point_iou": 0.999105,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 215.72,
+              "molmo_prewarm_ms": 105.25,
+              "stage2_qwen38_ms": 118.78,
+              "stage2_qwen38_ttft_ms": 81.05,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1325.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 334.95,
+              "stage3_molmo2_ms": 127.61,
+              "stage4_sam3_pt_ms": 9.22,
+              "total_turn_ms": 471.83,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 213.31,
+              "molmo_prewarm_ms": 103.92,
+              "stage2_qwen38_ms": 108.66,
+              "stage2_qwen38_ttft_ms": 79.19,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1696.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 322.21,
+              "stage3_molmo2_ms": 116.22,
+              "stage4_sam3_pt_ms": 8.26,
+              "total_turn_ms": 446.76,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 221.28,
+              "molmo_prewarm_ms": 103.74,
+              "stage2_qwen38_ms": 110.22,
+              "stage2_qwen38_ttft_ms": 80.64,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1521.5,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 331.75,
+              "stage3_molmo2_ms": 126.61,
+              "stage4_sam3_pt_ms": 8.15,
+              "total_turn_ms": 466.57,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999131
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 219.34,
+              "molmo_prewarm_ms": 104.36,
+              "stage2_qwen38_ms": 117.8,
+              "stage2_qwen38_ttft_ms": 79.68,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1311.8,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 337.47,
+              "stage3_molmo2_ms": 126.75,
+              "stage4_sam3_pt_ms": 8.19,
+              "total_turn_ms": 472.47,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999132
+            }
+          ]
+        },
+        "Mode_D2_FullOverlap": {
+          "steady_avg_total_ms": 414.37,
+          "steady_hz": 2.41,
+          "steady_min_total_ms": 407.78,
+          "steady_avg_stage1_sam3_ms": 278.33,
+          "steady_avg_molmo_prewarm_ms": 164.79,
+          "steady_avg_stage2_qwen38_ms": 128.48,
+          "steady_avg_stage2_decode_tok_s": 1114.4,
+          "steady_avg_stage3_molmo2_ms": 127.42,
+          "steady_avg_stage4_sam3_pt_ms": 8.08,
+          "steady_avg_point_iou": 0.99921,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 269.71,
+              "molmo_prewarm_ms": 160.08,
+              "stage2_qwen38_ms": 123.89,
+              "stage2_qwen38_ttft_ms": 88.76,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1337.7,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 270.12,
+              "stage3_molmo2_ms": 126.61,
+              "stage4_sam3_pt_ms": 8.07,
+              "total_turn_ms": 404.79,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999526
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 272.03,
+              "molmo_prewarm_ms": 164.69,
+              "stage2_qwen38_ms": 126.65,
+              "stage2_qwen38_ttft_ms": 87.89,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1212.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 272.71,
+              "stage3_molmo2_ms": 126.98,
+              "stage4_sam3_pt_ms": 8.09,
+              "total_turn_ms": 407.78,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 276.85,
+              "molmo_prewarm_ms": 160.58,
+              "stage2_qwen38_ms": 125.43,
+              "stage2_qwen38_ttft_ms": 90.26,
+              "stage2_qwen38_tokens": 36,
+              "stage2_qwen38_decode_tok_s": 995.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 277.29,
+              "stage3_molmo2_ms": 127.55,
+              "stage4_sam3_pt_ms": 8.06,
+              "total_turn_ms": 412.91,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 286.12,
+              "molmo_prewarm_ms": 169.09,
+              "stage2_qwen38_ms": 133.36,
+              "stage2_qwen38_ttft_ms": 89.31,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1135.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 286.58,
+              "stage3_molmo2_ms": 127.73,
+              "stage4_sam3_pt_ms": 8.1,
+              "total_turn_ms": 422.41,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 5.54
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            }
+          ]
+        }
+      },
+      "sam3_stats": {
+        "backend": "vllm",
+        "vllm_registered": true,
+        "precision": "bf16",
+        "fp8_layers_converted": 0,
+        "backbone_mode": "cudagraph",
+        "backbone_batch2_graph": true,
+        "backbone_batch2_calls": 13,
+        "grounding_graph_enabled": true,
+        "max_image_cache": 8,
+        "image_cache_hits": 13,
+        "image_cache_misses": 26,
+        "text_cache_hits": 168,
+        "text_cache_misses": 7,
+        "batched_category_calls": 26,
+        "grounding_mode": "compile_cudagraph",
+        "grounding_graph_buckets": [
+          1,
+          8
+        ],
+        "grounding_graph_hits": 17,
+        "pair16_graph_hits": 15,
+        "grounding_graph_fallbacks": 0,
+        "resident_images": 8,
+        "resident_texts": 7
+      },
+      "molmo_stats": {
+        "backend": "vllm",
+        "checkpoint": "<work_dir>/cache/molmo_overlays/Molmo2-8B-NVFP4_maxcrops2",
+        "quantization": "nvfp4",
+        "speculative_method": "point_ngram",
+        "max_crops": 2,
+        "calls": 26,
+        "point_fast_calls": 26,
+        "prewarm_calls": 9,
+        "image_cache_hits": 9,
+        "image_cache_misses": 13
+      }
+    },
+    "R4_MPS_All100_Crop8": {
+      "use_mps": true,
+      "molmo_max_crops": null,
+      "vram_after_qwen_mib": 130152,
+      "vram_after_molmo_mib": 158040,
+      "vram_all_3_colocated_mib": 168088,
+      "qwen_preflight": null,
+      "modes": {
+        "Mode_S_Serial": {
+          "steady_avg_total_ms": 317.52,
+          "steady_hz": 3.15,
+          "steady_min_total_ms": 315.31,
+          "steady_avg_stage1_sam3_ms": 62.24,
+          "steady_avg_molmo_prewarm_ms": 0.0,
+          "steady_avg_stage2_qwen38_ms": 115.19,
+          "steady_avg_stage2_decode_tok_s": 1384.2,
+          "steady_avg_stage3_molmo2_ms": 132.78,
+          "steady_avg_stage4_sam3_pt_ms": 7.24,
+          "steady_avg_point_iou": 0.999315,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 83.74,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 113.54,
+              "stage2_qwen38_ttft_ms": 84.33,
+              "stage2_qwen38_tokens": 47,
+              "stage2_qwen38_decode_tok_s": 1574.5,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 197.28,
+              "stage3_molmo2_ms": 135.13,
+              "stage4_sam3_pt_ms": 10.43,
+              "total_turn_ms": 342.9,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999053
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 62.87,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 118.45,
+              "stage2_qwen38_ttft_ms": 80.77,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1326.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 181.32,
+              "stage3_molmo2_ms": 132.35,
+              "stage4_sam3_pt_ms": 7.28,
+              "total_turn_ms": 321.01,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 61.94,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 114.08,
+              "stage2_qwen38_ttft_ms": 80.44,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1337.7,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 176.02,
+              "stage3_molmo2_ms": 131.97,
+              "stage4_sam3_pt_ms": 7.25,
+              "total_turn_ms": 315.31,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999526
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 61.92,
+              "molmo_prewarm_ms": 0.0,
+              "stage2_qwen38_ms": 113.05,
+              "stage2_qwen38_ttft_ms": 79.45,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1488.1,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 174.97,
+              "stage3_molmo2_ms": 134.03,
+              "stage4_sam3_pt_ms": 7.18,
+              "total_turn_ms": 316.23,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            }
+          ]
+        },
+        "Mode_D1_SafeOverlap": {
+          "steady_avg_total_ms": 313.75,
+          "steady_hz": 3.19,
+          "steady_min_total_ms": 308.33,
+          "steady_avg_stage1_sam3_ms": 104.97,
+          "steady_avg_molmo_prewarm_ms": 102.76,
+          "steady_avg_stage2_qwen38_ms": 112.53,
+          "steady_avg_stage2_decode_tok_s": 1498.2,
+          "steady_avg_stage3_molmo2_ms": 86.25,
+          "steady_avg_stage4_sam3_pt_ms": 8.54,
+          "steady_avg_point_iou": 0.999237,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 99.91,
+              "molmo_prewarm_ms": 105.71,
+              "stage2_qwen38_ms": 118.27,
+              "stage2_qwen38_ttft_ms": 80.37,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1319.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 225.15,
+              "stage3_molmo2_ms": 86.56,
+              "stage4_sam3_pt_ms": 8.26,
+              "total_turn_ms": 320.03,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999368
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 107.99,
+              "molmo_prewarm_ms": 105.09,
+              "stage2_qwen38_ms": 110.28,
+              "stage2_qwen38_ttft_ms": 80.37,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1671.5,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 218.61,
+              "stage3_molmo2_ms": 86.16,
+              "stage4_sam3_pt_ms": 8.74,
+              "total_turn_ms": 313.58,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999447
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 101.04,
+              "molmo_prewarm_ms": 103.94,
+              "stage2_qwen38_ms": 109.3,
+              "stage2_qwen38_ttft_ms": 79.58,
+              "stage2_qwen38_tokens": 46,
+              "stage2_qwen38_decode_tok_s": 1514.2,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 213.96,
+              "stage3_molmo2_ms": 85.87,
+              "stage4_sam3_pt_ms": 8.44,
+              "total_turn_ms": 308.33,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999289
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 105.88,
+              "molmo_prewarm_ms": 99.26,
+              "stage2_qwen38_ms": 118.0,
+              "stage2_qwen38_ttft_ms": 79.8,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1308.9,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 224.09,
+              "stage3_molmo2_ms": 86.71,
+              "stage4_sam3_pt_ms": 8.45,
+              "total_turn_ms": 319.35,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998974
+            }
+          ]
+        },
+        "Mode_D2_FullOverlap": {
+          "steady_avg_total_ms": 259.5,
+          "steady_hz": 3.85,
+          "steady_min_total_ms": 255.99,
+          "steady_avg_stage1_sam3_ms": 114.28,
+          "steady_avg_molmo_prewarm_ms": 106.35,
+          "steady_avg_stage2_qwen38_ms": 173.05,
+          "steady_avg_stage2_decode_tok_s": 1281.8,
+          "steady_avg_stage3_molmo2_ms": 76.81,
+          "steady_avg_stage4_sam3_pt_ms": 8.41,
+          "steady_avg_point_iou": 0.999105,
+          "steady_ast_pass_rate": 1.0,
+          "turns": [
+            {
+              "turn": 1,
+              "stage1_sam3_ms": 116.22,
+              "molmo_prewarm_ms": 107.1,
+              "stage2_qwen38_ms": 167.31,
+              "stage2_qwen38_ttft_ms": 133.37,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1473.4,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 169.11,
+              "stage3_molmo2_ms": 86.24,
+              "stage4_sam3_pt_ms": 8.48,
+              "total_turn_ms": 263.83,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.999447
+            },
+            {
+              "turn": 2,
+              "stage1_sam3_ms": 111.94,
+              "molmo_prewarm_ms": 113.67,
+              "stage2_qwen38_ms": 174.95,
+              "stage2_qwen38_ttft_ms": 137.16,
+              "stage2_qwen38_tokens": 48,
+              "stage2_qwen38_decode_tok_s": 1243.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 175.97,
+              "stage3_molmo2_ms": 71.55,
+              "stage4_sam3_pt_ms": 8.46,
+              "total_turn_ms": 255.99,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 3,
+              "stage1_sam3_ms": 114.96,
+              "molmo_prewarm_ms": 101.54,
+              "stage2_qwen38_ms": 168.35,
+              "stage2_qwen38_ttft_ms": 134.46,
+              "stage2_qwen38_tokens": 49,
+              "stage2_qwen38_decode_tok_s": 1416.3,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 169.7,
+              "stage3_molmo2_ms": 87.47,
+              "stage4_sam3_pt_ms": 8.39,
+              "total_turn_ms": 265.57,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.99921
+            },
+            {
+              "turn": 4,
+              "stage1_sam3_ms": 115.95,
+              "molmo_prewarm_ms": 103.85,
+              "stage2_qwen38_ms": 175.85,
+              "stage2_qwen38_ttft_ms": 133.68,
+              "stage2_qwen38_tokens": 51,
+              "stage2_qwen38_decode_tok_s": 1185.6,
+              "stage2_ast_ok": true,
+              "phase12_wall_ms": 177.13,
+              "stage3_molmo2_ms": 71.41,
+              "stage4_sam3_pt_ms": 8.39,
+              "total_turn_ms": 256.93,
+              "acc_cat7_counts": {
+                "can": 0,
+                "bottle": 1,
+                "carton": 0,
+                "box": 1,
+                "basket": 0,
+                "cup": 2,
+                "bowl": 0
+              },
+              "acc_molmo_l2_px": {
+                "black bowl": 2.61,
+                "white plate": 2.29
+              },
+              "acc_stage4_point_iou_vs_eager": 0.998895
+            }
+          ]
+        }
+      },
+      "sam3_stats": {
+        "backend": "vllm",
+        "vllm_registered": true,
+        "precision": "bf16",
+        "fp8_layers_converted": 0,
+        "backbone_mode": "cudagraph",
+        "backbone_batch2_graph": true,
+        "backbone_batch2_calls": 13,
+        "grounding_graph_enabled": true,
+        "max_image_cache": 8,
+        "image_cache_hits": 13,
+        "image_cache_misses": 26,
+        "text_cache_hits": 168,
+        "text_cache_misses": 7,
+        "batched_category_calls": 26,
+        "grounding_mode": "compile_cudagraph",
+        "grounding_graph_buckets": [
+          1,
+          8
+        ],
+        "grounding_graph_hits": 17,
+        "pair16_graph_hits": 15,
+        "grounding_graph_fallbacks": 0,
+        "resident_images": 8,
+        "resident_texts": 7
+      },
+      "molmo_stats": {
+        "backend": "vllm",
+        "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+        "quantization": "nvfp4",
+        "speculative_method": "point_ngram",
+        "max_crops": null,
+        "calls": 26,
+        "point_fast_calls": 26,
+        "prewarm_calls": 9,
+        "image_cache_hits": 9,
+        "image_cache_misses": 13
+      }
+    }
+  }
+}

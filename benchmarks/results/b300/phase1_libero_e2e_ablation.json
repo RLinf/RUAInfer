@@ -1,0 +1,814 @@
+{
+  "schema": "rpent.phase1_libero_e2e_ablation.v1",
+  "gpu0_before_mib": 0,
+  "gpu0_after_mib": 29470,
+  "arms": {
+    "Legacy_Baseline": {
+      "arm": "Legacy_Baseline",
+      "legacy": true,
+      "srv_startup_s": 222.54,
+      "gpu0_used_mib": 184720,
+      "egl_mps_preflight": null,
+      "aggregate": {
+        "episodes": 2,
+        "successes": 2,
+        "qwen_turn_mean_ms": 385.83,
+        "qwen_turn_p50_ms": 378.26,
+        "qwen_agg_tok_per_s": 181.4,
+        "molmo_calls": 4,
+        "molmo_mean_ms": 201.43,
+        "molmo_p50_ms": 204.54,
+        "sam3_boundary_calls": 14,
+        "sam3_boundary_mean_ms": 119.13,
+        "sam3_boundary_p50_ms": 118.47,
+        "combined_1turn_ms": 706.38
+      },
+      "episodes": [
+        {
+          "suite": "libero_spatial",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "status": "completed",
+          "stop_reason": "native_task_success",
+          "error": null,
+          "task_success": true,
+          "agent_s": 15.00768993399106,
+          "wall_s": 45.916049324005144,
+          "startup_s": 30.593270094002946,
+          "python_cells": 6,
+          "act_calls": 7,
+          "map_refreshes": 8,
+          "observation_captures": 8,
+          "sam3_first_inference_s": 0.30946679699991364,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.47651814299752004,
+              "prompt_tokens": 10664,
+              "completion_tokens": 93,
+              "tok_per_s": 195.16570641987917,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.40576659599901177,
+              "prompt_tokens": 11957,
+              "completion_tokens": 48,
+              "tok_per_s": 118.29460698168684,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.3185283659986453,
+              "prompt_tokens": 12649,
+              "completion_tokens": 66,
+              "tok_per_s": 207.20289633570874,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.3730079189990647,
+              "prompt_tokens": 14829,
+              "completion_tokens": 88,
+              "tok_per_s": 235.9199242636472,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.36645179298648145,
+              "prompt_tokens": 16202,
+              "completion_tokens": 52,
+              "tok_per_s": 141.90133871692723,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.3835051580099389,
+              "prompt_tokens": 17061,
+              "completion_tokens": 75,
+              "tok_per_s": 195.56451441014596,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 387.29632916511036,
+          "qwen_turn_p50_ms": 378.2565385045018,
+          "qwen_total_completion_tokens": 422,
+          "qwen_agg_tok_per_s": 181.6008261295685,
+          "molmo_calls": 2,
+          "molmo_mean_ms": 198.31627399253193,
+          "molmo_p50_ms": 198.31627399253193,
+          "molmo_latencies_ms": [
+            210.99,
+            185.64
+          ],
+          "sam3_boundary_calls": 7,
+          "sam3_boundary_mean_ms": 115.4200857147641,
+          "sam3_boundary_p50_ms": 116.50126401218586,
+          "sam3_boundary_latencies_ms": [
+            121.22,
+            116.55,
+            112.77,
+            118.07,
+            113.86,
+            116.5,
+            108.99
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 2.3238,
+            "molmo_total_s": 0.3966,
+            "sam3_total_s": 0.8079,
+            "model_inference_total_s": 3.5284,
+            "mujoco_control_s": 9.8286,
+            "boundary_obs_s": 0.353
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Legacy_Baseline/ep_00_libero_spatial_t0_s0",
+          "returncode": 0
+        },
+        {
+          "suite": "libero_object",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the alphabet soup and place it in the basket",
+          "status": "completed",
+          "stop_reason": "native_task_success",
+          "error": null,
+          "task_success": true,
+          "agent_s": 17.56537516899698,
+          "wall_s": 28.515794616003404,
+          "startup_s": 10.547593442999641,
+          "python_cells": 6,
+          "act_calls": 7,
+          "map_refreshes": 8,
+          "observation_captures": 8,
+          "sam3_first_inference_s": 0.12876543498714454,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.44844533401192166,
+              "prompt_tokens": 11240,
+              "completion_tokens": 85,
+              "tok_per_s": 189.5437270794311,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.36224380099156406,
+              "prompt_tokens": 12440,
+              "completion_tokens": 52,
+              "tok_per_s": 143.549730478924,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.316800881002564,
+              "prompt_tokens": 13054,
+              "completion_tokens": 66,
+              "tok_per_s": 208.33275397193682,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.3707873509993078,
+              "prompt_tokens": 15736,
+              "completion_tokens": 55,
+              "tok_per_s": 148.3329996338054,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.40908518600917887,
+              "prompt_tokens": 17131,
+              "completion_tokens": 81,
+              "tok_per_s": 198.0027700103092,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.3987936680059647,
+              "prompt_tokens": 18207,
+              "completion_tokens": 79,
+              "tok_per_s": 198.09742816382533,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 384.35937017008354,
+          "qwen_turn_p50_ms": 384.79050950263627,
+          "qwen_total_completion_tokens": 418,
+          "qwen_agg_tok_per_s": 181.25398279177728,
+          "molmo_calls": 2,
+          "molmo_mean_ms": 204.53893249941757,
+          "molmo_p50_ms": 204.53893249941757,
+          "molmo_latencies_ms": [
+            210.46,
+            198.62
+          ],
+          "sam3_boundary_calls": 7,
+          "sam3_boundary_mean_ms": 122.83154885725318,
+          "sam3_boundary_p50_ms": 122.44283199834172,
+          "sam3_boundary_latencies_ms": [
+            122.44,
+            118.57,
+            118.38,
+            122.94,
+            130.16,
+            125.49,
+            121.84
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 2.3062,
+            "molmo_total_s": 0.4091,
+            "sam3_total_s": 0.8598,
+            "model_inference_total_s": 3.5751,
+            "mujoco_control_s": 12.2918,
+            "boundary_obs_s": 0.3467
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Legacy_Baseline/ep_01_libero_object_t0_s0",
+          "returncode": 0
+        }
+      ]
+    },
+    "Phase1_SpecNorm_MPS_D2": {
+      "arm": "Phase1_SpecNorm_MPS_D2",
+      "legacy": false,
+      "srv_startup_s": 206.73,
+      "gpu0_used_mib": 184646,
+      "egl_mps_preflight": {
+        "ok": true,
+        "returncode": 0,
+        "elapsed_s": 9.04403284,
+        "stdout_tail": [
+          "[info] Applying task order index 0 (permutation: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for benchmark 'libero_spatial' (10 tasks).",
+          "[info] Applying task order index 0 (permutation: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for benchmark 'libero_spatial' (10 tasks).",
+          "MUJOCO_EGL_MPS_COEXIST_OK [('agentview', (512, 512, 3)), ('wrist', (512, 512, 3))]"
+        ],
+        "stderr_tail": [
+          "Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.",
+          "Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.",
+          "Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.",
+          "See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.",
+          "[robosuite WARNING] No private macro file found! (macros.py:57)",
+          "[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)",
+          "[robosuite WARNING] To setup, run: python <env_dir>/lib/python3.11/site-packages/robosuite/scripts/setup_macros.py (macros.py:59)",
+          "[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)",
+          "[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly, otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)",
+          "[robosuite INFO] Loading controller configuration from: <env_dir>/lib/python3.11/site-packages/robosuite/controllers/config/robots/default_panda.json (composite_controller_factory.py:121)"
+        ]
+      },
+      "aggregate": {
+        "episodes": 2,
+        "successes": 0,
+        "qwen_turn_mean_ms": 364.95,
+        "qwen_turn_p50_ms": 337.85,
+        "qwen_agg_tok_per_s": 194.8,
+        "molmo_calls": 6,
+        "molmo_mean_ms": 74.41,
+        "molmo_p50_ms": 69.9,
+        "sam3_boundary_calls": 13,
+        "sam3_boundary_mean_ms": 90.51,
+        "sam3_boundary_p50_ms": 84.91,
+        "combined_1turn_ms": 529.88
+      },
+      "episodes": [
+        {
+          "suite": "libero_spatial",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "status": "completed",
+          "stop_reason": "turn_budget",
+          "error": null,
+          "task_success": false,
+          "agent_s": 15.67271849399549,
+          "wall_s": 68.91446763300337,
+          "startup_s": 52.86584821999713,
+          "python_cells": 6,
+          "act_calls": 7,
+          "map_refreshes": 8,
+          "observation_captures": 8,
+          "sam3_first_inference_s": 0.2852884269959759,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.47560078400420025,
+              "prompt_tokens": 10729,
+              "completion_tokens": 91,
+              "tok_per_s": 191.33694279022959,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.4379031699936604,
+              "prompt_tokens": 12037,
+              "completion_tokens": 89,
+              "tok_per_s": 203.24127820606657,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.32084742400911637,
+              "prompt_tokens": 13245,
+              "completion_tokens": 66,
+              "tok_per_s": 205.70525134752123,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.34966537199215963,
+              "prompt_tokens": 14134,
+              "completion_tokens": 79,
+              "tok_per_s": 225.9302931540255,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.30894969899964053,
+              "prompt_tokens": 15319,
+              "completion_tokens": 49,
+              "tok_per_s": 158.60187000880364,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.32398211301187985,
+              "prompt_tokens": 15818,
+              "completion_tokens": 71,
+              "tok_per_s": 219.1479009132722,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 369.4914270017762,
+          "qwen_turn_p50_ms": 336.82374250201974,
+          "qwen_total_completion_tokens": 445,
+          "qwen_agg_tok_per_s": 200.7263531619372,
+          "molmo_calls": 3,
+          "molmo_mean_ms": 84.00991066688827,
+          "molmo_p50_ms": 76.64460998785216,
+          "molmo_latencies_ms": [
+            76.64,
+            103.73,
+            71.65
+          ],
+          "sam3_boundary_calls": 7,
+          "sam3_boundary_mean_ms": 90.40870428309843,
+          "sam3_boundary_p50_ms": 83.87265900091734,
+          "sam3_boundary_latencies_ms": [
+            138.52,
+            83.55,
+            83.87,
+            84.91,
+            83.97,
+            79.47,
+            78.57
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 2.2169,
+            "molmo_total_s": 0.252,
+            "sam3_total_s": 0.6329,
+            "model_inference_total_s": 3.1018,
+            "mujoco_control_s": 10.9317,
+            "boundary_obs_s": 0.3696
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Phase1_Champion_MPS_D2/ep_00_libero_spatial_t0_s0",
+          "returncode": 0
+        },
+        {
+          "suite": "libero_object",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the alphabet soup and place it in the basket",
+          "status": "completed",
+          "stop_reason": "turn_budget",
+          "error": null,
+          "task_success": false,
+          "agent_s": 14.01630438999564,
+          "wall_s": 24.972668500005966,
+          "startup_s": 10.497013072003028,
+          "python_cells": 6,
+          "act_calls": 7,
+          "map_refreshes": 7,
+          "observation_captures": 7,
+          "sam3_first_inference_s": 0.10324986399791669,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.41059089700866025,
+              "prompt_tokens": 11204,
+              "completion_tokens": 59,
+              "tok_per_s": 143.69534353986313,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.3547238469909644,
+              "prompt_tokens": 11986,
+              "completion_tokens": 82,
+              "tok_per_s": 231.16573834994728,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.31936665999819525,
+              "prompt_tokens": 13229,
+              "completion_tokens": 53,
+              "tok_per_s": 165.95345300069678,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.31514709400653373,
+              "prompt_tokens": 13788,
+              "completion_tokens": 79,
+              "tok_per_s": 250.67659357303845,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.3260401989973616,
+              "prompt_tokens": 16311,
+              "completion_tokens": 52,
+              "tok_per_s": 159.48953582996924,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.43659235899394844,
+              "prompt_tokens": 17641,
+              "completion_tokens": 83,
+              "tok_per_s": 190.10868671925257,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 360.41017599927727,
+          "qwen_turn_p50_ms": 340.382022994163,
+          "qwen_total_completion_tokens": 408,
+          "qwen_agg_tok_per_s": 188.6739180198296,
+          "molmo_calls": 3,
+          "molmo_mean_ms": 64.8217970059098,
+          "molmo_p50_ms": 63.883598006214015,
+          "molmo_latencies_ms": [
+            68.14,
+            62.44,
+            63.88
+          ],
+          "sam3_boundary_calls": 6,
+          "sam3_boundary_mean_ms": 90.6391234966577,
+          "sam3_boundary_p50_ms": 87.32837349816691,
+          "sam3_boundary_latencies_ms": [
+            107.34,
+            83.59,
+            85.18,
+            87.05,
+            93.06,
+            87.6
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 2.1625,
+            "molmo_total_s": 0.1945,
+            "sam3_total_s": 0.5438,
+            "model_inference_total_s": 2.9008,
+            "mujoco_control_s": 9.4936,
+            "boundary_obs_s": 0.2989
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Phase1_Champion_MPS_D2/ep_01_libero_object_t0_s0",
+          "returncode": 0
+        }
+      ],
+      "normalize_spec_sampling": true
+    },
+    "Phase1_Lossless_MPS_D2": {
+      "arm": "Phase1_Lossless_MPS_D2",
+      "legacy": false,
+      "normalize_spec_sampling": false,
+      "srv_startup_s": 204.26,
+      "gpu0_used_mib": 209020,
+      "egl_mps_preflight": {
+        "ok": true,
+        "returncode": 0,
+        "elapsed_s": 9.113916457994492,
+        "stdout_tail": [
+          "[info] Applying task order index 0 (permutation: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for benchmark 'libero_spatial' (10 tasks).",
+          "[info] Applying task order index 0 (permutation: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for benchmark 'libero_spatial' (10 tasks).",
+          "MUJOCO_EGL_MPS_COEXIST_OK [('agentview', (512, 512, 3)), ('wrist', (512, 512, 3))]"
+        ],
+        "stderr_tail": [
+          "Gym has been unmaintained since 2022 and does not support NumPy 2.0 amongst other critical functionality.",
+          "Please upgrade to Gymnasium, the maintained drop-in replacement of Gym, or contact the authors of your software and request that they upgrade.",
+          "Users of this version of Gym should be able to simply replace 'import gym' with 'import gymnasium as gym' in the vast majority of cases.",
+          "See the migration guide at https://gymnasium.farama.org/introduction/migration_guide/ for additional information.",
+          "[robosuite WARNING] No private macro file found! (macros.py:57)",
+          "[robosuite WARNING] It is recommended to use a private macro file (macros.py:58)",
+          "[robosuite WARNING] To setup, run: python <env_dir>/lib/python3.11/site-packages/robosuite/scripts/setup_macros.py (macros.py:59)",
+          "[robosuite WARNING] Could not import robosuite_models. Some robots may not be available. If you want to use these robots, please install robosuite_models from source (https://github.com/ARISE-Initiative/robosuite_models) or through pip install. (__init__.py:30)",
+          "[robosuite WARNING] Could not load the mink-based whole-body IK. Make sure you install related import properly, otherwise you will not be able to use the default IK controller setting for GR1 robot. (__init__.py:40)",
+          "[robosuite INFO] Loading controller configuration from: <env_dir>/lib/python3.11/site-packages/robosuite/controllers/config/robots/default_panda.json (composite_controller_factory.py:121)"
+        ]
+      },
+      "aggregate": {
+        "episodes": 2,
+        "successes": 1,
+        "successes_within_6": 0,
+        "qwen_turn_mean_ms": 371.8,
+        "qwen_turn_p50_ms": 341.5,
+        "qwen_agg_tok_per_s": 184.6,
+        "molmo_calls": 6,
+        "molmo_mean_ms": 670.61,
+        "molmo_p50_ms": 92.47,
+        "sam3_boundary_calls": 18,
+        "sam3_boundary_mean_ms": 87.88,
+        "sam3_boundary_p50_ms": 85.33,
+        "combined_1turn_ms": 1130.3
+      },
+      "episodes": [
+        {
+          "suite": "libero_spatial",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "status": "completed",
+          "stop_reason": "turn_budget",
+          "error": null,
+          "task_success": false,
+          "agent_s": 26.67785627799458,
+          "wall_s": 58.50319180900988,
+          "startup_s": 31.25478636700427,
+          "python_cells": 8,
+          "act_calls": 11,
+          "map_refreshes": 12,
+          "observation_captures": 12,
+          "sam3_first_inference_s": 0.28916270000627264,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.4681880909920437,
+              "prompt_tokens": 10685,
+              "completion_tokens": 85,
+              "tok_per_s": 181.55096559567224,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.39488590600376483,
+              "prompt_tokens": 11984,
+              "completion_tokens": 54,
+              "tok_per_s": 136.7483599161049,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.32938946700596716,
+              "prompt_tokens": 12659,
+              "completion_tokens": 66,
+              "tok_per_s": 200.37070583925004,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.3416882360033924,
+              "prompt_tokens": 13821,
+              "completion_tokens": 84,
+              "tok_per_s": 245.8381388324005,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.3357299899944337,
+              "prompt_tokens": 14908,
+              "completion_tokens": 66,
+              "tok_per_s": 196.58654861632783,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.3413079349993495,
+              "prompt_tokens": 15873,
+              "completion_tokens": 79,
+              "tok_per_s": 231.4625354378314,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 7,
+              "elapsed_s": 0.3271124050079379,
+              "prompt_tokens": 16965,
+              "completion_tokens": 49,
+              "tok_per_s": 149.7956031316236,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 8,
+              "elapsed_s": 0.36304219100566115,
+              "prompt_tokens": 17468,
+              "completion_tokens": 80,
+              "tok_per_s": 220.36006277505226,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 362.6680276265688,
+          "qwen_turn_p50_ms": 341.49808550137095,
+          "qwen_total_completion_tokens": 563,
+          "qwen_agg_tok_per_s": 194.04798504174613,
+          "molmo_calls": 3,
+          "molmo_mean_ms": 208.04344966503172,
+          "molmo_p50_ms": 111.16637500526849,
+          "molmo_latencies_ms": [
+            439.2,
+            111.17,
+            73.76
+          ],
+          "sam3_boundary_calls": 11,
+          "sam3_boundary_mean_ms": 85.02581845492716,
+          "sam3_boundary_p50_ms": 83.3274549950147,
+          "sam3_boundary_latencies_ms": [
+            106.18,
+            84.32,
+            84.27,
+            87.17,
+            82.34,
+            83.33,
+            85.23,
+            82.8,
+            79.02,
+            80.1,
+            80.53
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 2.9013,
+            "molmo_total_s": 0.6241,
+            "sam3_total_s": 0.9353,
+            "model_inference_total_s": 4.4608,
+            "mujoco_control_s": 19.9557,
+            "boundary_obs_s": 0.6029
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Phase1_Lossless_MPS_D2/ep_00_libero_spatial_t0_s0",
+          "returncode": 0,
+          "task_success_within_6": false
+        },
+        {
+          "suite": "libero_object",
+          "task": 0,
+          "seed": 0,
+          "task_language": "Pick the alphabet soup and place it in the basket",
+          "status": "completed",
+          "stop_reason": "native_task_success",
+          "error": null,
+          "task_success": true,
+          "agent_s": 19.913709264990757,
+          "wall_s": 31.188225845995476,
+          "startup_s": 10.753016363989445,
+          "python_cells": 8,
+          "act_calls": 8,
+          "map_refreshes": 8,
+          "observation_captures": 8,
+          "sam3_first_inference_s": 0.10316952799621504,
+          "sam3_backend": "sam3_dual_category_rpc",
+          "planner_turns": [
+            {
+              "turn": 1,
+              "elapsed_s": 0.6669153809925774,
+              "prompt_tokens": 11302,
+              "completion_tokens": 68,
+              "tok_per_s": 101.96196089943953,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 2,
+              "elapsed_s": 0.3395275109942304,
+              "prompt_tokens": 12147,
+              "completion_tokens": 84,
+              "tok_per_s": 247.40263242299508,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 3,
+              "elapsed_s": 0.3137283340038266,
+              "prompt_tokens": 13322,
+              "completion_tokens": 53,
+              "tok_per_s": 168.93596865673456,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 4,
+              "elapsed_s": 0.28885123900545295,
+              "prompt_tokens": 13889,
+              "completion_tokens": 41,
+              "tok_per_s": 141.94157567461914,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 5,
+              "elapsed_s": 0.2827435549988877,
+              "prompt_tokens": 14961,
+              "completion_tokens": 48,
+              "tok_per_s": 169.76514283478124,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 6,
+              "elapsed_s": 0.3478883380012121,
+              "prompt_tokens": 15926,
+              "completion_tokens": 52,
+              "tok_per_s": 149.47324851061498,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 7,
+              "elapsed_s": 0.38263623300008476,
+              "prompt_tokens": 18003,
+              "completion_tokens": 79,
+              "tok_per_s": 206.4624130877394,
+              "submission_attempts": [],
+              "status": "completed"
+            },
+            {
+              "turn": 8,
+              "elapsed_s": 0.4252305710106157,
+              "prompt_tokens": 19168,
+              "completion_tokens": 110,
+              "tok_per_s": 258.683188601823,
+              "submission_attempts": [],
+              "status": "completed"
+            }
+          ],
+          "qwen_turn_mean_ms": 380.94014525086095,
+          "qwen_turn_p50_ms": 343.70792449772125,
+          "qwen_total_completion_tokens": 535,
+          "qwen_agg_tok_per_s": 175.5525135214109,
+          "molmo_calls": 3,
+          "molmo_mean_ms": 1133.1783646649758,
+          "molmo_p50_ms": 66.71875300526153,
+          "molmo_latencies_ms": [
+            66.72,
+            3268.66,
+            64.16
+          ],
+          "sam3_boundary_calls": 7,
+          "sam3_boundary_mean_ms": 92.36701185415897,
+          "sam3_boundary_p50_ms": 91.09683899441734,
+          "sam3_boundary_latencies_ms": [
+            104.42,
+            85.42,
+            86.07,
+            90.98,
+            94.78,
+            93.8,
+            91.1
+          ],
+          "breakdown_s": {
+            "qwen_total_s": 3.0475,
+            "molmo_total_s": 3.3995,
+            "sam3_total_s": 0.6466,
+            "model_inference_total_s": 7.0936,
+            "mujoco_control_s": 10.8998,
+            "boundary_obs_s": 0.3535
+          },
+          "output_dir": "<work_dir>/runs/phase1_libero_ab/Phase1_Lossless_MPS_D2/ep_01_libero_object_t0_s0",
+          "returncode": 0,
+          "task_success_within_6": false
+        }
+      ]
+    }
+  }
+}

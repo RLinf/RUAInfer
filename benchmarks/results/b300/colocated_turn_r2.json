@@ -1,0 +1,139 @@
+{
+  "gpu": "NVIDIA B300 SXM6 AC (GPU 0 ONLY)",
+  "qwen_model": "Qwen3.8-27B-r32-0dea0fe1-NVFP4 + Qwen3.8-27B-DFlash2",
+  "molmo_quantization": "nvfp4",
+  "sam3_precision": "bf16",
+  "vram_after_qwen_mib": 130084,
+  "vram_after_molmo_mib": 158136,
+  "vram_all_3_colocated_mib": 165594,
+  "turns": [
+    {
+      "turn": 1,
+      "stage1_sam3_dual_cam_7cats_ms": 129.6,
+      "stage2_qwen38_plan_ms": 145.4,
+      "stage2_qwen38_decode_tok_s": 1230.7,
+      "stage2_qwen38_tokens": 101,
+      "stage2_code_ast_valid": true,
+      "stage3_molmo2_2queries_ms": 80.9,
+      "stage3_molmo_points": [
+        [
+          155.648,
+          278.016
+        ],
+        [
+          370.176,
+          334.848
+        ]
+      ],
+      "stage4_sam3_point_refine_ms": 15.1,
+      "stage4_sam3_point_found": true,
+      "total_gpu_pipeline_turn_ms": 371.0
+    },
+    {
+      "turn": 2,
+      "stage1_sam3_dual_cam_7cats_ms": 127.9,
+      "stage2_qwen38_plan_ms": 121.2,
+      "stage2_qwen38_decode_tok_s": 1425.0,
+      "stage2_qwen38_tokens": 87,
+      "stage2_code_ast_valid": true,
+      "stage3_molmo2_2queries_ms": 77.1,
+      "stage3_molmo_points": [
+        [
+          155.648,
+          278.016
+        ],
+        [
+          370.176,
+          334.848
+        ]
+      ],
+      "stage4_sam3_point_refine_ms": 14.7,
+      "stage4_sam3_point_found": true,
+      "total_gpu_pipeline_turn_ms": 340.8
+    },
+    {
+      "turn": 3,
+      "stage1_sam3_dual_cam_7cats_ms": 126.6,
+      "stage2_qwen38_plan_ms": 124.3,
+      "stage2_qwen38_decode_tok_s": 1431.2,
+      "stage2_qwen38_tokens": 87,
+      "stage2_code_ast_valid": true,
+      "stage3_molmo2_2queries_ms": 78.3,
+      "stage3_molmo_points": [
+        [
+          155.648,
+          278.016
+        ],
+        [
+          370.176,
+          334.848
+        ]
+      ],
+      "stage4_sam3_point_refine_ms": 14.6,
+      "stage4_sam3_point_found": true,
+      "total_gpu_pipeline_turn_ms": 343.8
+    },
+    {
+      "turn": 4,
+      "stage1_sam3_dual_cam_7cats_ms": 126.6,
+      "stage2_qwen38_plan_ms": 111.0,
+      "stage2_qwen38_decode_tok_s": 1585.3,
+      "stage2_qwen38_tokens": 75,
+      "stage2_code_ast_valid": true,
+      "stage3_molmo2_2queries_ms": 77.8,
+      "stage3_molmo_points": [
+        [
+          155.648,
+          278.016
+        ],
+        [
+          370.176,
+          334.848
+        ]
+      ],
+      "stage4_sam3_point_refine_ms": 14.3,
+      "stage4_sam3_point_found": true,
+      "total_gpu_pipeline_turn_ms": 329.6
+    }
+  ],
+  "turn1_total_ms": 371.0,
+  "steady_avg_total_turn_ms": 338.1,
+  "steady_hz": 2.96,
+  "steady_avg_stage1_sam3_ms": 127.0,
+  "steady_avg_stage2_qwen38_ms": 118.8,
+  "steady_avg_stage3_molmo2_ms": 77.7,
+  "steady_avg_stage4_sam3_pt_ms": 14.5,
+  "molmo_stats": {
+    "backend": "vllm",
+    "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+    "quantization": "nvfp4",
+    "speculative_method": null,
+    "calls": 10,
+    "point_fast_calls": 10,
+    "image_cache_hits": 5,
+    "image_cache_misses": 5
+  },
+  "sam3_stats": {
+    "backend": "vllm",
+    "vllm_registered": true,
+    "precision": "bf16",
+    "fp8_layers_converted": 0,
+    "backbone_mode": "cudagraph",
+    "grounding_graph_enabled": true,
+    "max_image_cache": 8,
+    "image_cache_hits": 4,
+    "image_cache_misses": 10,
+    "text_cache_hits": 63,
+    "text_cache_misses": 7,
+    "batched_category_calls": 10,
+    "grounding_mode": "compile_cudagraph",
+    "grounding_graph_buckets": [
+      1,
+      8
+    ],
+    "grounding_graph_hits": 12,
+    "grounding_graph_fallbacks": 0,
+    "resident_images": 8,
+    "resident_texts": 7
+  }
+}

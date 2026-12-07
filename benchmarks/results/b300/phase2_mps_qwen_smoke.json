@@ -1,0 +1,15 @@
+{
+  "pct_92": {
+    "pct": 92,
+    "error": "Qwen exited early rc=1",
+    "log_tail": "(APIServer pid=2739719)   File \"<pear_dir>/envs/server/lib/python3.12/site-packages/vllm/v1/engine/core_client.py\", line 609, in __init__\n(APIServer pid=2739719)     with launch_core_engines(\n(APIServer pid=2739719)          ^^^^^^^^^^^^^^^^^^^^\n(APIServer pid=2739719)   File \"<pear_dir>/envs/uv-python/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/contextlib.py\", line 144, in __exit__\n(APIServer pid=2739719)     next(self.gen)\n(APIServer pid=2739719)   File \"<pear_dir>/envs/server/lib/python3.12/site-packages/vllm/v1/engine/utils.py\", line 1206, in launch_core_engines\n(APIServer pid=2739719)     wait_for_engine_startup(\n(APIServer pid=2739719)   File \"<pear_dir>/envs/server/lib/python3.12/site-packages/vllm/v1/engine/utils.py\", line 1286, in wait_for_engine_startup\n(APIServer pid=2739719)     raise RuntimeError(\n(APIServer pid=2739719) RuntimeError: Engine core initialization failed. See root cause above. Failed core proc(s): {}"
+  },
+  "pct_None": {
+    "pct": null,
+    "vram_mib": 130152,
+    "preflight_rc": 2,
+    "preflight_stdout": "",
+    "preflight_stderr": "usage: service_preflight.py [-h] [--base-url BASE_URL] [--model MODEL]\n                            [--expected-context-length EXPECTED_CONTEXT_LENGTH]\n                            --images IMAGES [IMAGES ...] --output OUTPUT\nservice_preflight.py: error: the following arguments are required: --images\n",
+    "log_tail": "(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /scale_elastic_ep, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /is_scaling_elastic_ep, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /v1/chat/completions/render, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /v1/completions/render, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /v1/chat/completions/derender, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /v1/completions/derender, Methods: POST\n(APIServer pid=2745382) INFO 12-04 04:17:07 [launcher.py:60] Route: /inference/v1/generate, Methods: POST\n(APIServer pid=2745382) INFO:     Started server process [2745382]\n(APIServer pid=2745382) INFO:     Waiting for application startup.\n(APIServer pid=2745382) INFO:     Application startup complete."
+  }
+}

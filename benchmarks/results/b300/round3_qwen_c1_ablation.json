@@ -1,0 +1,112 @@
+{
+  "C0_EagerViT": {
+    "flags": [
+      "--no-compile-mm-encoder",
+      "--no-cudagraph-mm-encoder"
+    ],
+    "vram_mib": 157004,
+    "preflight": "5/5 passed",
+    "wire_modes": {
+      "png_b64": {
+        "client_encode_p50_ms": 29.02,
+        "ttft_p50_ms": 82.16,
+        "http_total_p50_ms": 120.0,
+        "e2e_total_p50_ms": 149.31,
+        "decode_tok_s_p50": 1308.7,
+        "completion_tokens_p50": 49,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 1.0
+      },
+      "bmp_b64": {
+        "client_encode_p50_ms": 3.76,
+        "ttft_p50_ms": 84.09,
+        "http_total_p50_ms": 120.84,
+        "e2e_total_p50_ms": 129.44,
+        "decode_tok_s_p50": 1318.4,
+        "completion_tokens_p50": 49,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 1.0
+      },
+      "file_bmp": {
+        "client_encode_p50_ms": 1.08,
+        "ttft_p50_ms": 51.34,
+        "http_total_p50_ms": 87.95,
+        "e2e_total_p50_ms": 89.15,
+        "decode_tok_s_p50": 1313.2,
+        "completion_tokens_p50": 49,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 1.0
+      }
+    }
+  },
+  "C1b_CompileViT": {
+    "flags": [
+      "--compile-mm-encoder",
+      "--no-cudagraph-mm-encoder"
+    ],
+    "vram_mib": 156480,
+    "preflight": "5/5 passed",
+    "wire_modes": {
+      "png_b64": {
+        "client_encode_p50_ms": 28.98,
+        "ttft_p50_ms": 77.23,
+        "http_total_p50_ms": 122.87,
+        "e2e_total_p50_ms": 152.3,
+        "decode_tok_s_p50": 1103.5,
+        "completion_tokens_p50": 50,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 0.0
+      },
+      "bmp_b64": {
+        "client_encode_p50_ms": 3.96,
+        "ttft_p50_ms": 79.49,
+        "http_total_p50_ms": 123.68,
+        "e2e_total_p50_ms": 132.12,
+        "decode_tok_s_p50": 1116.0,
+        "completion_tokens_p50": 50,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 0.0
+      },
+      "file_bmp": {
+        "client_encode_p50_ms": 1.29,
+        "ttft_p50_ms": 50.99,
+        "http_total_p50_ms": 95.74,
+        "e2e_total_p50_ms": 97.15,
+        "decode_tok_s_p50": 1108.2,
+        "completion_tokens_p50": 50,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 0.0
+      }
+    }
+  },
+  "C1c_CompileAndCudaGraphViT": {
+    "flags": [
+      "--compile-mm-encoder",
+      "--cudagraph-mm-encoder"
+    ],
+    "vram_mib": 158030,
+    "preflight": "5/5 passed",
+    "wire_modes": {
+      "bmp_b64": {
+        "client_encode_p50_ms": 3.87,
+        "ttft_p50_ms": 71.31,
+        "http_total_p50_ms": 115.7,
+        "e2e_total_p50_ms": 123.42,
+        "decode_tok_s_p50": 1103.6,
+        "completion_tokens_p50": 50,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 0.0
+      },
+      "file_bmp": {
+        "client_encode_p50_ms": 1.29,
+        "ttft_p50_ms": 51.2,
+        "http_total_p50_ms": 95.95,
+        "e2e_total_p50_ms": 97.39,
+        "decode_tok_s_p50": 1101.8,
+        "completion_tokens_p50": 50,
+        "ast_pass_rate": 1.0,
+        "exact_greedy_match_vs_c0": 0.0
+      }
+    }
+  }
+}

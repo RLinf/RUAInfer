@@ -1,0 +1,126 @@
+{
+  "round3_B2_reference": {
+    "cold1_rpc_avg_ms": 123.32,
+    "batch2_cold_rpc_avg_ms": 130.34,
+    "prewarm_rpc_avg_ms": 91.49,
+    "batch2_prewarmed_rpc_avg_ms": 85.53,
+    "mean_l2_px_vs_bf16": 3.93,
+    "max_l2_px_vs_bf16": 6.19
+  },
+  "P2_B1_ShmKeepAlive_MaxCrops8": {
+    "vram_mib": 27978,
+    "cold1_rpc_avg_ms": 123.27,
+    "cold1_rpc_p50_ms": 123.14,
+    "batch2_cold_rpc_avg_ms": 127.89,
+    "batch2_cold_rpc_p50_ms": 128.15,
+    "prewarm_rpc_avg_ms": 76.02,
+    "prewarm_rpc_p50_ms": 75.26,
+    "batch2_prewarmed_rpc_avg_ms": 82.06,
+    "batch2_prewarmed_rpc_p50_ms": 82.02,
+    "points_512": {
+      "black bowl": [
+        155.648,
+        278.016
+      ],
+      "white plate": [
+        370.176,
+        334.848
+      ],
+      "red coffee mug": [
+        247.296,
+        226.816
+      ],
+      "green bottle": [
+        411.648,
+        126.976
+      ]
+    },
+    "answers_512": {
+      "black bowl": "<points coords=\"1 1 304 543\">",
+      "white plate": "<points coords=\"1 1 723 654\">",
+      "red coffee mug": "<points coords=\"1 1 483 443\">",
+      "green bottle": "<points coords=\"1 1 804 248\">"
+    },
+    "l2_px_vs_bf16": {
+      "black bowl": 2.61,
+      "white plate": 2.29,
+      "red coffee mug": 4.64,
+      "green bottle": 6.19
+    },
+    "mean_l2_px_vs_bf16": 3.93,
+    "max_l2_px_vs_bf16": 6.19,
+    "negative_query_found": false,
+    "negative_query_answer": "There are none.<|im_end|>",
+    "engine_stats": {
+      "backend": "vllm",
+      "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+      "quantization": "nvfp4",
+      "speculative_method": "point_ngram",
+      "max_crops": null,
+      "calls": 34,
+      "point_fast_calls": 34,
+      "prewarm_calls": 6,
+      "image_cache_hits": 7,
+      "image_cache_misses": 18
+    },
+    "downstream_sam3_point_bowl_iou": 0.999447
+  },
+  "P2_B2_ShmKeepAlive_MaxCrops2": {
+    "vram_mib": 27722,
+    "cold1_rpc_avg_ms": 99.16,
+    "cold1_rpc_p50_ms": 97.82,
+    "batch2_cold_rpc_avg_ms": 103.0,
+    "batch2_cold_rpc_p50_ms": 103.2,
+    "prewarm_rpc_avg_ms": 50.18,
+    "prewarm_rpc_p50_ms": 50.13,
+    "batch2_prewarmed_rpc_avg_ms": 80.7,
+    "batch2_prewarmed_rpc_p50_ms": 80.69,
+    "points_512": {
+      "black bowl": [
+        155.648,
+        278.016
+      ],
+      "white plate": [
+        375.296,
+        329.216
+      ],
+      "red coffee mug": [
+        247.296,
+        226.816
+      ],
+      "green bottle": [
+        409.6,
+        226.816
+      ]
+    },
+    "answers_512": {
+      "black bowl": "<points coords=\"1 1 304 543\">",
+      "white plate": "<points coords=\"1 1 733 643\">",
+      "red coffee mug": "<points coords=\"1 1 483 443\">",
+      "green bottle": "<points coords=\"1 1 800 443\">"
+    },
+    "l2_px_vs_bf16": {
+      "black bowl": 2.61,
+      "white plate": 5.54,
+      "red coffee mug": 4.64,
+      "green bottle": 94.21
+    },
+    "mean_l2_px_vs_bf16": 26.75,
+    "max_l2_px_vs_bf16": 94.21,
+    "negative_query_found": false,
+    "negative_query_answer": "There are none.<|im_end|>",
+    "engine_stats": {
+      "backend": "vllm",
+      "checkpoint": "<work_dir>/cache/molmo_overlays/Molmo2-8B-NVFP4_maxcrops2",
+      "quantization": "nvfp4",
+      "speculative_method": "point_ngram",
+      "max_crops": 2,
+      "calls": 34,
+      "point_fast_calls": 34,
+      "prewarm_calls": 6,
+      "image_cache_hits": 7,
+      "image_cache_misses": 18
+    },
+    "downstream_sam3_point_bowl_iou": 0.999447
+  }
+}

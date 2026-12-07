@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "model": "Qwen3.5-27B-student",
+  "max_model_len": 262144,
+  "tests": [
+    {
+      "test": "text",
+      "elapsed_s": 0.06159584999841172,
+      "model": "Qwen3.8-27B",
+      "usage": {
+        "prompt_tokens": 17,
+        "total_tokens": 19,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "test": "dual-image",
+      "elapsed_s": 0.14803770299477037,
+      "model": "Qwen3.8-27B",
+      "usage": {
+        "prompt_tokens": 544,
+        "total_tokens": 576,
+        "completion_tokens": 32,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "test": "python-tool",
+      "elapsed_s": 0.067620744004671,
+      "model": "Qwen3.8-27B",
+      "usage": {
+        "prompt_tokens": 291,
+        "total_tokens": 323,
+        "completion_tokens": 32,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "test": "tool-history",
+      "elapsed_s": 0.046379409002838656,
+      "model": "Qwen3.8-27B",
+      "usage": {
+        "prompt_tokens": 98,
+        "total_tokens": 100,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "test": "over-context",
+      "http_status": 400,
+      "rejected": true
+    }
+  ],
+  "robot_actions_executed": false,
+  "code_executed": false
+}

@@ -1,0 +1,481 @@
+{
+  "schema": "rpent.fastsam_vllm_libero_e2e.v1",
+  "gpu7_before_mib": 0,
+  "gpu7_after_mib": 0,
+  "gpu7_after_apps": [],
+  "comparison": {
+    "Legacy_Baseline": {
+      "episodes": 2,
+      "successes": 2,
+      "qwen_turn_mean_ms": 385.83,
+      "qwen_turn_p50_ms": 378.26,
+      "qwen_agg_tok_per_s": 181.4,
+      "molmo_calls": 4,
+      "molmo_mean_ms": 201.43,
+      "molmo_p50_ms": 204.54,
+      "sam3_boundary_calls": 14,
+      "sam3_boundary_mean_ms": 119.13,
+      "sam3_boundary_p50_ms": 118.47,
+      "combined_1turn_ms": 706.38
+    },
+    "P0_Lossless_MPS_Lazy": {
+      "episodes": 2,
+      "successes": 1,
+      "successes_within_6": 0,
+      "qwen_turn_mean_ms": 364.48,
+      "qwen_turn_p50_ms": 348.16,
+      "molmo_calls": 6,
+      "molmo_mean_ms": 76.11,
+      "molmo_p50_ms": 71.52,
+      "sam3_boundary_calls": 14,
+      "sam3_boundary_mean_ms": 82.8,
+      "sam3_boundary_p50_ms": 79.85,
+      "combined_1turn_mean_ms": 523.39,
+      "combined_1turn_p50_ms": 499.52,
+      "mean_episode_model_s": 3.542
+    },
+    "FastSAM_vLLM_3vLLM_MPS_Lazy": {
+      "episodes": 2,
+      "successes": 1,
+      "successes_within_6": 0,
+      "qwen_turn_mean_ms": 356.49,
+      "qwen_turn_p50_ms": 343.69,
+      "molmo_calls": 6,
+      "molmo_mean_ms": 605.99,
+      "molmo_p50_ms": 74.06,
+      "map_boundary_calls": 15,
+      "map_boundary_mean_ms": 49.33,
+      "map_boundary_p50_ms": 33.36,
+      "combined_1turn_mean_ms": 1011.8,
+      "combined_1turn_p50_ms": 451.1,
+      "mean_episode_model_s": 5.04
+    }
+  },
+  "fastsam_vllm": {
+    "arm": "FastSAM_vLLM_3vLLM_MPS_Lazy",
+    "gpu": 7,
+    "srv_startup_s": 209.49,
+    "gpu7_used_mib": 175170,
+    "gpu7_compute_apps": [
+      "3699441, nvidia-cuda-mps-server, 66 MiB",
+      "3699896, VLLM::EngineCore, 126724 MiB",
+      "3704140, VLLM::EngineCore, 44472 MiB",
+      "3706693, VLLM::EngineCore, 3888 MiB"
+    ],
+    "all_3_vllm_enginecore": true,
+    "aggregate": {
+      "episodes": 2,
+      "successes": 1,
+      "successes_within_6": 0,
+      "qwen_turn_mean_ms": 356.49,
+      "qwen_turn_p50_ms": 343.69,
+      "molmo_calls": 6,
+      "molmo_mean_ms": 605.99,
+      "molmo_p50_ms": 74.06,
+      "map_boundary_calls": 15,
+      "map_boundary_mean_ms": 49.33,
+      "map_boundary_p50_ms": 33.36,
+      "combined_1turn_mean_ms": 1011.8,
+      "combined_1turn_p50_ms": 451.1,
+      "mean_episode_model_s": 5.04
+    },
+    "episodes": [
+      {
+        "suite": "libero_spatial",
+        "task": 0,
+        "seed": 0,
+        "task_language": "Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+        "status": "completed",
+        "stop_reason": "turn_budget",
+        "error": null,
+        "task_success": false,
+        "agent_s": 21.62560139899142,
+        "wall_s": 33.4939451340033,
+        "startup_s": 11.387246294994839,
+        "python_cells": 8,
+        "act_calls": 10,
+        "map_refreshes": 9,
+        "observation_captures": 11,
+        "sam3_first_inference_s": 0.30149246100336313,
+        "sam3_backend": "fastsam_vllm_rpc",
+        "planner_turns": [
+          {
+            "turn": 1,
+            "elapsed_s": 0.4792883769987384,
+            "prompt_tokens": 10140,
+            "completion_tokens": 89,
+            "tok_per_s": 185.69196390137847,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 2,
+            "elapsed_s": 0.4096636820031563,
+            "prompt_tokens": 11631,
+            "completion_tokens": 54,
+            "tok_per_s": 131.81544367309561,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 3,
+            "elapsed_s": 0.3108657019911334,
+            "prompt_tokens": 12098,
+            "completion_tokens": 66,
+            "tok_per_s": 212.31033072243676,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 4,
+            "elapsed_s": 0.35479248900082894,
+            "prompt_tokens": 13254,
+            "completion_tokens": 85,
+            "tok_per_s": 239.5766613869929,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 5,
+            "elapsed_s": 0.3143387089949101,
+            "prompt_tokens": 14278,
+            "completion_tokens": 66,
+            "tok_per_s": 209.96459586868346,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 6,
+            "elapsed_s": 0.34507208499417175,
+            "prompt_tokens": 15247,
+            "completion_tokens": 75,
+            "tok_per_s": 217.34589165990272,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 7,
+            "elapsed_s": 0.32089520699810237,
+            "prompt_tokens": 16260,
+            "completion_tokens": 48,
+            "tok_per_s": 149.58154236402743,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 8,
+            "elapsed_s": 0.3423042250069557,
+            "prompt_tokens": 17118,
+            "completion_tokens": 72,
+            "tok_per_s": 210.33920921816537,
+            "submission_attempts": [],
+            "status": "completed"
+          }
+        ],
+        "qwen_turn_mean_ms": 359.6525594984996,
+        "qwen_turn_p50_ms": 343.6881550005637,
+        "qwen_total_completion_tokens": 555,
+        "qwen_agg_tok_per_s": 192.894498225556,
+        "molmo_calls": 3,
+        "molmo_mean_ms": 83.73045166566347,
+        "molmo_p50_ms": 76.56456700351555,
+        "molmo_latencies_ms": [
+          76.56,
+          103.08,
+          71.55
+        ],
+        "sam3_boundary_calls": 8,
+        "sam3_boundary_mean_ms": 64.43,
+        "sam3_boundary_p50_ms": 35.71,
+        "sam3_boundary_latencies_ms": [
+          44.38,
+          33.36,
+          37.83,
+          262.3,
+          38.84,
+          33.6,
+          32.65,
+          32.46
+        ],
+        "breakdown_s": {
+          "qwen_total_s": 2.8772,
+          "molmo_total_s": 0.2512,
+          "sam3_total_s": 0.5154,
+          "model_inference_total_s": 3.6438,
+          "mujoco_control_s": 15.9895,
+          "boundary_obs_s": 0.5437
+        },
+        "output_dir": "<work_dir>/runs/fastsam_vllm_libero_e2e/ep_00_libero_spatial_t0_s0",
+        "all_sam3_refreshes_count": 9,
+        "all_sam3_refreshes_ms": [
+          37.38,
+          44.38,
+          33.36,
+          37.83,
+          262.3,
+          38.84,
+          33.6,
+          32.65,
+          32.46
+        ],
+        "qwen_cache_trace": [
+          {
+            "turn": 1,
+            "prompt_tokens": 10140,
+            "cached_tokens": 0,
+            "completion_tokens": 89,
+            "elapsed_ms": 479.29
+          },
+          {
+            "turn": 2,
+            "prompt_tokens": 11631,
+            "cached_tokens": 0,
+            "completion_tokens": 54,
+            "elapsed_ms": 409.66
+          },
+          {
+            "turn": 3,
+            "prompt_tokens": 12098,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "elapsed_ms": 310.87
+          },
+          {
+            "turn": 4,
+            "prompt_tokens": 13254,
+            "cached_tokens": 6656,
+            "completion_tokens": 85,
+            "elapsed_ms": 354.79
+          },
+          {
+            "turn": 5,
+            "prompt_tokens": 14278,
+            "cached_tokens": 7488,
+            "completion_tokens": 66,
+            "elapsed_ms": 314.34
+          },
+          {
+            "turn": 6,
+            "prompt_tokens": 15247,
+            "cached_tokens": 8320,
+            "completion_tokens": 75,
+            "elapsed_ms": 345.07
+          },
+          {
+            "turn": 7,
+            "prompt_tokens": 16260,
+            "cached_tokens": 9152,
+            "completion_tokens": 48,
+            "elapsed_ms": 320.9
+          },
+          {
+            "turn": 8,
+            "prompt_tokens": 17118,
+            "cached_tokens": 9984,
+            "completion_tokens": 72,
+            "elapsed_ms": 342.3
+          }
+        ],
+        "task_success_within_6": false,
+        "returncode": 0
+      },
+      {
+        "suite": "libero_object",
+        "task": 0,
+        "seed": 0,
+        "task_language": "Pick the alphabet soup and place it in the basket",
+        "status": "completed",
+        "stop_reason": "native_task_success",
+        "error": null,
+        "task_success": true,
+        "agent_s": 19.769114884999,
+        "wall_s": 30.634293098002672,
+        "startup_s": 10.410814777991618,
+        "python_cells": 8,
+        "act_calls": 9,
+        "map_refreshes": 8,
+        "observation_captures": 9,
+        "sam3_first_inference_s": 0.03915630799019709,
+        "sam3_backend": "fastsam_vllm_rpc",
+        "planner_turns": [
+          {
+            "turn": 1,
+            "elapsed_s": 0.40727298700949177,
+            "prompt_tokens": 10617,
+            "completion_tokens": 68,
+            "tok_per_s": 166.96417923346144,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 2,
+            "elapsed_s": 0.3593728510022629,
+            "prompt_tokens": 11438,
+            "completion_tokens": 93,
+            "tok_per_s": 258.7841561782707,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 3,
+            "elapsed_s": 0.31808291900961194,
+            "prompt_tokens": 12694,
+            "completion_tokens": 54,
+            "tok_per_s": 169.76705372339785,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 4,
+            "elapsed_s": 0.3175168739981018,
+            "prompt_tokens": 13351,
+            "completion_tokens": 79,
+            "tok_per_s": 248.80567449927804,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 5,
+            "elapsed_s": 0.2933887940016575,
+            "prompt_tokens": 14845,
+            "completion_tokens": 55,
+            "tok_per_s": 187.4645559901285,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 6,
+            "elapsed_s": 0.3676131089887349,
+            "prompt_tokens": 16431,
+            "completion_tokens": 82,
+            "tok_per_s": 223.06059820764662,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 7,
+            "elapsed_s": 0.33311787599814124,
+            "prompt_tokens": 17878,
+            "completion_tokens": 49,
+            "tok_per_s": 147.0950781406682,
+            "submission_attempts": [],
+            "status": "completed"
+          },
+          {
+            "turn": 8,
+            "elapsed_s": 0.43018600800132845,
+            "prompt_tokens": 19319,
+            "completion_tokens": 73,
+            "tok_per_s": 169.69403616626826,
+            "submission_attempts": [],
+            "status": "completed"
+          }
+        ],
+        "qwen_turn_mean_ms": 353.3189272511663,
+        "qwen_turn_p50_ms": 346.2453635002021,
+        "qwen_total_completion_tokens": 553,
+        "qwen_agg_tok_per_s": 195.64476926779705,
+        "molmo_calls": 3,
+        "molmo_mean_ms": 1128.2480109948665,
+        "molmo_p50_ms": 67.18215798900928,
+        "molmo_latencies_ms": [
+          67.18,
+          3253.48,
+          64.08
+        ],
+        "sam3_boundary_calls": 7,
+        "sam3_boundary_mean_ms": 32.07,
+        "sam3_boundary_p50_ms": 31.26,
+        "sam3_boundary_latencies_ms": [
+          34.99,
+          31.26,
+          33.05,
+          34.66,
+          30.73,
+          29.53,
+          30.31
+        ],
+        "breakdown_s": {
+          "qwen_total_s": 2.8266,
+          "molmo_total_s": 3.3847,
+          "sam3_total_s": 0.2245,
+          "model_inference_total_s": 6.4358,
+          "mujoco_control_s": 11.4507,
+          "boundary_obs_s": 0.3901
+        },
+        "output_dir": "<work_dir>/runs/fastsam_vllm_libero_e2e/ep_01_libero_object_t0_s0",
+        "all_sam3_refreshes_count": 8,
+        "all_sam3_refreshes_ms": [
+          33.01,
+          34.99,
+          31.26,
+          33.05,
+          34.66,
+          30.73,
+          29.53,
+          30.31
+        ],
+        "qwen_cache_trace": [
+          {
+            "turn": 1,
+            "prompt_tokens": 10617,
+            "cached_tokens": 0,
+            "completion_tokens": 68,
+            "elapsed_ms": 407.27
+          },
+          {
+            "turn": 2,
+            "prompt_tokens": 11438,
+            "cached_tokens": 3328,
+            "completion_tokens": 93,
+            "elapsed_ms": 359.37
+          },
+          {
+            "turn": 3,
+            "prompt_tokens": 12694,
+            "cached_tokens": 5824,
+            "completion_tokens": 54,
+            "elapsed_ms": 318.08
+          },
+          {
+            "turn": 4,
+            "prompt_tokens": 13351,
+            "cached_tokens": 6656,
+            "completion_tokens": 79,
+            "elapsed_ms": 317.52
+          },
+          {
+            "turn": 5,
+            "prompt_tokens": 14845,
+            "cached_tokens": 7488,
+            "completion_tokens": 55,
+            "elapsed_ms": 293.39
+          },
+          {
+            "turn": 6,
+            "prompt_tokens": 16431,
+            "cached_tokens": 7488,
+            "completion_tokens": 82,
+            "elapsed_ms": 367.61
+          },
+          {
+            "turn": 7,
+            "prompt_tokens": 17878,
+            "cached_tokens": 9152,
+            "completion_tokens": 49,
+            "elapsed_ms": 333.12
+          },
+          {
+            "turn": 8,
+            "prompt_tokens": 19319,
+            "cached_tokens": 9152,
+            "completion_tokens": 73,
+            "elapsed_ms": 430.19
+          }
+        ],
+        "task_success_within_6": false,
+        "returncode": 0
+      }
+    ]
+  }
+}

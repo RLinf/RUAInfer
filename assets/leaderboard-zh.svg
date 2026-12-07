@@ -1,0 +1,312 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1342" viewBox="0 0 1320 1342" role="img" aria-labelledby="title description">
+  <title id="title">RUAInfer 性能排行榜</title>
+  <desc id="description">拆解单模型 Decode 与 Prefill (TTFT)、纯模型感知延迟，以及 RPent-lento x RUAInfer 协同调度与闭环评测（均源自归档 JSON）。</desc>
+  <rect width="1320" height="1342" fill="#faf8fd"/>
+  <style>
+    text { font-family: "Times New Roman", "Noto Serif CJK SC", "SimSun", Georgia, serif; fill: #30283d; }
+    .detail { fill: #6a5e78; font-size: 12px; }
+    .metric-hdr { fill: #6a5e78; font-size: 12px; font-style: italic; }
+  </style>
+  <text x="30" y="48" font-size="32">RUAInfer 性能排行榜</text>
+  <text x="30" y="75" class="detail">拆解单模型 Decode 与 Prefill (TTFT)、纯模型感知延迟，以及 RPent-lento x RUAInfer 协同调度与闭环评测（均源自归档 JSON）。</text>
+  <g transform="translate(860,34)">
+    <rect x="0" y="0" width="14" height="14" rx="3" fill="#9464bf"/>
+    <text x="20" y="12" class="detail">面板最佳</text>
+    <rect x="130" y="0" width="14" height="14" rx="3" fill="#3478f6"/>
+    <text x="150" y="12" class="detail">RUAInfer 优化</text>
+    <rect x="290" y="0" width="14" height="14" rx="3" fill="#b6aebf"/>
+    <text x="310" y="12" class="detail">对比基线</text>
+  </g>
+  <g transform="translate(30,104)">
+    <rect width="620" height="450" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">Planner 解码吞吐 (Qwen3.8-27B)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">解码 tok/s ↑</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">1x B300 · NVFP4+DFlash2+MK</text>
+      <text y="17" class="detail">双图多模态 · ITL 0.84 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="187.8" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">1,196.9 tok/s</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">8x A800 · BF16+DFlash2 (K=7)</text>
+      <text y="17" class="detail">单机混部 SOTA · ITL 1.74 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="90.2" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">574.5 tok/s</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">1x B300 · BF16+DFlash2+MK</text>
+      <text y="17" class="detail">无损 BF16 · ITL 1.91 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="82.1" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">523.5 tok/s</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">8x H100 · FP8+MTP5+SM90</text>
+      <text y="17" class="detail">融合量化 · 多模态流式</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="81.9" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">522.1 tok/s</text>
+    </g>
+    <g transform="translate(16,252)">
+      <text y="0" font-size="14">8x H100 · BF16+MTP5+SM90</text>
+      <text y="17" class="detail">Argmax 入图 · c=1</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="67.5" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">430.1 tok/s</text>
+    </g>
+    <g transform="translate(16,298)">
+      <text y="0" font-size="14">8x H100 · BF16 Baseline</text>
+      <text y="17" class="detail">标准 vLLM BF16+MTP5</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="57.6" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">366.9 tok/s</text>
+    </g>
+    <g transform="translate(16,344)">
+      <text y="0" font-size="14">8x A800 · BF16 Baseline</text>
+      <text y="17" class="detail">标准单并发 · 无投机解码</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="15.1" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">96.1 tok/s</text>
+    </g>
+    <line x1="16" x2="604" y1="381" y2="381" stroke="#e4dfea"/>
+    <text x="16" y="400" class="detail">
+      <tspan x="16" dy="0">* B300 NVFP4+DFlash2+Megakernel 在双图多模态下达 1,196.9 tok/s（ITL 0.84</tspan>
+      <tspan x="16" dy="17">ms），纯文本达 1,282.7 tok/s。</tspan>
+    </text>
+  </g>
+  <g transform="translate(670,104)">
+    <rect width="620" height="450" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">Planner 首字延迟 (TTFT)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">首字延迟 ms ↓</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">1x B300 · NVFP4+MK</text>
+      <text y="17" class="detail">双图多模态 · 纯文本 38.4 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="43.9" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">51.7 ms</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">1x B300 · BF16+MK</text>
+      <text y="17" class="detail">双图多模态 · 纯文本 41.5 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="65.9" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">77.5 ms</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">8x H100 · BF16+MTP5+SM90</text>
+      <text y="17" class="detail">多模态流式 · 纯文本 71.1 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="87.1" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">102.5 ms</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">8x H100 · BF16 Baseline</text>
+      <text y="17" class="detail">标准 vLLM 多模态流式</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="92.1" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">108.4 ms</text>
+    </g>
+    <g transform="translate(16,252)">
+      <text y="0" font-size="14">8x A800 · BF16+DFlash2 (K=7)</text>
+      <text y="17" class="detail">工具调用流式 p50</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="114.9" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">135.2 ms</text>
+    </g>
+    <g transform="translate(16,298)">
+      <text y="0" font-size="14">8x H100 · FP8+MTP5+SM90</text>
+      <text y="17" class="detail">融合量化多模态流式</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="117.3" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">138.0 ms</text>
+    </g>
+    <g transform="translate(16,344)">
+      <text y="0" font-size="14">8x A800 · BF16 Baseline</text>
+      <text y="17" class="detail">标准单并发 · 无投机解码</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="191.2" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">224.9 ms</text>
+    </g>
+    <line x1="16" x2="604" y1="381" y2="381" stroke="#e4dfea"/>
+    <text x="16" y="400" class="detail">
+      <tspan x="16" dy="0">* 柱条越短表示多模态首字 Prefill 越快；B300 纯文本场景 TTFT 可进一步降至 38.4 ms。</tspan>
+    </text>
+  </g>
+  <g transform="translate(30,578)">
+    <rect width="620" height="358" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">空间定位纯算力耗时 (Molmo2-8B)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">单次耗时 ms ↓</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">1x B300 · NVFP4+point_ngram</text>
+      <text y="17" class="detail">单摄热缓存 · 双摄 73.6 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="38.6" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">60.5 ms</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">8x H100 · FP8+point_ngram</text>
+      <text y="17" class="detail">单摄热缓存 · 双摄 78.3 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="49.3" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">77.4 ms</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">8x H100 · BF16+point_ngram</text>
+      <text y="17" class="detail">单摄热缓存 · 双摄 91.6 ms</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="57.9" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">90.8 ms</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">8x A800 · BF16+point_ngram+SHM</text>
+      <text y="17" class="detail">双摄热缓存 · 较冷态快 2.24x</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="92.8" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">145.6 ms</text>
+    </g>
+    <g transform="translate(16,252)">
+      <text y="0" font-size="14">8x A800 · BF16 JSON Baseline</text>
+      <text y="17" class="detail">冷启动 JSON · 无投机</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="193.7" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">303.9 ms</text>
+    </g>
+    <line x1="16" x2="604" y1="289" y2="289" stroke="#e4dfea"/>
+    <text x="16" y="308" class="detail">
+      <tspan x="16" dy="0">* 排除网络/RPC 抖动后的纯算力耗时严格单调：B300 60.5 ms &lt; H100 77.4 ms &lt; A800 145.6</tspan>
+      <tspan x="16" dy="17">ms（B300 prewarm 47.4 ms）。</tspan>
+    </text>
+  </g>
+  <g transform="translate(670,578)">
+    <rect width="620" height="358" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">实例分割加速比 (FastSAM+SigLIP2)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">加速比 ↑</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">1x B300 · vLLM Pooling</text>
+      <text y="17" class="detail">17.6 ms 对比 95.6 ms（57 masks）</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="184.6" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">5.43x</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">1x B300 · vLLM RPC E2E</text>
+      <text y="17" class="detail">29.6 ms 环回 RPC（57 masks）</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="109.5" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">3.22x</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">8x H100 · FP16 CG Dual-Cam</text>
+      <text y="17" class="detail">14.5 ms 对比 36.6 ms（8 类双摄）</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="85.7" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">2.52x</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">8x A800 · FP16 CG+SHM</text>
+      <text y="17" class="detail">21.9 ms 对比 52.4 ms（8 类双摄）</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="81.3" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">2.39x</text>
+    </g>
+    <g transform="translate(16,252)">
+      <text y="0" font-size="14">In-Process / Eager Baseline</text>
+      <text y="17" class="detail">各平台基准参考 (1.00x)</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="34.0" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">1.00x</text>
+    </g>
+    <line x1="16" x2="604" y1="289" y2="289" stroke="#e4dfea"/>
+    <text x="16" y="308" class="detail">
+      <tspan x="16" dy="0">* 按同平台同场景 Eager 基线归一化：B300 密集场景（57 masks）由 95.6 ms 降至 17.6</tspan>
+      <tspan x="16" dy="17">ms，提速 5.43x。</tspan>
+    </text>
+  </g>
+  <g transform="translate(30,960)">
+    <rect width="620" height="312" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">RPent-lento x RUAInfer 单卡协同 (MPS)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">单轮模型耗时 ms ↓</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">3x vLLM FastSAM + CUDA MPS</text>
+      <text y="17" class="detail">Qwen+Molmo+FastSAM · 175.2 GiB</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="122.7" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">451.1 ms</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">P0 SAM3 + CUDA MPS Lazy</text>
+      <text y="17" class="detail">Qwen+Molmo+SAM3 · 181.4 GiB</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="135.9" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">499.5 ms</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">Phase-1 SpecNorm MPS + D2</text>
+      <text y="17" class="detail">DFlash2 混部均值 (p50 492.7 ms)</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="144.1" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">529.9 ms</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">Legacy Baseline (SAM3, No MPS)</text>
+      <text y="17" class="detail">未开启 MPS 优化 · 184.7 GiB</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="192.1" height="22" rx="3" fill="#b6aebf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">706.4 ms</text>
+    </g>
+    <line x1="16" x2="604" y1="243" y2="243" stroke="#e4dfea"/>
+    <text x="16" y="262" class="detail">
+      <tspan x="16" dy="0">* 1x B300 单轮联合耗时（Planner+Grounder+Seg p50 / 均值）：FastSAM+MPS 降低</tspan>
+      <tspan x="16" dy="17">36.1%，显存省 9.5 GiB。</tspan>
+    </text>
+  </g>
+  <g transform="translate(670,960)">
+    <rect width="620" height="312" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="4" rx="2" fill="#9464bf"/>
+    <text x="16" y="36" font-size="21">RPent-lento x RUAInfer 闭环 (LIBERO-Dynamic)</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">任务成功率 SR@2000 ↑</text>
+    <g transform="translate(16,68)">
+      <text y="0" font-size="14">LIBERO-Spatial (30 eps)</text>
+      <text y="17" class="detail">14/30 成功 · SR@1000 26.7%</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="158.8" height="22" rx="3" fill="#9464bf"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">46.7%</text>
+    </g>
+    <g transform="translate(16,114)">
+      <text y="0" font-size="14">LIBERO-Object (30 eps)</text>
+      <text y="17" class="detail">12/30 成功 · SR@1000 16.7%</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="136.0" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">40.0%</text>
+    </g>
+    <g transform="translate(16,160)">
+      <text y="0" font-size="14">LIBERO-Goal (30 eps)</text>
+      <text y="17" class="detail">10/30 成功 · SR@1000 20.0%</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="113.2" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">33.3%</text>
+    </g>
+    <g transform="translate(16,206)">
+      <text y="0" font-size="14">Overall 4 Suites (120 eps)</text>
+      <text y="17" class="detail">37/120 成功 · 0.09 m/s 35.0%</text>
+      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
+      <rect x="286" y="-13" width="104.7" height="22" rx="3" fill="#3478f6"/>
+      <text x="586" y="3" text-anchor="end" font-size="14">30.8%</text>
+    </g>
+    <line x1="16" x2="604" y1="243" y2="243" stroke="#e4dfea"/>
+    <text x="16" y="262" class="detail">
+      <tspan x="16" dy="0">* 1x B300 上 120 局评测；异步观测均值 0.172 s；SR@1000 达 15.8%（LIBERO-10</tspan>
+      <tspan x="16" dy="17">3.3%）。完整 LIBERO-PRO：TBD。</tspan>
+    </text>
+  </g>
+  <text x="30" y="1304" class="detail">
+    <tspan x="30" dy="0">所有数值均严格来自 benchmarks/results/{b300,h100,a800,e2e}/ 原始推理归档；各面板分别标明 ↑（越高越好）或 ↓（越低越好）。完整 LIBERO / LIBERO-PRO 800-ep 与 A800/H100 E2E：TBD。</tspan>
+  </text>
+</svg>

@@ -1,0 +1,66 @@
+{
+  "run_1a_bf16": {
+    "name": "r32_bf16_dflash2",
+    "startup_s": 222.06,
+    "vram_ready_mib": 223446,
+    "vram_after_mib": 223448,
+    "log_path": "<work_dir>/logs/stage1_r32_bf16_dflash2.log",
+    "proofs": {
+      "deploy_backends": [
+        "BlackwellBf16DeployGpuBackend"
+      ],
+      "megakernel_log_hits": 2088,
+      "unequal_global_scale_warnings": 0,
+      "modelopt_mixed_detected": false
+    }
+  },
+  "run_1b_nvfp4_dflash2": {
+    "name": "r32_nvfp4_dflash2",
+    "startup_s": 180.04,
+    "vram_ready_mib": 157004,
+    "vram_after_mib": 157004,
+    "log_path": "<work_dir>/logs/stage1_r32_nvfp4_dflash2.log",
+    "proofs": {
+      "deploy_backends": [
+        "BlackwellNvfp4DeployGpuBackend"
+      ],
+      "megakernel_log_hits": 2049,
+      "unequal_global_scale_warnings": 0,
+      "modelopt_mixed_detected": true
+    }
+  },
+  "run_1c_nvfp4_pear_dflash2": {
+    "name": "r32_nvfp4_pear_dflash2",
+    "startup_s": 184.04,
+    "vram_ready_mib": 157012,
+    "vram_after_mib": 157012,
+    "log_path": "<work_dir>/logs/stage1_r32_nvfp4_pear_dflash2.log",
+    "proofs": {
+      "deploy_backends": [
+        "BlackwellNvfp4DeployGpuBackend"
+      ],
+      "megakernel_log_hits": 2186,
+      "unequal_global_scale_warnings": 0,
+      "modelopt_mixed_detected": true
+    }
+  },
+  "winning_draft": {
+    "name": "Qwen3.8-27B-DFlash2",
+    "path": "<work_dir>/models/Qwen3.8-27B-DFlash2",
+    "zlab_l1_tps": 1086.075,
+    "pear_l1_tps": 959.75
+  },
+  "run_1d_nvfp4_conc": {
+    "name": "r32_nvfp4_conc",
+    "startup_s": 190.04,
+    "vram_ready_mib": 152966,
+    "vram_after_mib": 153674,
+    "log_path": "<work_dir>/logs/stage1_r32_nvfp4_conc.log",
+    "proofs": {
+      "deploy_backends": [],
+      "megakernel_log_hits": 1,
+      "unequal_global_scale_warnings": 0,
+      "modelopt_mixed_detected": true
+    }
+  }
+}

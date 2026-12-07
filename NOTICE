@@ -1,0 +1,18 @@
+RUAInfer
+Copyright 2026 The RUAInfer Authors.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Acknowledgements & Third-Party Research / Projects
+--------------------------------------------------
+RUAInfer draws architectural inspiration from and integrates with the following open-source projects and research works:
+
+- PEAR (Persistent Megakernel & Blackwell SM103a cooperative draft-target inference research; referenced for persistent megakernel scheduling and draft-verify execution concepts)
+- RPent (RLinf/RPent multi-agent Robot Use Agent (RUA) runtime and asynchronous environment observer architecture)
+- vLLM (PagedAttention, continuous batching, pooling runner, and speculative decoding runtime)
+- SGLang (Structured generation language and pluggable LLM serving backend)
+- Strata9 (On-device / edge embodied inference runtime integration target)
+- DFlash / DFlash2 (Block-diffusion speculative decoding for fast autoregressive drafting)
+- Four-Six (Adaptive NVFP4 quantization & mixed-precision calibration)
+- FlashInfer (High-performance GPU attention and sampling kernels)
+- Upstream model weights and perception foundations: Qwen3.8, Molmo 2, FastSAM, SigLIP 2, and SAM 3.

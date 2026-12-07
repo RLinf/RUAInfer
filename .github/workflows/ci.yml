@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-layout:
+    name: Layout, path hygiene, and Ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Check repository layout and path hygiene
+        run: ./tests/tooling/run.sh layout
+      - name: Run Ruff lint and format checks
+        run: |
+          uvx ruff@0.15.4 check --preview .
+          uvx ruff@0.15.4 format --check .
+
+  unit-tests:
+    name: Unit tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install CPU core + dev dependencies
+        run: |
+          uv venv --python ${{ matrix.python-version }} .venv
+          uv pip install --python .venv/bin/python -e ".[dev]"
+      - name: Run pure-CPU unit tests & CLI smoke checks
+        run: |
+          .venv/bin/pytest tests/unit_tests -v -rs
+          .venv/bin/ruainfer --help >/dev/null
+          .venv/bin/ruainfer doctor >/dev/null
+
+  docs:
+    name: Sphinx strict docs (EN & ZH)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Build English & Chinese Sphinx docs with -W
+        run: |
+          uv venv --python 3.11 .venv-docs
+          uv pip install --python .venv-docs/bin/python -e ".[docs]"
+          .venv-docs/bin/sphinx-build -b html -E -N -W --keep-going docs/source-en docs/build/en
+          .venv-docs/bin/sphinx-build -b html -E -N -W --keep-going docs/source-zh docs/build/zh

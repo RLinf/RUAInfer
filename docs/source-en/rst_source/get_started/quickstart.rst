@@ -1,0 +1,74 @@
+Quick Start
+=============
+
+1. Check Hardware & Backends
+------------------------------
+
+.. code-block:: bash
+
+   ruainfer doctor
+
+2. Export Quantized Weights (Optional, B300 NVFP4)
+----------------------------------------------------
+
+For single-GPU B300 deployments, use ``ruainfer quantize`` (or the scripts in ``scripts/quantize/``) to export Four-Six NVFP4 + static FP8 weights:
+
+.. code-block:: bash
+
+   ruainfer quantize --role planner --model /path/to/Qwen3.8-27B \
+     --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
+
+3. Serve the ``lento`` Stack
+------------------------------
+
+Launch all four built-in roles (``planner``, ``observer``, ``grounder``, ``segmenter``) behind the discovery gateway (``http://127.0.0.1:8080`` by default):
+
+.. code-block:: bash
+
+   # 1x B300 (CUDA MPS enabled by default)
+   ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
+
+   # 8x H100
+   ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
+
+   # 8x A800
+   ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
+
+4. Connect from RPent or Standalone Python
+--------------------------------------------
+
+Connecting RPent
+~~~~~~~~~~~~~~~~~~
+
+.. code-block:: bash
+
+   # Mode 1: Auto-discover all roles via GET /v1/ruainfer/manifest
+   rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
+
+   # Mode 2: Direct per-role URLs (no RUAInfer gateway required)
+   rpent --robot libero --planner stateless \
+     --planner-url http://127.0.0.1:26793/v1 \
+     --observer-url http://127.0.0.1:26793/v1 \
+     --grounder-url http://127.0.0.1:28320 \
+     --segmenter-url http://127.0.0.1:29324
+
+   # Mode 3: Manifest discovery + per-role override
+   rpent --robot libero --planner stateless \
+     --ruainfer-url http://127.0.0.1:8080 \
+     --observer-url http://127.0.0.1:18001/v1
+
+Standalone Python SDK (``RUAInferClient``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: python
+
+   import numpy as np
+   from ruainfer.client import RUAInferClient
+
+   client = RUAInferClient.from_url("http://127.0.0.1:8080")
+   rgb = np.zeros((512, 512, 3), dtype=np.uint8)
+
+   ground_res = client.grounder.ground(rgb, query="the black bowl on the table")
+   if ground_res.found and ground_res.point_xy is not None:
+       seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
+       print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)

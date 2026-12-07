@@ -1,0 +1,17 @@
+{
+  "blocker_verified": true,
+  "exporters_no_pear_no_vllm": "EXPORTERS_NO_PEAR_NO_VLLM_OK err1=0.0865 err2=0.0865",
+  "sam3_no_pear_no_vllm": "SAM3_NO_PEAR_NO_VLLM_OK cudagraph compile_cudagraph",
+  "molmo2_nvfp4_no_pear": "INFO 12-03 15:31:50 [core_client.py:696] [shutdown] MPClient: complete",
+  "qwen_no_pear": {
+    "vram_mib": 154172,
+    "preflight": "passed",
+    "fallback_log_verified": true,
+    "l1_p50_ms": 219.07,
+    "l1_tps_p50": 579.72,
+    "l1_accept_len": 7.0556,
+    "l1_primes_exact": 1.0,
+    "long_decode_planner_tps": 480.53,
+    "long_decode_algo_tps": 582.15
+  }
+}

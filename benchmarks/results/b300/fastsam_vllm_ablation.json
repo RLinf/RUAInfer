@@ -1,0 +1,720 @@
+{
+  "schema": "rpent.fastsam_vllm_ablation.v1",
+  "gpu7_before_mib": 0,
+  "arms": [
+    {
+      "arm": "F0_Legacy_InProcess",
+      "load_s": 3.555,
+      "vram_mib": 2450,
+      "gpu_apps": [
+        "3631275, <work_dir>/envs/xr3/bin/python, 2436 MiB"
+      ],
+      "mean_ms": 95.55,
+      "p50_ms": 95.79,
+      "p95_ms": 107.24,
+      "seg_mean_ms": 29.82,
+      "match_mean_ms": 40.22,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 47,
+          "non_unknown": 32,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 39,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 49,
+          "non_unknown": 33,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 54,
+          "non_unknown": 38,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F1_vLLM_Parity",
+      "config": {
+        "prompt_mode": "single",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.4,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 1.0,
+        "siglip_fp8": false
+      },
+      "load_s": 49.003,
+      "vram_mib": 4080,
+      "gpu_apps": [
+        "3633587, VLLM::EngineCore, 4066 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 17.6,
+      "p50_ms": 17.73,
+      "p95_ms": 18.53,
+      "worker_seg_crop_mean_ms": 9.01,
+      "worker_siglip_mean_ms": 4.4,
+      "worker_pack_mean_ms": 0.68,
+      "matched_vs_f0": 206,
+      "ref_total": 207,
+      "cand_total": 211,
+      "matched_mean_iou": 0.9963,
+      "closed_label_agree": 0.9369,
+      "accepted_label_agree": 0.9369,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 49,
+          "non_unknown": 34,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 40,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 51,
+          "non_unknown": 35,
+          "categories": [
+            "bottle",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 54,
+          "non_unknown": 38,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F2a_PromptEnsemble",
+      "config": {
+        "prompt_mode": "ensemble",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.4,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 1.0,
+        "siglip_fp8": false
+      },
+      "load_s": 47.425,
+      "vram_mib": 4080,
+      "gpu_apps": [
+        "3636223, VLLM::EngineCore, 4066 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 18.06,
+      "p50_ms": 17.99,
+      "p95_ms": 19.2,
+      "worker_seg_crop_mean_ms": 9.08,
+      "worker_siglip_mean_ms": 4.37,
+      "worker_pack_mean_ms": 0.69,
+      "matched_vs_f0": 206,
+      "ref_total": 207,
+      "cand_total": 211,
+      "matched_mean_iou": 0.9963,
+      "closed_label_agree": 0.8058,
+      "accepted_label_agree": 0.699,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 49,
+          "non_unknown": 44,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 49,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 51,
+          "non_unknown": 43,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 54,
+          "non_unknown": 43,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F2b_SoftMaskedContext",
+      "config": {
+        "prompt_mode": "single",
+        "crop_style": "soft_masked_context",
+        "proposal_confidence": 0.4,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 1.0,
+        "siglip_fp8": false
+      },
+      "load_s": 48.694,
+      "vram_mib": 4080,
+      "gpu_apps": [
+        "3638793, VLLM::EngineCore, 4066 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 18.86,
+      "p50_ms": 19.0,
+      "p95_ms": 19.91,
+      "worker_seg_crop_mean_ms": 9.75,
+      "worker_siglip_mean_ms": 4.48,
+      "worker_pack_mean_ms": 0.69,
+      "matched_vs_f0": 206,
+      "ref_total": 207,
+      "cand_total": 211,
+      "matched_mean_iou": 0.9963,
+      "closed_label_agree": 0.6553,
+      "accepted_label_agree": 0.6359,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 49,
+          "non_unknown": 34,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink",
+            "stove"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 42,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 51,
+          "non_unknown": 37,
+          "categories": [
+            "bottle",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 54,
+          "non_unknown": 39,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink",
+            "stove"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F2c_RecallMaskNMS",
+      "config": {
+        "prompt_mode": "single",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.28,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 0.82,
+        "siglip_fp8": false
+      },
+      "load_s": 47.728,
+      "vram_mib": 4114,
+      "gpu_apps": [
+        "3641368, VLLM::EngineCore, 4100 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 20.0,
+      "p50_ms": 19.1,
+      "p95_ms": 23.51,
+      "worker_seg_crop_mean_ms": 9.78,
+      "worker_siglip_mean_ms": 5.44,
+      "worker_pack_mean_ms": 0.82,
+      "matched_vs_f0": 207,
+      "ref_total": 207,
+      "cand_total": 245,
+      "matched_mean_iou": 0.9948,
+      "closed_label_agree": 0.942,
+      "accepted_label_agree": 0.9372,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 37,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 62,
+          "non_unknown": 44,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 59,
+          "non_unknown": 41,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 67,
+          "non_unknown": 45,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F2d_Ensemble_RecallMaskNMS",
+      "config": {
+        "prompt_mode": "ensemble",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.28,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 0.82,
+        "siglip_fp8": false
+      },
+      "load_s": 48.327,
+      "vram_mib": 4112,
+      "gpu_apps": [
+        "3643946, VLLM::EngineCore, 4098 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 20.12,
+      "p50_ms": 19.35,
+      "p95_ms": 23.62,
+      "worker_seg_crop_mean_ms": 9.82,
+      "worker_siglip_mean_ms": 5.44,
+      "worker_pack_mean_ms": 0.78,
+      "matched_vs_f0": 207,
+      "ref_total": 207,
+      "cand_total": 245,
+      "matched_mean_iou": 0.9948,
+      "closed_label_agree": 0.8019,
+      "accepted_label_agree": 0.6957,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 47,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 62,
+          "non_unknown": 53,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 59,
+          "non_unknown": 49,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 67,
+          "non_unknown": 51,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F2e_SiglipFP8",
+      "config": {
+        "prompt_mode": "single",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.4,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 1.0,
+        "siglip_fp8": true
+      },
+      "load_s": 48.141,
+      "vram_mib": 4080,
+      "gpu_apps": [
+        "3646527, VLLM::EngineCore, 4066 MiB"
+      ],
+      "text_cosine_min": 0.999952,
+      "text_cosine_mean": 0.999974,
+      "mean_ms": 17.64,
+      "p50_ms": 17.81,
+      "p95_ms": 18.74,
+      "worker_seg_crop_mean_ms": 8.99,
+      "worker_siglip_mean_ms": 4.39,
+      "worker_pack_mean_ms": 0.68,
+      "matched_vs_f0": 206,
+      "ref_total": 207,
+      "cand_total": 211,
+      "matched_mean_iou": 0.9963,
+      "closed_label_agree": 0.9369,
+      "accepted_label_agree": 0.9369,
+      "scenes": [
+        {
+          "scene": "libero_spatial:0:Pick the akita black bowl between the plate and the ramekin and place it on the plate",
+          "total_regions": 49,
+          "non_unknown": 34,
+          "categories": [
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_spatial:1:Pick the akita black bowl next to the ramekin and place it on the plate",
+          "total_regions": 57,
+          "non_unknown": 40,
+          "categories": [
+            "bowl",
+            "box",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "stove",
+            "table"
+          ]
+        },
+        {
+          "scene": "libero_object:0:Pick the alphabet soup and place it in the basket",
+          "total_regions": 51,
+          "non_unknown": 35,
+          "categories": [
+            "bottle",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "sink"
+          ]
+        },
+        {
+          "scene": "libero_object:1:Pick the cream cheese and place it in the basket",
+          "total_regions": 54,
+          "non_unknown": 38,
+          "categories": [
+            "bottle",
+            "bowl",
+            "box",
+            "counter",
+            "cup",
+            "drawer",
+            "handle",
+            "plate",
+            "sink"
+          ]
+        }
+      ]
+    },
+    {
+      "arm": "F3_vLLM_RPC_E2E",
+      "config": {
+        "prompt_mode": "single",
+        "crop_style": "masked_gray",
+        "proposal_confidence": 0.4,
+        "iou_threshold": 0.9,
+        "mask_nms_iou": 1.0,
+        "siglip_fp8": false
+      },
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "engine": {
+          "backend": "vllm",
+          "vllm_arch": "SiglipEmbeddingModel",
+          "detector": "FastSAM-x.pt",
+          "matcher": "siglip2-base-patch16-224",
+          "prompt_mode": "single",
+          "crop_style": "masked_gray",
+          "proposal_confidence": 0.4,
+          "iou_threshold": 0.9,
+          "mask_nms_iou": 1.0,
+          "calls": 0,
+          "text_cache_hits": 0,
+          "text_cache_misses": 1,
+          "worker": {
+            "ready": true,
+            "device": "cuda:0",
+            "siglip_dtype": "torch.bfloat16",
+            "fastsam_dtype": "torch.float16",
+            "fastsam_graphs": [
+              1,
+              2
+            ],
+            "siglip_graphs": [
+              8,
+              16,
+              32,
+              64,
+              128
+            ],
+            "siglip_fp8": false,
+            "compile_siglip": false
+          },
+          "load_seconds": 48.21298534498783
+        }
+      },
+      "vram_mib": 4142,
+      "gpu_apps": [
+        "3656583, VLLM::EngineCore, 4128 MiB"
+      ],
+      "frontend_mean_ms": 29.63,
+      "frontend_p50_ms": 29.09,
+      "frontend_p95_ms": 33.05,
+      "rpc_mean_ms": 23.36,
+      "sam3_compat_counts": [
+        {
+          "bowl": 5,
+          "plate": 2,
+          "box": 3,
+          "cup": 3
+        },
+        {
+          "bowl": 1,
+          "plate": 4,
+          "box": 3,
+          "cup": 1
+        }
+      ]
+    }
+  ],
+  "gpu7_after_mib": 0,
+  "gpu7_after_apps": []
+}

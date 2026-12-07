@@ -1,0 +1,37 @@
+role: segmenter
+model_id: FastSAM-x+SigLIP2
+adapter: fast_perception
+engine: vllm
+host: 127.0.0.1
+port: 29324
+tensor_parallel_size: 1
+gpu_memory_utilization: 0.08
+max_model_len: 64
+max_num_seqs: 64
+dtype: bfloat16
+enable_prefix_caching: false
+enable_cuda_graph: true
+capabilities:
+  - perceive
+  - segment
+  - category_batch
+  - mask_rle
+engine_args:
+  runner: pooling
+  detector_dtype: fp16
+  image_size: 640
+  proposal_confidence: 0.4
+  iou_threshold: 0.9
+  max_proposals: 100
+  mask_nms_iou: 0.70
+  max_mask_area_ratio: 0.35
+  crop_style: masked_gray
+  prompt_mode: sam3_replace
+  label_policy: margin
+  reject_margin: 0.01
+  fastsam_cudagraph: true
+  siglip_cudagraph: true
+  rpc_codec: msgpack
+env:
+  OMP_NUM_THREADS: "1"
+  VLLM_WORKER_MULTIPROC_METHOD: spawn

@@ -1,0 +1,1137 @@
+{
+  "hardware": "8x NVIDIA H100 80GB HBM3 (SM90, NVLink)",
+  "engine": "vllm==0.28.0 (pure vLLM: AsyncLLM + runner='pooling' SiglipEmbeddingModel)",
+  "fastsam_runs": {
+    "F0_fastsam_safe_json_eager": {
+      "label": "F0_fastsam_safe_json_eager",
+      "service": "fastsam",
+      "wire": "json",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "json",
+        "engine": {
+          "backend": "vllm",
+          "vllm_arch": "SiglipEmbeddingModel",
+          "detector": "FastSAM-x.pt",
+          "matcher": "siglip2-base-patch16-224",
+          "prompt_mode": "sam3_replace",
+          "crop_style": "masked_gray",
+          "proposal_confidence": 0.4,
+          "iou_threshold": 0.9,
+          "mask_nms_iou": 0.7,
+          "max_mask_area_ratio": 0.35,
+          "calls": 0,
+          "text_cache_hits": 2,
+          "text_cache_misses": 1,
+          "worker": {
+            "ready": true,
+            "device": "cuda:0",
+            "siglip_dtype": "torch.bfloat16",
+            "fastsam_dtype": "torch.float16",
+            "fastsam_graphs": [],
+            "siglip_graphs": [],
+            "siglip_fp8": false,
+            "compile_siglip": false
+          },
+          "load_seconds": 68.26245810696855
+        }
+      },
+      "single_cam_e2e": {
+        "n": 20,
+        "p50_ms": 23.074,
+        "p95_ms": 23.404,
+        "mean_ms": 23.788,
+        "min_ms": 22.865,
+        "max_ms": 37.463
+      },
+      "dual_cam_e2e": {
+        "n": 20,
+        "p50_ms": 36.607,
+        "p95_ms": 38.588,
+        "mean_ms": 36.92,
+        "min_ms": 36.164,
+        "max_ms": 39.414
+      },
+      "dual_cam_server_total": {
+        "n": 20,
+        "p50_ms": 15.45,
+        "p95_ms": 15.701,
+        "mean_ms": 15.542,
+        "min_ms": 15.285,
+        "max_ms": 17.307
+      },
+      "dual_cam_seg_crop": {
+        "n": 20,
+        "p50_ms": 10.234,
+        "p95_ms": 10.307,
+        "mean_ms": 10.239,
+        "min_ms": 10.148,
+        "max_ms": 10.322
+      },
+      "dual_cam_siglip_vllm": {
+        "n": 20,
+        "p50_ms": 4.239,
+        "p95_ms": 4.399,
+        "mean_ms": 4.345,
+        "min_ms": 4.179,
+        "max_ms": 6.14
+      },
+      "dual_cam_pack": {
+        "n": 20,
+        "p50_ms": 0.936,
+        "p95_ms": 1.025,
+        "mean_ms": 0.959,
+        "min_ms": 0.924,
+        "max_ms": 1.025
+      },
+      "num_masks_per_cam": [
+        5,
+        5
+      ],
+      "detections_preview": [
+        [
+          {
+            "score": 0.9717,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6706
+          },
+          {
+            "score": 0.9609,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4785
+          },
+          {
+            "score": 0.9409,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5754
+          },
+          {
+            "score": 0.9204,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2992
+          },
+          {
+            "score": 0.8984,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 440
+          }
+        ],
+        [
+          {
+            "score": 0.9736,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6683
+          },
+          {
+            "score": 0.9629,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4763
+          },
+          {
+            "score": 0.9365,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5823
+          },
+          {
+            "score": 0.8823,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 449
+          },
+          {
+            "score": 0.877,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2978
+          }
+        ]
+      ]
+    },
+    "F1_fastsam_sota_fp16_cg": {
+      "label": "F1_fastsam_sota_fp16_cg",
+      "service": "fastsam",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "vllm_arch": "SiglipEmbeddingModel",
+          "detector": "FastSAM-x.pt",
+          "matcher": "siglip2-base-patch16-224",
+          "prompt_mode": "sam3_replace",
+          "crop_style": "masked_gray",
+          "proposal_confidence": 0.4,
+          "iou_threshold": 0.9,
+          "mask_nms_iou": 0.7,
+          "max_mask_area_ratio": 0.35,
+          "calls": 0,
+          "text_cache_hits": 2,
+          "text_cache_misses": 1,
+          "worker": {
+            "ready": true,
+            "device": "cuda:0",
+            "siglip_dtype": "torch.bfloat16",
+            "fastsam_dtype": "torch.float16",
+            "fastsam_graphs": [
+              1,
+              2
+            ],
+            "siglip_graphs": [
+              8,
+              16,
+              32,
+              64,
+              128
+            ],
+            "siglip_fp8": false,
+            "compile_siglip": false
+          },
+          "load_seconds": 63.159071805886924
+        }
+      },
+      "single_cam_e2e": {
+        "n": 20,
+        "p50_ms": 9.256,
+        "p95_ms": 9.341,
+        "mean_ms": 9.248,
+        "min_ms": 9.139,
+        "max_ms": 9.35
+      },
+      "dual_cam_e2e": {
+        "n": 20,
+        "p50_ms": 14.518,
+        "p95_ms": 14.639,
+        "mean_ms": 14.561,
+        "min_ms": 14.44,
+        "max_ms": 15.266
+      },
+      "dual_cam_server_total": {
+        "n": 20,
+        "p50_ms": 12.817,
+        "p95_ms": 12.872,
+        "mean_ms": 12.816,
+        "min_ms": 12.754,
+        "max_ms": 12.952
+      },
+      "dual_cam_seg_crop": {
+        "n": 20,
+        "p50_ms": 9.389,
+        "p95_ms": 9.443,
+        "mean_ms": 9.39,
+        "min_ms": 9.329,
+        "max_ms": 9.496
+      },
+      "dual_cam_siglip_vllm": {
+        "n": 20,
+        "p50_ms": 2.541,
+        "p95_ms": 2.555,
+        "mean_ms": 2.535,
+        "min_ms": 2.507,
+        "max_ms": 2.556
+      },
+      "dual_cam_pack": {
+        "n": 20,
+        "p50_ms": 0.89,
+        "p95_ms": 0.902,
+        "mean_ms": 0.891,
+        "min_ms": 0.88,
+        "max_ms": 0.943
+      },
+      "num_masks_per_cam": [
+        5,
+        5
+      ],
+      "detections_preview": [
+        [
+          {
+            "score": 0.9717,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6706
+          },
+          {
+            "score": 0.9609,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4785
+          },
+          {
+            "score": 0.9409,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5754
+          },
+          {
+            "score": 0.9204,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2992
+          },
+          {
+            "score": 0.8984,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 440
+          }
+        ],
+        [
+          {
+            "score": 0.9736,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6683
+          },
+          {
+            "score": 0.9629,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4763
+          },
+          {
+            "score": 0.9365,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5823
+          },
+          {
+            "score": 0.8823,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 449
+          },
+          {
+            "score": 0.877,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2978
+          }
+        ]
+      ]
+    },
+    "F2_fastsam_sota_bf16_cg": {
+      "label": "F2_fastsam_sota_bf16_cg",
+      "service": "fastsam",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "vllm_arch": "SiglipEmbeddingModel",
+          "detector": "FastSAM-x.pt",
+          "matcher": "siglip2-base-patch16-224",
+          "prompt_mode": "sam3_replace",
+          "crop_style": "masked_gray",
+          "proposal_confidence": 0.4,
+          "iou_threshold": 0.9,
+          "mask_nms_iou": 0.7,
+          "max_mask_area_ratio": 0.35,
+          "calls": 0,
+          "text_cache_hits": 2,
+          "text_cache_misses": 1,
+          "worker": {
+            "ready": true,
+            "device": "cuda:0",
+            "siglip_dtype": "torch.bfloat16",
+            "fastsam_dtype": "torch.bfloat16",
+            "fastsam_graphs": [
+              1,
+              2
+            ],
+            "siglip_graphs": [
+              8,
+              16,
+              32,
+              64,
+              128
+            ],
+            "siglip_fp8": false,
+            "compile_siglip": false
+          },
+          "load_seconds": 68.60789510374889
+        }
+      },
+      "single_cam_e2e": {
+        "n": 20,
+        "p50_ms": 9.248,
+        "p95_ms": 9.431,
+        "mean_ms": 9.26,
+        "min_ms": 9.137,
+        "max_ms": 9.467
+      },
+      "dual_cam_e2e": {
+        "n": 20,
+        "p50_ms": 14.761,
+        "p95_ms": 15.017,
+        "mean_ms": 14.819,
+        "min_ms": 14.66,
+        "max_ms": 15.491
+      },
+      "dual_cam_server_total": {
+        "n": 20,
+        "p50_ms": 13.044,
+        "p95_ms": 13.129,
+        "mean_ms": 13.041,
+        "min_ms": 12.938,
+        "max_ms": 13.129
+      },
+      "dual_cam_seg_crop": {
+        "n": 20,
+        "p50_ms": 9.595,
+        "p95_ms": 9.652,
+        "mean_ms": 9.591,
+        "min_ms": 9.522,
+        "max_ms": 9.664
+      },
+      "dual_cam_siglip_vllm": {
+        "n": 20,
+        "p50_ms": 2.54,
+        "p95_ms": 2.551,
+        "mean_ms": 2.536,
+        "min_ms": 2.514,
+        "max_ms": 2.554
+      },
+      "dual_cam_pack": {
+        "n": 20,
+        "p50_ms": 0.91,
+        "p95_ms": 0.94,
+        "mean_ms": 0.914,
+        "min_ms": 0.889,
+        "max_ms": 0.968
+      },
+      "num_masks_per_cam": [
+        5,
+        5
+      ],
+      "detections_preview": [
+        [
+          {
+            "score": 0.9727,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6742
+          },
+          {
+            "score": 0.9609,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4649
+          },
+          {
+            "score": 0.9414,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5753
+          },
+          {
+            "score": 0.918,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 3056
+          },
+          {
+            "score": 0.8984,
+            "closed_set_label": "can",
+            "category": "unknown",
+            "mask_area": 413
+          }
+        ],
+        [
+          {
+            "score": 0.9727,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6708
+          },
+          {
+            "score": 0.9609,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4647
+          },
+          {
+            "score": 0.9375,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5696
+          },
+          {
+            "score": 0.8828,
+            "closed_set_label": "can",
+            "category": "unknown",
+            "mask_area": 437
+          },
+          {
+            "score": 0.875,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 3039
+          }
+        ]
+      ]
+    },
+    "F3_fastsam_fp8_siglip_cg": {
+      "label": "F3_fastsam_fp8_siglip_cg",
+      "service": "fastsam",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "vllm_arch": "SiglipEmbeddingModel",
+          "detector": "FastSAM-x.pt",
+          "matcher": "siglip2-base-patch16-224",
+          "prompt_mode": "sam3_replace",
+          "crop_style": "masked_gray",
+          "proposal_confidence": 0.4,
+          "iou_threshold": 0.9,
+          "mask_nms_iou": 0.7,
+          "max_mask_area_ratio": 0.35,
+          "calls": 0,
+          "text_cache_hits": 2,
+          "text_cache_misses": 1,
+          "worker": {
+            "ready": true,
+            "device": "cuda:0",
+            "siglip_dtype": "torch.bfloat16",
+            "fastsam_dtype": "torch.float16",
+            "fastsam_graphs": [
+              1,
+              2
+            ],
+            "siglip_graphs": [
+              8,
+              16,
+              32,
+              64,
+              128
+            ],
+            "siglip_fp8": false,
+            "compile_siglip": false
+          },
+          "load_seconds": 64.13745110388845
+        }
+      },
+      "single_cam_e2e": {
+        "n": 20,
+        "p50_ms": 9.111,
+        "p95_ms": 9.215,
+        "mean_ms": 9.198,
+        "min_ms": 8.969,
+        "max_ms": 11.228
+      },
+      "dual_cam_e2e": {
+        "n": 20,
+        "p50_ms": 14.399,
+        "p95_ms": 14.626,
+        "mean_ms": 14.431,
+        "min_ms": 14.247,
+        "max_ms": 15.174
+      },
+      "dual_cam_server_total": {
+        "n": 20,
+        "p50_ms": 12.862,
+        "p95_ms": 12.922,
+        "mean_ms": 12.847,
+        "min_ms": 12.691,
+        "max_ms": 12.928
+      },
+      "dual_cam_seg_crop": {
+        "n": 20,
+        "p50_ms": 9.4,
+        "p95_ms": 9.471,
+        "mean_ms": 9.398,
+        "min_ms": 9.29,
+        "max_ms": 9.472
+      },
+      "dual_cam_siglip_vllm": {
+        "n": 20,
+        "p50_ms": 2.541,
+        "p95_ms": 2.551,
+        "mean_ms": 2.54,
+        "min_ms": 2.526,
+        "max_ms": 2.552
+      },
+      "dual_cam_pack": {
+        "n": 20,
+        "p50_ms": 0.909,
+        "p95_ms": 0.941,
+        "mean_ms": 0.909,
+        "min_ms": 0.872,
+        "max_ms": 0.958
+      },
+      "num_masks_per_cam": [
+        5,
+        5
+      ],
+      "detections_preview": [
+        [
+          {
+            "score": 0.9717,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6706
+          },
+          {
+            "score": 0.9609,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4785
+          },
+          {
+            "score": 0.9409,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5754
+          },
+          {
+            "score": 0.9204,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2992
+          },
+          {
+            "score": 0.8984,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 440
+          }
+        ],
+        [
+          {
+            "score": 0.9736,
+            "closed_set_label": "plate",
+            "category": "plate",
+            "mask_area": 6683
+          },
+          {
+            "score": 0.9629,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 4763
+          },
+          {
+            "score": 0.9365,
+            "closed_set_label": "box",
+            "category": "unknown",
+            "mask_area": 5823
+          },
+          {
+            "score": 0.8823,
+            "closed_set_label": "mug",
+            "category": "unknown",
+            "mask_area": 449
+          },
+          {
+            "score": 0.877,
+            "closed_set_label": "plate",
+            "category": "unknown",
+            "mask_area": 2978
+          }
+        ]
+      ]
+    }
+  },
+  "molmo2_runs": {
+    "M0_molmo_safe_json_nospec": {
+      "label": "M0_molmo_safe_json_nospec",
+      "service": "molmo",
+      "wire": "json",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "json",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "none",
+          "speculative_method": null,
+          "max_crops": null,
+          "compile_mm_encoder": false,
+          "mm_encoder_cudagraph": false,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 32.282,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 165.14,
+        "p95_ms": 166.345,
+        "mean_ms": 165.205,
+        "min_ms": 164.334,
+        "max_ms": 166.345
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 118.265,
+        "p95_ms": 118.452,
+        "mean_ms": 117.853,
+        "min_ms": 114.759,
+        "max_ms": 118.452
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 208.532,
+        "p95_ms": 210.658,
+        "mean_ms": 208.592,
+        "min_ms": 207.66,
+        "max_ms": 210.658
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 130.767,
+        "p95_ms": 131.197,
+        "mean_ms": 130.676,
+        "min_ms": 130.015,
+        "max_ms": 131.197
+      },
+      "sample_point_single": [
+        138.24,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.992,
+          332.8
+        ]
+      ]
+    },
+    "M1_molmo_bf16_msgpack_nospec": {
+      "label": "M1_molmo_bf16_msgpack_nospec",
+      "service": "molmo",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "none",
+          "speculative_method": null,
+          "max_crops": null,
+          "compile_mm_encoder": false,
+          "mm_encoder_cudagraph": false,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 30.685,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 159.436,
+        "p95_ms": 160.169,
+        "mean_ms": 159.532,
+        "min_ms": 159.201,
+        "max_ms": 160.169
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 114.535,
+        "p95_ms": 114.666,
+        "mean_ms": 114.357,
+        "min_ms": 112.851,
+        "max_ms": 114.666
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 198.427,
+        "p95_ms": 201.493,
+        "mean_ms": 198.745,
+        "min_ms": 197.949,
+        "max_ms": 201.493
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 123.259,
+        "p95_ms": 123.56,
+        "mean_ms": 123.222,
+        "min_ms": 122.699,
+        "max_ms": 123.56
+      },
+      "sample_point_single": [
+        138.24,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.992,
+          332.8
+        ]
+      ]
+    },
+    "M2_molmo_bf16_point_ngram": {
+      "label": "M2_molmo_bf16_point_ngram",
+      "service": "molmo",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "none",
+          "speculative_method": "point_ngram",
+          "max_crops": null,
+          "compile_mm_encoder": false,
+          "mm_encoder_cudagraph": false,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 30.46,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 135.287,
+        "p95_ms": 135.713,
+        "mean_ms": 134.905,
+        "min_ms": 133.872,
+        "max_ms": 135.713
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 90.858,
+        "p95_ms": 91.663,
+        "mean_ms": 90.201,
+        "min_ms": 84.648,
+        "max_ms": 91.663
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 174.483,
+        "p95_ms": 175.426,
+        "mean_ms": 174.493,
+        "min_ms": 173.694,
+        "max_ms": 175.426
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 91.918,
+        "p95_ms": 95.876,
+        "mean_ms": 92.668,
+        "min_ms": 91.606,
+        "max_ms": 95.876
+      },
+      "sample_point_single": [
+        138.24,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.992,
+          333.824
+        ]
+      ]
+    },
+    "M3a_molmo_bf16_point_compile_vit": {
+      "label": "M3a_molmo_bf16_point_compile_vit",
+      "service": "molmo",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "none",
+          "speculative_method": "point_ngram",
+          "max_crops": null,
+          "compile_mm_encoder": true,
+          "mm_encoder_cudagraph": false,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 31.947,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 138.374,
+        "p95_ms": 139.828,
+        "mean_ms": 138.573,
+        "min_ms": 138.038,
+        "max_ms": 139.828
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 95.604,
+        "p95_ms": 95.949,
+        "mean_ms": 94.702,
+        "min_ms": 89.451,
+        "max_ms": 95.949
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 177.085,
+        "p95_ms": 178.185,
+        "mean_ms": 177.05,
+        "min_ms": 175.791,
+        "max_ms": 178.185
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 95.462,
+        "p95_ms": 100.435,
+        "mean_ms": 96.092,
+        "min_ms": 94.585,
+        "max_ms": 100.435
+      },
+      "sample_point_single": [
+        138.24,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.992,
+          332.8
+        ]
+      ]
+    },
+    "M3b_molmo_bf16_point_mm_cg": {
+      "label": "M3b_molmo_bf16_point_mm_cg",
+      "service": "molmo",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "none",
+          "speculative_method": "point_ngram",
+          "max_crops": null,
+          "compile_mm_encoder": false,
+          "mm_encoder_cudagraph": true,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 30.454,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 133.827,
+        "p95_ms": 136.597,
+        "mean_ms": 134.412,
+        "min_ms": 133.525,
+        "max_ms": 136.597
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 90.763,
+        "p95_ms": 91.453,
+        "mean_ms": 90.116,
+        "min_ms": 84.9,
+        "max_ms": 91.453
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 173.372,
+        "p95_ms": 174.736,
+        "mean_ms": 173.695,
+        "min_ms": 173.079,
+        "max_ms": 174.736
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 91.639,
+        "p95_ms": 95.539,
+        "mean_ms": 92.152,
+        "min_ms": 91.369,
+        "max_ms": 95.539
+      },
+      "sample_point_single": [
+        138.24,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.992,
+          333.824
+        ]
+      ]
+    },
+    "M4_molmo_fp8_point_ngram": {
+      "label": "M4_molmo_fp8_point_ngram",
+      "service": "molmo",
+      "wire": "msgpack",
+      "health": {
+        "status": "ok",
+        "backend": "vllm",
+        "rpc_codec": "msgpack",
+        "engine": {
+          "backend": "vllm",
+          "checkpoint": "<models_dir>/Molmo2-8B",
+          "quantization": "fp8",
+          "speculative_method": "point_ngram",
+          "max_crops": null,
+          "compile_mm_encoder": false,
+          "mm_encoder_cudagraph": false,
+          "enforce_eager": false,
+          "calls": 0,
+          "point_fast_calls": 0,
+          "prewarm_calls": 0,
+          "image_cache_hits": 0,
+          "image_cache_misses": 0
+        }
+      },
+      "prewarm_once_ms": 37.839,
+      "single_cold": {
+        "n": 8,
+        "p50_ms": 132.824,
+        "p95_ms": 142.772,
+        "mean_ms": 133.731,
+        "min_ms": 130.947,
+        "max_ms": 142.772
+      },
+      "single_cached": {
+        "n": 8,
+        "p50_ms": 77.367,
+        "p95_ms": 77.605,
+        "mean_ms": 76.915,
+        "min_ms": 73.366,
+        "max_ms": 77.605
+      },
+      "batch2_cold": {
+        "n": 8,
+        "p50_ms": 179.382,
+        "p95_ms": 180.727,
+        "mean_ms": 179.343,
+        "min_ms": 177.943,
+        "max_ms": 180.727
+      },
+      "batch2_cached": {
+        "n": 8,
+        "p50_ms": 78.304,
+        "p95_ms": 82.149,
+        "mean_ms": 78.823,
+        "min_ms": 77.975,
+        "max_ms": 82.149
+      },
+      "sample_point_single": [
+        136.704,
+        307.2
+      ],
+      "sample_points_batch2": [
+        [
+          138.24,
+          307.2
+        ],
+        [
+          340.48,
+          281.6
+        ]
+      ]
+    }
+  },
+  "colocated_3services": {
+    "profile": "h100_all_tp8_coloc_sota",
+    "vram_per_gpu": {
+      "gpu0": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu1": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu2": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu3": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu4": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu5": {
+        "used_mib": 45286,
+        "total_mib": 81559
+      },
+      "gpu6": {
+        "used_mib": 66779,
+        "total_mib": 81559
+      },
+      "gpu7": {
+        "used_mib": 49511,
+        "total_mib": 81559
+      }
+    },
+    "fastsam_dual_cam_p50_ms": 14.01,
+    "molmo_batch2_cached_p50_ms": 91.31,
+    "molmo_sample_points": [
+      [
+        138.24,
+        307.2
+      ],
+      [
+        340.992,
+        333.824
+      ]
+    ],
+    "qwen_tool_call_p50_s": 0.2938,
+    "qwen_tool_call_e2e_tps": 432.225,
+    "qwen_pure_decode_p50_tps": 430.63,
+    "qwen_tool_ast_sha256": "14a4f9920056ff9dbe0dcb4c7839d9fb5e9f66d9bdf0ad9ec00a0ff3f1e3cdb1",
+    "qwen_valid_code": 5
+  }
+}

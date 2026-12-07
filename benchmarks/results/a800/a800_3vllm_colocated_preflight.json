@@ -1,0 +1,183 @@
+{
+  "status": "passed",
+  "passed_checks": 8,
+  "total_checks": 8,
+  "services": [
+    {
+      "service": "molmo",
+      "endpoint": "http://127.0.0.1:29323",
+      "codec": "msgpack",
+      "status": "passed",
+      "passed_checks": 4,
+      "total_checks": 4,
+      "checks": [
+        {
+          "name": "molmo_healthz",
+          "passed": true,
+          "latency_ms": 27.13,
+          "detail": {
+            "healthz": {
+              "status": "ok"
+            },
+            "engine_stats": {
+              "backend": "vllm",
+              "checkpoint": "<models_dir>/Molmo2-8B",
+              "quantization": "none",
+              "speculative_method": "point_ngram",
+              "max_crops": null,
+              "calls": 0,
+              "point_fast_calls": 0,
+              "prewarm_calls": 0,
+              "image_cache_hits": 0,
+              "image_cache_misses": 0
+            }
+          }
+        },
+        {
+          "name": "molmo_prewarm_rgb",
+          "passed": true,
+          "latency_ms": 124.35,
+          "detail": {
+            "prewarmed": true,
+            "image_digest": "8c8700430cb1b409df70086509916ee3",
+            "image_size": [
+              512,
+              512
+            ]
+          }
+        },
+        {
+          "name": "molmo_ground_surface_batch",
+          "passed": true,
+          "latency_ms": 159.55,
+          "detail": [
+            {
+              "found": true,
+              "point_xy": [
+                134.144,
+                294.912
+              ],
+              "answer": "<points coords=\"1 1 262 576\">"
+            },
+            {
+              "found": true,
+              "point_xy": [
+                346.624,
+                350.208
+              ],
+              "answer": "<points coords=\"1 1 677 684\">"
+            }
+          ]
+        },
+        {
+          "name": "molmo_negative_rejection",
+          "passed": true,
+          "latency_ms": 81.65,
+          "detail": {
+            "found": false,
+            "point_xy": null,
+            "answer": "There are none.<|im_end|>"
+          }
+        }
+      ]
+    },
+    {
+      "service": "fastsam",
+      "endpoint": "http://127.0.0.1:29324",
+      "codec": "msgpack",
+      "status": "passed",
+      "passed_checks": 4,
+      "total_checks": 4,
+      "checks": [
+        {
+          "name": "fastsam_healthz",
+          "passed": true,
+          "latency_ms": 0.85,
+          "detail": {
+            "status": "ok",
+            "backend": "vllm",
+            "engine": {
+              "backend": "vllm",
+              "vllm_arch": "SiglipEmbeddingModel",
+              "detector": "FastSAM-x.pt",
+              "matcher": "siglip2-base-patch16-224",
+              "prompt_mode": "sam3_replace",
+              "crop_style": "masked_gray",
+              "proposal_confidence": 0.4,
+              "iou_threshold": 0.9,
+              "mask_nms_iou": 0.7,
+              "max_mask_area_ratio": 0.35,
+              "calls": 0,
+              "text_cache_hits": 0,
+              "text_cache_misses": 1,
+              "worker": {
+                "ready": true,
+                "device": "cuda:0",
+                "siglip_dtype": "torch.bfloat16",
+                "fastsam_dtype": "torch.float16",
+                "fastsam_graphs": [
+                  1,
+                  2
+                ],
+                "siglip_graphs": [
+                  8,
+                  16,
+                  32,
+                  64,
+                  128
+                ],
+                "siglip_fp8": false,
+                "compile_siglip": false
+              },
+              "load_seconds": 98.43972587957978
+            }
+          }
+        },
+        {
+          "name": "fastsam_perceive_regions_batch",
+          "passed": true,
+          "latency_ms": 114.72,
+          "detail": {
+            "frame_proposal_counts": [
+              6,
+              6
+            ],
+            "server_timing_ms": {
+              "seg_and_crop_ms": 81.38812519609928,
+              "siglip_vllm_ms": 5.210241302847862,
+              "pack_ms": 18.690859898924828,
+              "total_ms": 105.28922639787197
+            }
+          }
+        },
+        {
+          "name": "fastsam_sam3_compat_categories",
+          "passed": true,
+          "latency_ms": 54.48,
+          "detail": {
+            "bowl": 1,
+            "plate": 0,
+            "mug": 0,
+            "cup": 0,
+            "bottle": 0,
+            "can": 0,
+            "box": 0,
+            "basket": 0
+          }
+        },
+        {
+          "name": "fastsam_rpc_frontend_contract",
+          "passed": true,
+          "latency_ms": 34.57,
+          "detail": {
+            "recognized_per_cam": [
+              1,
+              2
+            ],
+            "frontend_seconds": 0.0345
+          }
+        }
+      ]
+    }
+  ]
+}

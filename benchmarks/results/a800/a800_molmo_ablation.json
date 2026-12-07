@@ -1,0 +1,160 @@
+{
+  "gpu_id": 6,
+  "hardware": "NVIDIA A800-SXM4-80GB (SM80)",
+  "vllm_version": "0.28.0",
+  "workload": "512x512 fresh tabletop RGB, 3 warmup + 10 timed (cold1, cold_batch2, prewarm, warm_batch2)",
+  "results": [
+    {
+      "name": "M0_vllm_json_nospec",
+      "codec": "json",
+      "extra_args": [
+        "--speculative-method",
+        "none",
+        "--no-compile-mm-encoder"
+      ],
+      "load_seconds": 111.29,
+      "vram_mib": 26433,
+      "cold1_p50_ms": 303.88,
+      "cold1_mean_ms": 304.84,
+      "cold_batch2_p50_ms": 326.55,
+      "cold_batch2_mean_ms": 330.81,
+      "prewarm_p50_ms": 128.55,
+      "warm_batch2_p50_ms": 217.67,
+      "warm_batch2_mean_ms": 219.13,
+      "negative_rejected": true,
+      "points": [
+        [
+          134.144,
+          294.912
+        ],
+        [
+          346.624,
+          350.208
+        ],
+        [
+          236.544,
+          293.376
+        ]
+      ],
+      "drift_vs_baseline": {
+        "matched_pairs": 3,
+        "mean_l2_px": 0.0,
+        "max_l2_px": 0.0
+      }
+    },
+    {
+      "name": "M1_shm_msgpack_nospec",
+      "codec": "msgpack",
+      "extra_args": [
+        "--speculative-method",
+        "none",
+        "--no-compile-mm-encoder"
+      ],
+      "load_seconds": 108.81,
+      "vram_mib": 26433,
+      "cold1_p50_ms": 294.47,
+      "cold1_mean_ms": 297.72,
+      "cold_batch2_p50_ms": 308.93,
+      "cold_batch2_mean_ms": 309.12,
+      "prewarm_p50_ms": 118.67,
+      "warm_batch2_p50_ms": 203.73,
+      "warm_batch2_mean_ms": 203.91,
+      "negative_rejected": true,
+      "points": [
+        [
+          134.144,
+          294.912
+        ],
+        [
+          346.624,
+          350.208
+        ],
+        [
+          236.544,
+          293.376
+        ]
+      ],
+      "drift_vs_baseline": {
+        "matched_pairs": 3,
+        "mean_l2_px": 0.0,
+        "max_l2_px": 0.0
+      }
+    },
+    {
+      "name": "M2_point_ngram_shm_msgpack",
+      "codec": "msgpack",
+      "extra_args": [
+        "--speculative-method",
+        "point_ngram",
+        "--no-compile-mm-encoder"
+      ],
+      "load_seconds": 152.93,
+      "vram_mib": 26303,
+      "cold1_p50_ms": 224.89,
+      "cold1_mean_ms": 224.86,
+      "cold_batch2_p50_ms": 252.95,
+      "cold_batch2_mean_ms": 253.18,
+      "prewarm_p50_ms": 118.77,
+      "warm_batch2_p50_ms": 145.58,
+      "warm_batch2_mean_ms": 145.74,
+      "negative_rejected": true,
+      "points": [
+        [
+          134.144,
+          294.912
+        ],
+        [
+          346.624,
+          350.208
+        ],
+        [
+          236.544,
+          293.376
+        ]
+      ],
+      "drift_vs_baseline": {
+        "matched_pairs": 3,
+        "mean_l2_px": 0.0,
+        "max_l2_px": 0.0
+      }
+    },
+    {
+      "name": "M3_point_ngram_compile_vit",
+      "codec": "msgpack",
+      "extra_args": [
+        "--speculative-method",
+        "point_ngram",
+        "--compile-mm-encoder"
+      ],
+      "load_seconds": 120.77,
+      "vram_mib": 26299,
+      "cold1_p50_ms": 228.81,
+      "cold1_mean_ms": 229.74,
+      "cold_batch2_p50_ms": 256.13,
+      "cold_batch2_mean_ms": 254.7,
+      "prewarm_p50_ms": 122.98,
+      "warm_batch2_p50_ms": 145.45,
+      "warm_batch2_mean_ms": 145.21,
+      "negative_rejected": true,
+      "points": [
+        [
+          134.144,
+          294.912
+        ],
+        [
+          346.624,
+          350.208
+        ],
+        [
+          236.544,
+          293.376
+        ]
+      ],
+      "drift_vs_baseline": {
+        "matched_pairs": 3,
+        "mean_l2_px": 0.0,
+        "max_l2_px": 0.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# Template RUAStack configuration for future non-lento embodied AI pipelines.
+name: _template
+hardware:
+  profile: b300
+  max_gpus: 1
+  gpu_ids: [0]
+  precision: bf16
+  mps:
+    enabled: false
+gateway:
+  host: 127.0.0.1
+  port: 8080
+models:
+  planner:
+    role: planner
+    model_id: example/planner-vlm
+    adapter: qwen_vlm
+    engine: vllm
+    host: 127.0.0.1
+    port: 8001
+    gpus: [0]
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.40
+    dtype: bfloat16
+    capabilities: [chat_completions, tool_calling, vision]
+  observer:
+    role: observer
+    model_id: example/observer-vlm
+    adapter: qwen_vlm
+    engine: vllm
+    host: 127.0.0.1
+    port: 8002
+    gpus: [0]
+    tensor_parallel_size: 1
+    gpu_memory_utilization: 0.20
+    dtype: bfloat16
+    capabilities: [chat_completions, vision]
+  am_actor:
+    role: am_actor
+    model_id: example/action-model-actor
+    adapter: _template
+    engine: pytorch
+    host: 127.0.0.1
+    port: 8003
+    gpus: [0]
+    gpu_memory_utilization: 0.20
+    dtype: bfloat16
+    capabilities: [act, reset]
+  custom:
+    role: custom
+    model_id: example/custom-service
+    adapter: _template
+    engine: pytorch
+    host: 127.0.0.1
+    port: 8004
+    gpus: [0]
+    gpu_memory_utilization: 0.10
+    dtype: bfloat16
+    capabilities: [invoke]

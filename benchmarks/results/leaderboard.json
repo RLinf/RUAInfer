@@ -1,0 +1,462 @@
+{
+  "schema": "ruainfer.leaderboard.v2",
+  "palette": {
+    "best": "#9464bf",
+    "ruainfer": "#3478f6",
+    "baseline": "#b6aebf"
+  },
+  "copy": {
+    "en": {
+      "title": "RUAInfer Benchmark Leaderboard",
+      "subtitle": "Single-model Decode & Prefill (TTFT), pure perception compute, and RPent-lento x RUAInfer co-design from archived runs.",
+      "legend_best": "Best in panel",
+      "legend_ruainfer": "RUAInfer optimized",
+      "legend_baseline": "Reference baseline",
+      "footer": "All figures trace directly to benchmarks/results/{b300,h100,a800,e2e}/ JSON archives. Higher-is-better (↑) and lower-latency (↓) metrics are labeled per panel. Full 40-task LIBERO / LIBERO-PRO 800-ep and A800/H100 E2E runs: TBD."
+    },
+    "zh": {
+      "title": "RUAInfer 性能排行榜",
+      "subtitle": "拆解单模型 Decode 与 Prefill (TTFT)、纯模型感知延迟，以及 RPent-lento x RUAInfer 协同调度与闭环评测（均源自归档 JSON）。",
+      "legend_best": "面板最佳",
+      "legend_ruainfer": "RUAInfer 优化",
+      "legend_baseline": "对比基线",
+      "footer": "所有数值均严格来自 benchmarks/results/{b300,h100,a800,e2e}/ 原始推理归档；各面板分别标明 ↑（越高越好）或 ↓（越低越好）。完整 LIBERO / LIBERO-PRO 800-ep 与 A800/H100 E2E：TBD。"
+    }
+  },
+  "panels": [
+    {
+      "id": "planner_decode",
+      "direction": "higher",
+      "scale_max": 1300,
+      "title": {
+        "en": "Planner Decode (Qwen3.8-27B)",
+        "zh": "Planner 解码吞吐 (Qwen3.8-27B)"
+      },
+      "metric_label": {
+        "en": "Decode tok/s ↑",
+        "zh": "解码 tok/s ↑"
+      },
+      "note": {
+        "en": "B300 NVFP4+DFlash2+Megakernel reaches 1,196.9 tok/s (dual-img mm, ITL 0.84 ms) and 1,282.7 tok/s (text-only).",
+        "zh": "B300 NVFP4+DFlash2+Megakernel 在双图多模态下达 1,196.9 tok/s（ITL 0.84 ms），纯文本达 1,282.7 tok/s。"
+      },
+      "bars": [
+        {
+          "label": "1x B300 · NVFP4+DFlash2+MK",
+          "detail": {
+            "en": "Dual-img mm · ITL 0.84 ms",
+            "zh": "双图多模态 · ITL 0.84 ms"
+          },
+          "value": 1196.9,
+          "value_text": "1,196.9 tok/s",
+          "role": "best"
+        },
+        {
+          "label": "8x A800 · BF16+DFlash2 (K=7)",
+          "detail": {
+            "en": "Colocated SOTA · ITL 1.74 ms",
+            "zh": "单机混部 SOTA · ITL 1.74 ms"
+          },
+          "value": 574.5,
+          "value_text": "574.5 tok/s",
+          "role": "ruainfer"
+        },
+        {
+          "label": "1x B300 · BF16+DFlash2+MK",
+          "detail": {
+            "en": "Lossless BF16 · ITL 1.91 ms",
+            "zh": "无损 BF16 · ITL 1.91 ms"
+          },
+          "value": 523.5,
+          "value_text": "523.5 tok/s",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · FP8+MTP5+SM90",
+          "detail": {
+            "en": "Fused quant · mm_stream",
+            "zh": "融合量化 · 多模态流式"
+          },
+          "value": 522.1,
+          "value_text": "522.1 tok/s",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · BF16+MTP5+SM90",
+          "detail": {
+            "en": "Argmax-in-CG · c=1",
+            "zh": "Argmax 入图 · c=1"
+          },
+          "value": 430.1,
+          "value_text": "430.1 tok/s",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · BF16 Baseline",
+          "detail": {
+            "en": "Stock vLLM BF16+MTP5",
+            "zh": "标准 vLLM BF16+MTP5"
+          },
+          "value": 366.9,
+          "value_text": "366.9 tok/s",
+          "role": "baseline"
+        },
+        {
+          "label": "8x A800 · BF16 Baseline",
+          "detail": {
+            "en": "Standard c=1 · No Spec",
+            "zh": "标准单并发 · 无投机解码"
+          },
+          "value": 96.1,
+          "value_text": "96.1 tok/s",
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "id": "planner_prefill",
+      "direction": "lower",
+      "scale_max": 240,
+      "title": {
+        "en": "Planner Prefill Latency (TTFT)",
+        "zh": "Planner 首字延迟 (TTFT)"
+      },
+      "metric_label": {
+        "en": "TTFT ms ↓",
+        "zh": "首字延迟 ms ↓"
+      },
+      "note": {
+        "en": "Shorter bar = faster first-token prefill on multimodal prompts. B300 text-only prefill drops further to 38.4 ms.",
+        "zh": "柱条越短表示多模态首字 Prefill 越快；B300 纯文本场景 TTFT 可进一步降至 38.4 ms。"
+      },
+      "bars": [
+        {
+          "label": "1x B300 · NVFP4+MK",
+          "detail": {
+            "en": "Dual-img mm · 38.4 ms text",
+            "zh": "双图多模态 · 纯文本 38.4 ms"
+          },
+          "value": 51.7,
+          "value_text": "51.7 ms",
+          "role": "best"
+        },
+        {
+          "label": "1x B300 · BF16+MK",
+          "detail": {
+            "en": "Dual-img mm · 41.5 ms text",
+            "zh": "双图多模态 · 纯文本 41.5 ms"
+          },
+          "value": 77.5,
+          "value_text": "77.5 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · BF16+MTP5+SM90",
+          "detail": {
+            "en": "mm_stream · 71.1 ms text",
+            "zh": "多模态流式 · 纯文本 71.1 ms"
+          },
+          "value": 102.5,
+          "value_text": "102.5 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · BF16 Baseline",
+          "detail": {
+            "en": "Stock vLLM mm_stream",
+            "zh": "标准 vLLM 多模态流式"
+          },
+          "value": 108.4,
+          "value_text": "108.4 ms",
+          "role": "baseline"
+        },
+        {
+          "label": "8x A800 · BF16+DFlash2 (K=7)",
+          "detail": {
+            "en": "Tool-call stream p50",
+            "zh": "工具调用流式 p50"
+          },
+          "value": 135.2,
+          "value_text": "135.2 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · FP8+MTP5+SM90",
+          "detail": {
+            "en": "Fused quant mm_stream",
+            "zh": "融合量化多模态流式"
+          },
+          "value": 138.0,
+          "value_text": "138.0 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x A800 · BF16 Baseline",
+          "detail": {
+            "en": "Standard c=1 · No Spec",
+            "zh": "标准单并发 · 无投机解码"
+          },
+          "value": 224.9,
+          "value_text": "224.9 ms",
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "id": "grounder_compute",
+      "direction": "lower",
+      "scale_max": 320,
+      "title": {
+        "en": "Grounder Pure Compute (Molmo2-8B)",
+        "zh": "空间定位纯算力耗时 (Molmo2-8B)"
+      },
+      "metric_label": {
+        "en": "Latency ms ↓",
+        "zh": "单次耗时 ms ↓"
+      },
+      "note": {
+        "en": "Warm/cached GPU latency isolates compute from RPC jitter: B300 60.5 ms < H100 77.4 ms < A800 145.6 ms (prewarm 47.4 ms on B300).",
+        "zh": "排除网络/RPC 抖动后的纯算力耗时严格单调：B300 60.5 ms < H100 77.4 ms < A800 145.6 ms（B300 prewarm 47.4 ms）。"
+      },
+      "bars": [
+        {
+          "label": "1x B300 · NVFP4+point_ngram",
+          "detail": {
+            "en": "Single warm · 73.6 ms batch2",
+            "zh": "单摄热缓存 · 双摄 73.6 ms"
+          },
+          "value": 60.5,
+          "value_text": "60.5 ms",
+          "role": "best"
+        },
+        {
+          "label": "8x H100 · FP8+point_ngram",
+          "detail": {
+            "en": "Single cached · 78.3 ms batch2",
+            "zh": "单摄热缓存 · 双摄 78.3 ms"
+          },
+          "value": 77.4,
+          "value_text": "77.4 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · BF16+point_ngram",
+          "detail": {
+            "en": "Single cached · 91.6 ms batch2",
+            "zh": "单摄热缓存 · 双摄 91.6 ms"
+          },
+          "value": 90.8,
+          "value_text": "90.8 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x A800 · BF16+point_ngram+SHM",
+          "detail": {
+            "en": "Warm batch2 · 2.24x vs cold",
+            "zh": "双摄热缓存 · 较冷态快 2.24x"
+          },
+          "value": 145.6,
+          "value_text": "145.6 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x A800 · BF16 JSON Baseline",
+          "detail": {
+            "en": "Cold JSON · No Spec",
+            "zh": "冷启动 JSON · 无投机"
+          },
+          "value": 303.9,
+          "value_text": "303.9 ms",
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "id": "segmenter_speedup",
+      "direction": "higher",
+      "scale_max": 6.0,
+      "title": {
+        "en": "Segmenter Speedup (FastSAM+SigLIP2)",
+        "zh": "实例分割加速比 (FastSAM+SigLIP2)"
+      },
+      "metric_label": {
+        "en": "Speedup ↑",
+        "zh": "加速比 ↑"
+      },
+      "note": {
+        "en": "Normalized against each platform's own eager baseline: B300 dense LIBERO (57 masks) accelerates 5.43x from 95.6 ms to 17.6 ms.",
+        "zh": "按同平台同场景 Eager 基线归一化：B300 密集场景（57 masks）由 95.6 ms 降至 17.6 ms，提速 5.43x。"
+      },
+      "bars": [
+        {
+          "label": "1x B300 · vLLM Pooling",
+          "detail": {
+            "en": "17.6 vs 95.6 ms (57 masks)",
+            "zh": "17.6 ms 对比 95.6 ms（57 masks）"
+          },
+          "value": 5.43,
+          "value_text": "5.43x",
+          "role": "best"
+        },
+        {
+          "label": "1x B300 · vLLM RPC E2E",
+          "detail": {
+            "en": "29.6 ms loopback (57 masks)",
+            "zh": "29.6 ms 环回 RPC（57 masks）"
+          },
+          "value": 3.22,
+          "value_text": "3.22x",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x H100 · FP16 CG Dual-Cam",
+          "detail": {
+            "en": "14.5 vs 36.6 ms (8-cat)",
+            "zh": "14.5 ms 对比 36.6 ms（8 类双摄）"
+          },
+          "value": 2.52,
+          "value_text": "2.52x",
+          "role": "ruainfer"
+        },
+        {
+          "label": "8x A800 · FP16 CG+SHM",
+          "detail": {
+            "en": "21.9 vs 52.4 ms (8-cat)",
+            "zh": "21.9 ms 对比 52.4 ms（8 类双摄）"
+          },
+          "value": 2.39,
+          "value_text": "2.39x",
+          "role": "ruainfer"
+        },
+        {
+          "label": "In-Process / Eager Baseline",
+          "detail": {
+            "en": "Platform reference (1.00x)",
+            "zh": "各平台基准参考 (1.00x)"
+          },
+          "value": 1.0,
+          "value_text": "1.00x",
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "id": "codesign_mps",
+      "direction": "lower",
+      "scale_max": 750,
+      "title": {
+        "en": "RPent-lento x RUAInfer Co-Design (MPS)",
+        "zh": "RPent-lento x RUAInfer 单卡协同 (MPS)"
+      },
+      "metric_label": {
+        "en": "1-Turn Cycle ms ↓",
+        "zh": "单轮模型耗时 ms ↓"
+      },
+      "note": {
+        "en": "Combined 1-turn model latency on 1x B300 (Planner+Grounder+Seg p50 / mean): FastSAM+MPS cuts cycle by 36.1% and saves 9.5 GiB.",
+        "zh": "1x B300 单轮联合耗时（Planner+Grounder+Seg p50 / 均值）：FastSAM+MPS 降低 36.1%，显存省 9.5 GiB。"
+      },
+      "bars": [
+        {
+          "label": "3x vLLM FastSAM + CUDA MPS",
+          "detail": {
+            "en": "343.7+74.1+33.4 · 175.2 GiB",
+            "zh": "Qwen+Molmo+FastSAM · 175.2 GiB"
+          },
+          "value": 451.1,
+          "value_text": "451.1 ms",
+          "role": "best"
+        },
+        {
+          "label": "P0 SAM3 + CUDA MPS Lazy",
+          "detail": {
+            "en": "348.2+71.5+79.9 · 181.4 GiB",
+            "zh": "Qwen+Molmo+SAM3 · 181.4 GiB"
+          },
+          "value": 499.5,
+          "value_text": "499.5 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "Phase-1 SpecNorm MPS + D2",
+          "detail": {
+            "en": "DFlash2+Molmo+SAM3 mean",
+            "zh": "DFlash2 混部均值 (p50 492.7 ms)"
+          },
+          "value": 529.9,
+          "value_text": "529.9 ms",
+          "role": "ruainfer"
+        },
+        {
+          "label": "Legacy Baseline (SAM3, No MPS)",
+          "detail": {
+            "en": "385.8+201.4+119.1 · 184.7 GiB",
+            "zh": "未开启 MPS 优化 · 184.7 GiB"
+          },
+          "value": 706.4,
+          "value_text": "706.4 ms",
+          "role": "baseline"
+        }
+      ]
+    },
+    {
+      "id": "e2e_libero_dynamic",
+      "direction": "higher",
+      "scale_max": 60,
+      "title": {
+        "en": "RPent-lento x RUAInfer (LIBERO-Dynamic)",
+        "zh": "RPent-lento x RUAInfer 闭环 (LIBERO-Dynamic)"
+      },
+      "metric_label": {
+        "en": "Success SR@2000 ↑",
+        "zh": "任务成功率 SR@2000 ↑"
+      },
+      "note": {
+        "en": "120 eps (40 tasks x L1 x {0.03,0.06,0.09} m/s) on 1x B300; mean obs latency 0.172 s; 1000-step SR 15.8%; LIBERO-10 3.3%. Full LIBERO-PRO: TBD.",
+        "zh": "1x B300 上 120 局评测；异步观测均值 0.172 s；SR@1000 达 15.8%（LIBERO-10 3.3%）。完整 LIBERO-PRO：TBD。"
+      },
+      "bars": [
+        {
+          "label": "LIBERO-Spatial (30 eps)",
+          "detail": {
+            "en": "14/30 SR@2000 · SR@1000 26.7%",
+            "zh": "14/30 成功 · SR@1000 26.7%"
+          },
+          "value": 46.7,
+          "value_text": "46.7%",
+          "role": "best"
+        },
+        {
+          "label": "LIBERO-Object (30 eps)",
+          "detail": {
+            "en": "12/30 SR@2000 · SR@1000 16.7%",
+            "zh": "12/30 成功 · SR@1000 16.7%"
+          },
+          "value": 40.0,
+          "value_text": "40.0%",
+          "role": "ruainfer"
+        },
+        {
+          "label": "LIBERO-Goal (30 eps)",
+          "detail": {
+            "en": "10/30 SR@2000 · SR@1000 20.0%",
+            "zh": "10/30 成功 · SR@1000 20.0%"
+          },
+          "value": 33.3,
+          "value_text": "33.3%",
+          "role": "ruainfer"
+        },
+        {
+          "label": "Overall 4 Suites (120 eps)",
+          "detail": {
+            "en": "37/120 ok · 0.09 m/s 35.0%",
+            "zh": "37/120 成功 · 0.09 m/s 35.0%"
+          },
+          "value": 30.8,
+          "value_text": "30.8%",
+          "role": "ruainfer"
+        }
+      ]
+    }
+  ]
+}

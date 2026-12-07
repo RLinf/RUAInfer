@@ -1,0 +1,23 @@
+{
+  "pear_blocked": true,
+  "vram_mib": 157012,
+  "mapped_sos": [
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4/rpent_deploy_blackwell_nvfp4.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4/rpent_deploy_blackwell_nvfp4.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4/rpent_deploy_blackwell_nvfp4.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4/rpent_deploy_blackwell_nvfp4.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4/rpent_deploy_blackwell_nvfp4.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4_draft/rpent_deploy_blackwell_nvfp4_draft.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4_draft/rpent_deploy_blackwell_nvfp4_draft.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4_draft/rpent_deploy_blackwell_nvfp4_draft.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4_draft/rpent_deploy_blackwell_nvfp4_draft.so",
+    "<work_dir>/cache/torch_extensions/rpent_deploy_blackwell_nvfp4_draft/rpent_deploy_blackwell_nvfp4_draft.so"
+  ],
+  "preflight": "5/5 passed",
+  "l1_p50_ms": 117.33,
+  "l1_tps_p50": 1082.41,
+  "l1_accept_len": 7.4706,
+  "l1_primes_exact": 1.0,
+  "long_decode_planner_tps": 1196.9,
+  "long_decode_algo_tps": 1282.71
+}

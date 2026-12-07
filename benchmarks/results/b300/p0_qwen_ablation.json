@@ -1,0 +1,465 @@
+{
+  "schema": "rpent.p0_qwen_ablation.v1",
+  "results": {
+    "Q0_Base8k": {
+      "name": "Q0_Base8k",
+      "ok": true,
+      "flags": [
+        "--max-num-batched-tokens",
+        "8192",
+        "--no-compile-mm-encoder",
+        "--no-mm-encoder-cudagraph"
+      ],
+      "startup_s": 89.57,
+      "gpu0_mib": 130084,
+      "preflight_ok": false,
+      "all_ast_ok": true,
+      "turn1_mean_ms": 374.41,
+      "turn2_mean_ms": 358.37,
+      "turn3_mean_ms": 277.95,
+      "turns_1_to_3_sum_ms": 1010.73,
+      "turn2_cached_tokens": 0,
+      "turn3_cached_tokens": 5824,
+      "greedy_codes": [
+        "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n",
+        "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n",
+        "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+      ],
+      "rounds": [
+        [
+          {
+            "turn": 1,
+            "ms": 465.65,
+            "prompt_tokens": 10677,
+            "cached_tokens": 0,
+            "completion_tokens": 90,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white red-rimmed plate and the silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 392.81,
+            "prompt_tokens": 11970,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 305.14,
+            "prompt_tokens": 12662,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 376.45,
+            "prompt_tokens": 10677,
+            "cached_tokens": 0,
+            "completion_tokens": 88,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the interior of the front black patterned bowl between the white plate and silver ramekin, not the rear bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 355.87,
+            "prompt_tokens": 11970,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 277.48,
+            "prompt_tokens": 12662,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=25)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 372.37,
+            "prompt_tokens": 10677,
+            "cached_tokens": 0,
+            "completion_tokens": 85,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 360.87,
+            "prompt_tokens": 11970,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 278.42,
+            "prompt_tokens": 12662,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ]
+      ],
+      "exact_greedy_match_vs_Q0": true
+    },
+    "Q1_Batch32k": {
+      "name": "Q1_Batch32k",
+      "ok": true,
+      "flags": [
+        "--max-num-batched-tokens",
+        "32768",
+        "--no-compile-mm-encoder",
+        "--no-mm-encoder-cudagraph"
+      ],
+      "startup_s": 227.65,
+      "gpu0_mib": 126296,
+      "preflight_ok": false,
+      "all_ast_ok": true,
+      "turn1_mean_ms": 356.17,
+      "turn2_mean_ms": 360.6,
+      "turn3_mean_ms": 278.48,
+      "turns_1_to_3_sum_ms": 995.25,
+      "turn2_cached_tokens": 0,
+      "turn3_cached_tokens": 5824,
+      "greedy_codes": [
+        "r = robo.move_pose(target={'query': 'center of the black patterned bowl directly between the white plate and silver ramekin, not the rear right bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n",
+        "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n",
+        "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+      ],
+      "rounds": [
+        [
+          {
+            "turn": 1,
+            "ms": 485.95,
+            "prompt_tokens": 10679,
+            "cached_tokens": 0,
+            "completion_tokens": 91,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl directly between the white red-rimmed plate and the silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 389.12,
+            "prompt_tokens": 11972,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.115], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 300.3,
+            "prompt_tokens": 12664,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 358.02,
+            "prompt_tokens": 10679,
+            "cached_tokens": 0,
+            "completion_tokens": 86,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl directly between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 360.65,
+            "prompt_tokens": 11972,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 272.88,
+            "prompt_tokens": 12664,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=25)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 354.33,
+            "prompt_tokens": 10679,
+            "cached_tokens": 0,
+            "completion_tokens": 86,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl directly between the white plate and silver ramekin, not the rear right bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 360.54,
+            "prompt_tokens": 11972,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 284.07,
+            "prompt_tokens": 12664,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ]
+      ],
+      "exact_greedy_match_vs_Q0": false
+    },
+    "Q2_Batch32k_EncCG": {
+      "name": "Q2_Batch32k_EncCG",
+      "ok": true,
+      "flags": [
+        "--max-num-batched-tokens",
+        "32768",
+        "--no-compile-mm-encoder",
+        "--mm-encoder-cudagraph"
+      ],
+      "startup_s": 199.13,
+      "gpu0_mib": 126822,
+      "preflight_ok": false,
+      "all_ast_ok": true,
+      "turn1_mean_ms": 354.41,
+      "turn2_mean_ms": 366.58,
+      "turn3_mean_ms": 272.48,
+      "turns_1_to_3_sum_ms": 993.46,
+      "turn2_cached_tokens": 0,
+      "turn3_cached_tokens": 5824,
+      "greedy_codes": [
+        "r = robo.move_pose(target={'query': 'center of the interior of the front black patterned bowl directly above the plate and to the right of the small silver ramekin, not the rear bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n",
+        "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n",
+        "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+      ],
+      "rounds": [
+        [
+          {
+            "turn": 1,
+            "ms": 460.35,
+            "prompt_tokens": 10681,
+            "cached_tokens": 0,
+            "completion_tokens": 87,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned akita bowl between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 389.66,
+            "prompt_tokens": 11974,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 302.38,
+            "prompt_tokens": 12666,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 344.14,
+            "prompt_tokens": 10681,
+            "cached_tokens": 0,
+            "completion_tokens": 85,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the rear right bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 372.55,
+            "prompt_tokens": 11974,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.115], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 270.96,
+            "prompt_tokens": 12666,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=25)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 364.68,
+            "prompt_tokens": 10681,
+            "cached_tokens": 0,
+            "completion_tokens": 94,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the interior of the front black patterned bowl directly above the plate and to the right of the small silver ramekin, not the rear bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 360.6,
+            "prompt_tokens": 11974,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 273.99,
+            "prompt_tokens": 12666,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ]
+      ],
+      "exact_greedy_match_vs_Q0": false
+    },
+    "Q3_Batch32k_Compile_EncCG": {
+      "name": "Q3_Batch32k_Compile_EncCG",
+      "ok": true,
+      "flags": [
+        "--max-num-batched-tokens",
+        "32768",
+        "--compile-mm-encoder",
+        "--mm-encoder-cudagraph"
+      ],
+      "startup_s": 212.14,
+      "gpu0_mib": 126700,
+      "preflight_ok": false,
+      "all_ast_ok": true,
+      "turn1_mean_ms": 354.23,
+      "turn2_mean_ms": 367.18,
+      "turn3_mean_ms": 276.84,
+      "turns_1_to_3_sum_ms": 998.24,
+      "turn2_cached_tokens": 0,
+      "turn3_cached_tokens": 5824,
+      "greedy_codes": [
+        "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n",
+        "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n",
+        "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+      ],
+      "rounds": [
+        [
+          {
+            "turn": 1,
+            "ms": 464.59,
+            "prompt_tokens": 10683,
+            "cached_tokens": 0,
+            "completion_tokens": 88,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the interior of the front black patterned bowl between the white plate and silver ramekin, not the rear bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 390.25,
+            "prompt_tokens": 11976,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.115], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 301.35,
+            "prompt_tokens": 12668,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 349.48,
+            "prompt_tokens": 10683,
+            "cached_tokens": 0,
+            "completion_tokens": 85,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the rear right bowl', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 364.93,
+            "prompt_tokens": 11976,
+            "cached_tokens": 0,
+            "completion_tokens": 54,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0.023, 0, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 275.39,
+            "prompt_tokens": 12668,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ],
+        [
+          {
+            "turn": 1,
+            "ms": 358.97,
+            "prompt_tokens": 10683,
+            "cached_tokens": 0,
+            "completion_tokens": 85,
+            "ast_ok": true,
+            "code": "r = robo.move_pose(target={'query': 'center of the black patterned bowl between the white plate and silver ramekin, not the bowl farther right', 'camera': 'agentview', 'offset_xyz': [0, 0, 0.14]}, gripper=-1)\n"
+          },
+          {
+            "turn": 2,
+            "ms": 369.42,
+            "prompt_tokens": 11976,
+            "cached_tokens": 0,
+            "completion_tokens": 53,
+            "ast_ok": true,
+            "code": "r = robo.move_delta(dxyz=[0, 0.01, -0.105], gripper=-1)\n"
+          },
+          {
+            "turn": 3,
+            "ms": 278.29,
+            "prompt_tokens": 12668,
+            "cached_tokens": 5824,
+            "completion_tokens": 66,
+            "ast_ok": true,
+            "code": "r = robo.set_gripper(gripper=1, steps=20)\nr = robo.move_delta(dxyz=[0, 0, 0.12], gripper='hold')\n"
+          }
+        ]
+      ],
+      "exact_greedy_match_vs_Q0": true
+    }
+  }
+}

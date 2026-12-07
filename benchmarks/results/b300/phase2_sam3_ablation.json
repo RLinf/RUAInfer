@@ -1,0 +1,188 @@
+{
+  "round3_A2_reference": {
+    "stage1_dual2x7_rpc_avg_ms": 106.23,
+    "stage4_point_warm_rpc_avg_ms": 11.86,
+    "mean_mask_iou": 0.99959
+  },
+  "P2_A0_KeepAlive_NoShm_NoPair16": {
+    "vram_mib": 13828,
+    "stage1_dual2x7_rpc_avg_ms": 73.85,
+    "stage1_dual2x7_rpc_p50_ms": 73.57,
+    "stage4_point_warm_rpc_avg_ms": 7.75,
+    "stage4_point_warm_rpc_p50_ms": 7.65,
+    "mask_iou_vs_eager_bf16": {
+      "black bowl": 0.999882,
+      "white plate": 0.9998,
+      "red coffee mug": 0.999185,
+      "green bottle": 0.999795,
+      "point_bowl": 0.999289
+    },
+    "mean_mask_iou": 0.99959,
+    "cat7_counts_agentview": {
+      "can": 0,
+      "bottle": 1,
+      "carton": 0,
+      "box": 1,
+      "basket": 0,
+      "cup": 2,
+      "bowl": 0
+    },
+    "cat7_counts_wrist": {
+      "can": 0,
+      "bottle": 0,
+      "carton": 0,
+      "box": 0,
+      "basket": 0,
+      "cup": 0,
+      "bowl": 0
+    },
+    "engine_stats": {
+      "backend": "vllm",
+      "vllm_registered": true,
+      "precision": "bf16",
+      "fp8_layers_converted": 0,
+      "backbone_mode": "cudagraph",
+      "backbone_batch2_graph": true,
+      "backbone_batch2_calls": 9,
+      "grounding_graph_enabled": true,
+      "max_image_cache": 8,
+      "image_cache_hits": 13,
+      "image_cache_misses": 18,
+      "text_cache_hits": 119,
+      "text_cache_misses": 11,
+      "batched_category_calls": 22,
+      "grounding_mode": "compile_cudagraph",
+      "grounding_graph_buckets": [
+        1,
+        8
+      ],
+      "grounding_graph_hits": 26,
+      "pair16_graph_hits": 2,
+      "grounding_graph_fallbacks": 0,
+      "resident_images": 8,
+      "resident_texts": 11
+    }
+  },
+  "P2_A1_ShmKeepAlive_NoPair16": {
+    "vram_mib": 13570,
+    "stage1_dual2x7_rpc_avg_ms": 72.79,
+    "stage1_dual2x7_rpc_p50_ms": 72.52,
+    "stage4_point_warm_rpc_avg_ms": 7.48,
+    "stage4_point_warm_rpc_p50_ms": 7.51,
+    "mask_iou_vs_eager_bf16": {
+      "black bowl": 0.999882,
+      "white plate": 0.9998,
+      "red coffee mug": 0.999185,
+      "green bottle": 0.999795,
+      "point_bowl": 0.999289
+    },
+    "mean_mask_iou": 0.99959,
+    "cat7_counts_agentview": {
+      "can": 0,
+      "bottle": 1,
+      "carton": 0,
+      "box": 1,
+      "basket": 0,
+      "cup": 2,
+      "bowl": 0
+    },
+    "cat7_counts_wrist": {
+      "can": 0,
+      "bottle": 0,
+      "carton": 0,
+      "box": 0,
+      "basket": 0,
+      "cup": 0,
+      "bowl": 0
+    },
+    "engine_stats": {
+      "backend": "vllm",
+      "vllm_registered": true,
+      "precision": "bf16",
+      "fp8_layers_converted": 0,
+      "backbone_mode": "cudagraph",
+      "backbone_batch2_graph": true,
+      "backbone_batch2_calls": 18,
+      "grounding_graph_enabled": true,
+      "max_image_cache": 8,
+      "image_cache_hits": 26,
+      "image_cache_misses": 36,
+      "text_cache_hits": 249,
+      "text_cache_misses": 11,
+      "batched_category_calls": 44,
+      "grounding_mode": "compile_cudagraph",
+      "grounding_graph_buckets": [
+        1,
+        8
+      ],
+      "grounding_graph_hits": 48,
+      "pair16_graph_hits": 2,
+      "grounding_graph_fallbacks": 0,
+      "resident_images": 8,
+      "resident_texts": 11
+    }
+  },
+  "P2_A2_ShmKeepAlive_Pair16": {
+    "vram_mib": 14228,
+    "stage1_dual2x7_rpc_avg_ms": 60.79,
+    "stage1_dual2x7_rpc_p50_ms": 60.64,
+    "stage4_point_warm_rpc_avg_ms": 7.35,
+    "stage4_point_warm_rpc_p50_ms": 7.32,
+    "mask_iou_vs_eager_bf16": {
+      "black bowl": 0.999882,
+      "white plate": 0.9998,
+      "red coffee mug": 0.999185,
+      "green bottle": 0.999795,
+      "point_bowl": 0.999289
+    },
+    "mean_mask_iou": 0.99959,
+    "cat7_counts_agentview": {
+      "can": 0,
+      "bottle": 1,
+      "carton": 0,
+      "box": 1,
+      "basket": 0,
+      "cup": 2,
+      "bowl": 0
+    },
+    "cat7_counts_wrist": {
+      "can": 0,
+      "bottle": 0,
+      "carton": 0,
+      "box": 0,
+      "basket": 0,
+      "cup": 0,
+      "bowl": 0
+    },
+    "engine_stats": {
+      "backend": "vllm",
+      "vllm_registered": true,
+      "precision": "bf16",
+      "fp8_layers_converted": 0,
+      "backbone_mode": "cudagraph",
+      "backbone_batch2_graph": true,
+      "backbone_batch2_calls": 27,
+      "grounding_graph_enabled": true,
+      "max_image_cache": 8,
+      "image_cache_hits": 39,
+      "image_cache_misses": 54,
+      "text_cache_hits": 379,
+      "text_cache_misses": 11,
+      "batched_category_calls": 66,
+      "grounding_mode": "compile_cudagraph",
+      "grounding_graph_buckets": [
+        1,
+        8
+      ],
+      "grounding_graph_hits": 61,
+      "pair16_graph_hits": 11,
+      "grounding_graph_fallbacks": 0,
+      "resident_images": 8,
+      "resident_texts": 11
+    },
+    "pair16_vs_percam_bowl_iou": {
+      "agentview": 1.0,
+      "wrist": 1.0
+    }
+  }
+}

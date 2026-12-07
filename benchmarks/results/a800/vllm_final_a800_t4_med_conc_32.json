@@ -1,0 +1,558 @@
+{
+  "label": "vllm_final_a800_t4_med_conc_32",
+  "base_url": "http://127.0.0.1:26793/v1",
+  "model": "Qwen/Qwen3.8-27B",
+  "client_config": {
+    "image_wire": "file_bmp",
+    "prefix_layout": "none",
+    "stop_at_code": false,
+    "keepalive": true
+  },
+  "results": {
+    "C": {
+      "workload": "C_high_concurrency_throughput",
+      "sweeps": [
+        {
+          "sub_workload": "C1_multimodal_planner",
+          "concurrency": 1,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 27.151,
+          "req_per_s": 1.179,
+          "agg_output_tok_s": 150.05,
+          "agg_total_tok_s": 6040.36,
+          "total_prompt_tokens": 159926,
+          "total_cached_tokens": 124400,
+          "cache_hit_ratio": 0.7779,
+          "total_output_tokens": 4074,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.2256,
+            "p95": 0.2449,
+            "mean": 0.2317,
+            "min": 0.1492,
+            "max": 0.4537
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 0.8417,
+            "p95": 0.9385,
+            "mean": 0.8482,
+            "min": 0.7969,
+            "max": 1.0497
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 4.858,
+            "p95": 5.446,
+            "mean": 4.8808,
+            "min": 4.456,
+            "max": 5.617
+          },
+          "server_metrics": {
+            "prompt_tokens": 159926,
+            "generation_tokens": 4074,
+            "prefix_cache_hits": 124400,
+            "prefix_cache_queries": 159926,
+            "prefix_cache_hit_rate": 0.7779,
+            "spec_drafts": 1129,
+            "spec_draft_tokens": 3387,
+            "spec_accepted_tokens": 2958,
+            "accept_rate": 0.8733,
+            "accept_len": 3.62,
+            "mean_ttft_ms": 193.415,
+            "mean_itl_ms": 18.497,
+            "implied_decode_tok_s": 54.06
+          }
+        },
+        {
+          "sub_workload": "C1_multimodal_planner",
+          "concurrency": 4,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 10.682,
+          "req_per_s": 2.996,
+          "agg_output_tok_s": 378.5,
+          "agg_total_tok_s": 15350.35,
+          "total_prompt_tokens": 159926,
+          "total_cached_tokens": 124400,
+          "cache_hit_ratio": 0.7779,
+          "total_output_tokens": 4043,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.3918,
+            "p95": 1.1125,
+            "mean": 0.4377,
+            "min": 0.2493,
+            "max": 1.1127
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 1.2479,
+            "p95": 1.836,
+            "mean": 1.3136,
+            "min": 1.0006,
+            "max": 2.193
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 6.891,
+            "p95": 8.507,
+            "mean": 6.9846,
+            "min": 5.047,
+            "max": 9.23
+          },
+          "server_metrics": {
+            "prompt_tokens": 159926,
+            "generation_tokens": 4043,
+            "prefix_cache_hits": 124400,
+            "prefix_cache_queries": 159926,
+            "prefix_cache_hit_rate": 0.7779,
+            "spec_drafts": 1135,
+            "spec_draft_tokens": 3405,
+            "spec_accepted_tokens": 2924,
+            "accept_rate": 0.8587,
+            "accept_len": 3.5762,
+            "mean_ttft_ms": 339.778,
+            "mean_itl_ms": 27.367,
+            "implied_decode_tok_s": 36.54
+          }
+        },
+        {
+          "sub_workload": "C1_multimodal_planner",
+          "concurrency": 8,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 6.315,
+          "req_per_s": 5.067,
+          "agg_output_tok_s": 639.4,
+          "agg_total_tok_s": 25962.82,
+          "total_prompt_tokens": 159926,
+          "total_cached_tokens": 124400,
+          "cache_hit_ratio": 0.7779,
+          "total_output_tokens": 4038,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.7047,
+            "p95": 1.0421,
+            "mean": 0.7322,
+            "min": 0.316,
+            "max": 1.0424
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 1.5305,
+            "p95": 1.7342,
+            "mean": 1.5511,
+            "min": 1.07,
+            "max": 2.013
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 6.368,
+            "p95": 10.332,
+            "mean": 6.5393,
+            "min": 5.087,
+            "max": 10.445
+          },
+          "server_metrics": {
+            "prompt_tokens": 159926,
+            "generation_tokens": 4038,
+            "prefix_cache_hits": 124400,
+            "prefix_cache_queries": 159926,
+            "prefix_cache_hit_rate": 0.7779,
+            "spec_drafts": 1114,
+            "spec_draft_tokens": 3342,
+            "spec_accepted_tokens": 2951,
+            "accept_rate": 0.883,
+            "accept_len": 3.649,
+            "mean_ttft_ms": 585.311,
+            "mean_itl_ms": 27.572,
+            "implied_decode_tok_s": 36.27
+          }
+        },
+        {
+          "sub_workload": "C1_multimodal_planner",
+          "concurrency": 16,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 4.166,
+          "req_per_s": 7.681,
+          "agg_output_tok_s": 978.56,
+          "agg_total_tok_s": 39364.02,
+          "total_prompt_tokens": 159926,
+          "total_cached_tokens": 124400,
+          "cache_hit_ratio": 0.7779,
+          "total_output_tokens": 4077,
+          "ttft_s": {
+            "n": 32,
+            "p50": 1.2734,
+            "p95": 1.3399,
+            "mean": 1.2602,
+            "min": 0.3981,
+            "max": 1.34
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 2.0654,
+            "p95": 2.2315,
+            "mean": 2.0535,
+            "min": 1.8926,
+            "max": 2.235
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 5.911,
+            "p95": 7.146,
+            "mean": 6.2751,
+            "min": 5.46,
+            "max": 13.531
+          },
+          "server_metrics": {
+            "prompt_tokens": 159926,
+            "generation_tokens": 4077,
+            "prefix_cache_hits": 124400,
+            "prefix_cache_queries": 159926,
+            "prefix_cache_hit_rate": 0.7779,
+            "spec_drafts": 1140,
+            "spec_draft_tokens": 3420,
+            "spec_accepted_tokens": 2960,
+            "accept_rate": 0.8655,
+            "accept_len": 3.5965,
+            "mean_ttft_ms": 1089.83,
+            "mean_itl_ms": 26.678,
+            "implied_decode_tok_s": 37.48
+          }
+        },
+        {
+          "sub_workload": "C1_multimodal_planner",
+          "concurrency": 32,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 3.142,
+          "req_per_s": 10.184,
+          "agg_output_tok_s": 1300.74,
+          "agg_total_tok_s": 52199.18,
+          "total_prompt_tokens": 159926,
+          "total_cached_tokens": 124400,
+          "cache_hit_ratio": 0.7779,
+          "total_output_tokens": 4087,
+          "ttft_s": {
+            "n": 32,
+            "p50": 2.1442,
+            "p95": 2.1698,
+            "mean": 2.0999,
+            "min": 0.4424,
+            "max": 2.1698
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 3.0574,
+            "p95": 3.1192,
+            "mean": 3.0507,
+            "min": 2.9533,
+            "max": 3.1334
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 7.0155,
+            "p95": 7.68,
+            "mean": 7.5027,
+            "min": 6.788,
+            "max": 19.771
+          },
+          "server_metrics": {
+            "prompt_tokens": 159926,
+            "generation_tokens": 4087,
+            "prefix_cache_hits": 124400,
+            "prefix_cache_queries": 159926,
+            "prefix_cache_hit_rate": 0.7779,
+            "spec_drafts": 1139,
+            "spec_draft_tokens": 3417,
+            "spec_accepted_tokens": 2970,
+            "accept_rate": 0.8692,
+            "accept_len": 3.6076,
+            "mean_ttft_ms": 1769.352,
+            "mean_itl_ms": 34.897,
+            "implied_decode_tok_s": 28.66
+          }
+        },
+        {
+          "sub_workload": "C2_decode_stress_256",
+          "concurrency": 1,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 43.533,
+          "req_per_s": 0.735,
+          "agg_output_tok_s": 188.18,
+          "agg_total_tok_s": 1291.82,
+          "total_prompt_tokens": 48044,
+          "total_cached_tokens": 25600,
+          "cache_hit_ratio": 0.5328,
+          "total_output_tokens": 8192,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.098,
+            "p95": 0.0989,
+            "mean": 0.0953,
+            "min": 0.0881,
+            "max": 0.1017
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 1.3668,
+            "p95": 1.4908,
+            "mean": 1.3602,
+            "min": 1.1518,
+            "max": 1.533
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 4.9725,
+            "p95": 5.499,
+            "mean": 4.9604,
+            "min": 4.133,
+            "max": 5.628
+          },
+          "server_metrics": {
+            "prompt_tokens": 48044,
+            "generation_tokens": 8192,
+            "prefix_cache_hits": 25600,
+            "prefix_cache_queries": 48044,
+            "prefix_cache_hit_rate": 0.5328,
+            "spec_drafts": 2560,
+            "spec_draft_tokens": 7680,
+            "spec_accepted_tokens": 5636,
+            "accept_rate": 0.7339,
+            "accept_len": 3.2016,
+            "mean_ttft_ms": 93.043,
+            "mean_itl_ms": 15.821,
+            "implied_decode_tok_s": 63.21
+          }
+        },
+        {
+          "sub_workload": "C2_decode_stress_256",
+          "concurrency": 4,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 13.789,
+          "req_per_s": 2.321,
+          "agg_output_tok_s": 594.1,
+          "agg_total_tok_s": 4078.38,
+          "total_prompt_tokens": 48044,
+          "total_cached_tokens": 25600,
+          "cache_hit_ratio": 0.5328,
+          "total_output_tokens": 8192,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.1226,
+            "p95": 0.3309,
+            "mean": 0.1594,
+            "min": 0.092,
+            "max": 0.3312
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 1.7049,
+            "p95": 2.0121,
+            "mean": 1.7129,
+            "min": 1.2797,
+            "max": 2.0223
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 6.17,
+            "p95": 7.452,
+            "mean": 6.0922,
+            "min": 4.544,
+            "max": 7.528
+          },
+          "server_metrics": {
+            "prompt_tokens": 48044,
+            "generation_tokens": 8192,
+            "prefix_cache_hits": 25600,
+            "prefix_cache_queries": 48044,
+            "prefix_cache_hit_rate": 0.5328,
+            "spec_drafts": 2570,
+            "spec_draft_tokens": 7710,
+            "spec_accepted_tokens": 5637,
+            "accept_rate": 0.7311,
+            "accept_len": 3.1934,
+            "mean_ttft_ms": 156.333,
+            "mean_itl_ms": 19.354,
+            "implied_decode_tok_s": 51.67
+          }
+        },
+        {
+          "sub_workload": "C2_decode_stress_256",
+          "concurrency": 8,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 8.23,
+          "req_per_s": 3.888,
+          "agg_output_tok_s": 995.4,
+          "agg_total_tok_s": 6833.19,
+          "total_prompt_tokens": 48044,
+          "total_cached_tokens": 25600,
+          "cache_hit_ratio": 0.5328,
+          "total_output_tokens": 8192,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.1892,
+            "p95": 0.5107,
+            "mean": 0.248,
+            "min": 0.097,
+            "max": 0.5108
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 2.0175,
+            "p95": 2.5571,
+            "mean": 2.0149,
+            "min": 1.3539,
+            "max": 2.6804
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 7.1225,
+            "p95": 8.508,
+            "mean": 6.9287,
+            "min": 4.825,
+            "max": 8.823
+          },
+          "server_metrics": {
+            "prompt_tokens": 48044,
+            "generation_tokens": 8192,
+            "prefix_cache_hits": 25600,
+            "prefix_cache_queries": 48044,
+            "prefix_cache_hit_rate": 0.5328,
+            "spec_drafts": 2524,
+            "spec_draft_tokens": 7572,
+            "spec_accepted_tokens": 5696,
+            "accept_rate": 0.7522,
+            "accept_len": 3.2567,
+            "mean_ttft_ms": 243.137,
+            "mean_itl_ms": 22.422,
+            "implied_decode_tok_s": 44.6
+          }
+        },
+        {
+          "sub_workload": "C2_decode_stress_256",
+          "concurrency": 16,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 5.201,
+          "req_per_s": 6.153,
+          "agg_output_tok_s": 1575.16,
+          "agg_total_tok_s": 10813.04,
+          "total_prompt_tokens": 48044,
+          "total_cached_tokens": 25600,
+          "cache_hit_ratio": 0.5328,
+          "total_output_tokens": 8192,
+          "ttft_s": {
+            "n": 32,
+            "p50": 0.4717,
+            "p95": 0.6556,
+            "mean": 0.464,
+            "min": 0.1066,
+            "max": 0.6558
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 2.4686,
+            "p95": 3.1272,
+            "mean": 2.4835,
+            "min": 1.649,
+            "max": 3.5508
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 7.577,
+            "p95": 10.643,
+            "mean": 7.9194,
+            "min": 5.639,
+            "max": 13.507
+          },
+          "server_metrics": {
+            "prompt_tokens": 48044,
+            "generation_tokens": 8192,
+            "prefix_cache_hits": 25600,
+            "prefix_cache_queries": 48044,
+            "prefix_cache_hit_rate": 0.5328,
+            "spec_drafts": 2559,
+            "spec_draft_tokens": 7677,
+            "spec_accepted_tokens": 5634,
+            "accept_rate": 0.7339,
+            "accept_len": 3.2016,
+            "mean_ttft_ms": 453.557,
+            "mean_itl_ms": 25.304,
+            "implied_decode_tok_s": 39.52
+          }
+        },
+        {
+          "sub_workload": "C2_decode_stress_256",
+          "concurrency": 32,
+          "num_requests": 32,
+          "completed": 32,
+          "errors": [],
+          "wall_s": 3.399,
+          "req_per_s": 9.415,
+          "agg_output_tok_s": 2410.35,
+          "agg_total_tok_s": 16546.44,
+          "total_prompt_tokens": 48044,
+          "total_cached_tokens": 25600,
+          "cache_hit_ratio": 0.5328,
+          "total_output_tokens": 8192,
+          "ttft_s": {
+            "n": 32,
+            "p50": 1.1738,
+            "p95": 1.1764,
+            "mean": 1.1407,
+            "min": 0.12,
+            "max": 1.1765
+          },
+          "latency_s": {
+            "n": 32,
+            "p50": 3.174,
+            "p95": 3.3419,
+            "mean": 3.1492,
+            "min": 2.7843,
+            "max": 3.3926
+          },
+          "tpot_ms": {
+            "n": 32,
+            "p50": 7.88,
+            "p95": 8.701,
+            "mean": 7.8765,
+            "min": 6.329,
+            "max": 11.707
+          },
+          "server_metrics": {
+            "prompt_tokens": 48044,
+            "generation_tokens": 8192,
+            "prefix_cache_hits": 25600,
+            "prefix_cache_queries": 48044,
+            "prefix_cache_hit_rate": 0.5328,
+            "spec_drafts": 2608,
+            "spec_draft_tokens": 7824,
+            "spec_accepted_tokens": 5598,
+            "accept_rate": 0.7155,
+            "accept_len": 3.1465,
+            "mean_ttft_ms": 1103.006,
+            "mean_itl_ms": 24.821,
+            "implied_decode_tok_s": 40.29
+          }
+        }
+      ]
+    }
+  }
+}

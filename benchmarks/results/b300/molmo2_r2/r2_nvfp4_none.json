@@ -1,0 +1,93 @@
+{
+  "quantization": "nvfp4",
+  "speculative": null,
+  "gpu_memory_utilization": 0.1,
+  "load_s": 89.55,
+  "vram_mib": 28144,
+  "first_live_call_ms": 145.14,
+  "cold_512_avg_ms": 70.07,
+  "cold_1024_avg_ms": 102.23,
+  "same_frame_q1_cold_ms": 69.43,
+  "same_frame_q2_q4_cached_avg_ms": 1983.23,
+  "same_frame_4q_total_ms": 6019.12,
+  "batch_2_same_frame_ms": 77.43,
+  "batch_4_total_ms": 94.56,
+  "batch_4_qps": 42.3,
+  "concurrency_throughput": {
+    "1": {
+      "distinct_total_ms": 71.33,
+      "distinct_qps": 14.02,
+      "same_frame_total_ms": 69.04,
+      "same_frame_qps": 14.48
+    },
+    "4": {
+      "distinct_total_ms": 91.87,
+      "distinct_qps": 43.54,
+      "same_frame_total_ms": 86.65,
+      "same_frame_qps": 46.16
+    },
+    "8": {
+      "distinct_total_ms": 115.0,
+      "distinct_qps": 69.56,
+      "same_frame_total_ms": 107.14,
+      "same_frame_qps": 74.67
+    },
+    "16": {
+      "distinct_total_ms": 141.73,
+      "distinct_qps": 112.89,
+      "same_frame_total_ms": 136.67,
+      "same_frame_qps": 117.07
+    }
+  },
+  "points_512": {
+    "black bowl": [
+      155.648,
+      278.016
+    ],
+    "white plate": [
+      370.176,
+      334.848
+    ],
+    "red coffee mug": [
+      247.296,
+      226.816
+    ],
+    "green bottle": [
+      411.648,
+      126.976
+    ]
+  },
+  "answers_sample": {
+    "black bowl": "<points coords=\"1 1 304 543\">",
+    "white plate": "<points coords=\"1 1 723 654\">",
+    "red coffee mug": "<points coords=\"1 1 483 443\">",
+    "green bottle": "<points coords=\"1 1 804 248\">"
+  },
+  "mean_pixel_l2_vs_bf16": 4.39,
+  "method_checks_valid": {
+    "ground": true,
+    "ground_surface": true,
+    "observation_target": true,
+    "inventory": true,
+    "inspect_articulation": true,
+    "inspect_fact": true
+  },
+  "inventory_sample": [
+    "table",
+    "cup",
+    "bottle",
+    "plate",
+    "cube"
+  ],
+  "engine_stats": {
+    "backend": "vllm",
+    "checkpoint": "<work_dir>/models/Molmo2-8B-NVFP4",
+    "quantization": "nvfp4",
+    "speculative_method": null,
+    "calls": 86,
+    "point_fast_calls": 83,
+    "image_cache_hits": 38,
+    "image_cache_misses": 48
+  },
+  "label": "r2_nvfp4_none"
+}

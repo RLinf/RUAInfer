@@ -1,0 +1,165 @@
+{
+  "schema": "rpent.p0_molmo_ablation.v1",
+  "results": {
+    "M0_EagerViT": {
+      "name": "M0_EagerViT",
+      "ok": true,
+      "flags": [
+        "--no-compile-mm-encoder"
+      ],
+      "startup_s": 103.56,
+      "gpu0_mib": 44450,
+      "prewarm_mean_ms": 50.26,
+      "prewarm_p50_ms": 49.51,
+      "single_warm_mean_ms": 60.33,
+      "single_warm_p50_ms": 60.47,
+      "batch2_warm_mean_ms": 474.92,
+      "batch2_warm_p50_ms": 73.59,
+      "neg_found": false,
+      "points": [
+        {
+          "query": "center of the black patterned akita bowl directly between the white red-rimmed plate and the silver ramekin",
+          "found": true,
+          "point_xy": [
+            379.392,
+            304.128
+          ]
+        },
+        {
+          "query": "center of the white plate with red rim on the table",
+          "found": true,
+          "point_xy": [
+            393.216,
+            368.128
+          ]
+        },
+        {
+          "query": "center of the small silver ramekin on the table",
+          "found": true,
+          "point_xy": [
+            463.36,
+            257.024
+          ]
+        },
+        {
+          "query": "center of the wooden cabinet top surface",
+          "found": true,
+          "point_xy": [
+            45.568,
+            190.976
+          ]
+        }
+      ],
+      "mean_l2_vs_M0_px": 0.0,
+      "max_l2_vs_M0_px": 0.0
+    },
+    "M1_InductorDefault": {
+      "name": "M1_InductorDefault",
+      "ok": true,
+      "flags": [
+        "--compile-mm-encoder",
+        "--compile-mm-mode",
+        "default"
+      ],
+      "startup_s": 57.54,
+      "gpu0_mib": 44526,
+      "prewarm_mean_ms": 47.58,
+      "prewarm_p50_ms": 47.39,
+      "single_warm_mean_ms": 60.59,
+      "single_warm_p50_ms": 60.53,
+      "batch2_warm_mean_ms": 476.85,
+      "batch2_warm_p50_ms": 73.8,
+      "neg_found": false,
+      "points": [
+        {
+          "query": "center of the black patterned akita bowl directly between the white red-rimmed plate and the silver ramekin",
+          "found": true,
+          "point_xy": [
+            379.392,
+            304.128
+          ]
+        },
+        {
+          "query": "center of the white plate with red rim on the table",
+          "found": true,
+          "point_xy": [
+            393.216,
+            368.128
+          ]
+        },
+        {
+          "query": "center of the small silver ramekin on the table",
+          "found": true,
+          "point_xy": [
+            463.36,
+            257.024
+          ]
+        },
+        {
+          "query": "center of the wooden cabinet top surface",
+          "found": true,
+          "point_xy": [
+            45.056,
+            188.928
+          ]
+        }
+      ],
+      "mean_l2_vs_M0_px": 0.528,
+      "max_l2_vs_M0_px": 2.111
+    },
+    "M2_ReduceOverhead": {
+      "name": "M2_ReduceOverhead",
+      "ok": true,
+      "flags": [
+        "--compile-mm-encoder",
+        "--compile-mm-mode",
+        "reduce-overhead"
+      ],
+      "startup_s": 57.04,
+      "gpu0_mib": 44572,
+      "prewarm_mean_ms": 48.17,
+      "prewarm_p50_ms": 47.36,
+      "single_warm_mean_ms": 62.52,
+      "single_warm_p50_ms": 62.18,
+      "batch2_warm_mean_ms": 496.15,
+      "batch2_warm_p50_ms": 75.64,
+      "neg_found": false,
+      "points": [
+        {
+          "query": "center of the black patterned akita bowl directly between the white red-rimmed plate and the silver ramekin",
+          "found": true,
+          "point_xy": [
+            379.392,
+            304.128
+          ]
+        },
+        {
+          "query": "center of the white plate with red rim on the table",
+          "found": true,
+          "point_xy": [
+            393.216,
+            368.128
+          ]
+        },
+        {
+          "query": "center of the small silver ramekin on the table",
+          "found": true,
+          "point_xy": [
+            463.36,
+            257.024
+          ]
+        },
+        {
+          "query": "center of the wooden cabinet top surface",
+          "found": true,
+          "point_xy": [
+            45.056,
+            188.928
+          ]
+        }
+      ],
+      "mean_l2_vs_M0_px": 0.528,
+      "max_l2_vs_M0_px": 2.111
+    }
+  }
+}

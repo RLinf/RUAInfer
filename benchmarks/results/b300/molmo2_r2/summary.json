@@ -1,0 +1,192 @@
+[
+  {
+    "quantization": "none",
+    "speculative": null,
+    "gpu_memory_utilization": 0.14,
+    "load_s": 51.81,
+    "vram_mib": 39022,
+    "first_live_call_ms": 134.85,
+    "cold_512_avg_ms": 75.9,
+    "cold_1024_avg_ms": 99.53,
+    "same_frame_q1_cold_ms": 75.38,
+    "same_frame_q2_q4_cached_avg_ms": 2039.82,
+    "same_frame_4q_total_ms": 6194.83,
+    "batch_2_same_frame_ms": 83.53,
+    "batch_4_total_ms": 98.28,
+    "batch_4_qps": 40.7,
+    "concurrency_throughput": {
+      "1": {
+        "distinct_total_ms": 76.97,
+        "distinct_qps": 12.99,
+        "same_frame_total_ms": 76.21,
+        "same_frame_qps": 13.12
+      },
+      "4": {
+        "distinct_total_ms": 106.77,
+        "distinct_qps": 37.46,
+        "same_frame_total_ms": 93.49,
+        "same_frame_qps": 42.79
+      },
+      "8": {
+        "distinct_total_ms": 127.14,
+        "distinct_qps": 62.92,
+        "same_frame_total_ms": 112.4,
+        "same_frame_qps": 71.17
+      },
+      "16": {
+        "distinct_total_ms": 147.69,
+        "distinct_qps": 108.33,
+        "same_frame_total_ms": 143.44,
+        "same_frame_qps": 111.55
+      }
+    },
+    "points_512": {
+      "black bowl": [
+        153.088,
+        278.528
+      ],
+      "white plate": [
+        372.224,
+        333.824
+      ],
+      "red coffee mug": [
+        246.784,
+        231.424
+      ],
+      "green bottle": [
+        409.088,
+        132.608
+      ]
+    },
+    "answers_sample": {
+      "black bowl": "<points coords=\"1 1 299 544\">",
+      "white plate": "<points coords=\"1 1 727 652\">",
+      "red coffee mug": "<points coords=\"1 1 482 452\">",
+      "green bottle": "<points coords=\"1 1 799 259\">"
+    },
+    "mean_pixel_l2_vs_bf16": 0.92,
+    "method_checks_valid": {
+      "ground": true,
+      "ground_surface": true,
+      "observation_target": true,
+      "inventory": true,
+      "inspect_articulation": true,
+      "inspect_fact": true
+    },
+    "inventory_sample": [
+      "table",
+      "cup",
+      "bottle",
+      "plate",
+      "cube"
+    ],
+    "engine_stats": {
+      "backend": "vllm",
+      "checkpoint": "<work_dir>/models/Molmo2-8B",
+      "quantization": "none",
+      "speculative_method": null,
+      "calls": 86,
+      "point_fast_calls": 83,
+      "image_cache_hits": 38,
+      "image_cache_misses": 48
+    },
+    "label": "r2_none_none"
+  },
+  {
+    "quantization": "fp8",
+    "speculative": null,
+    "gpu_memory_utilization": 0.14,
+    "load_s": 53.66,
+    "vram_mib": 38910,
+    "first_live_call_ms": 125.99,
+    "cold_512_avg_ms": 66.32,
+    "cold_1024_avg_ms": 91.32,
+    "same_frame_q1_cold_ms": 66.05,
+    "same_frame_q2_q4_cached_avg_ms": 2104.05,
+    "same_frame_4q_total_ms": 6378.2,
+    "batch_2_same_frame_ms": 74.19,
+    "batch_4_total_ms": 88.38,
+    "batch_4_qps": 45.26,
+    "concurrency_throughput": {
+      "1": {
+        "distinct_total_ms": 67.42,
+        "distinct_qps": 14.83,
+        "same_frame_total_ms": 65.44,
+        "same_frame_qps": 15.28
+      },
+      "4": {
+        "distinct_total_ms": 88.48,
+        "distinct_qps": 45.21,
+        "same_frame_total_ms": 81.91,
+        "same_frame_qps": 48.83
+      },
+      "8": {
+        "distinct_total_ms": 110.66,
+        "distinct_qps": 72.29,
+        "same_frame_total_ms": 101.7,
+        "same_frame_qps": 78.66
+      },
+      "16": {
+        "distinct_total_ms": 136.81,
+        "distinct_qps": 116.95,
+        "same_frame_total_ms": 402.44,
+        "same_frame_qps": 39.76
+      }
+    },
+    "points_512": {
+      "black bowl": [
+        153.088,
+        279.552
+      ],
+      "white plate": [
+        370.176,
+        276.48
+      ],
+      "red coffee mug": [
+        246.784,
+        164.352
+      ],
+      "green bottle": [
+        408.576,
+        132.608
+      ]
+    },
+    "answers_sample": {
+      "black bowl": "<points coords=\"1 1 299 546\">",
+      "white plate": "<points coords=\"1 1 723 540\">",
+      "red coffee mug": "<points coords=\"1 1 482 321\">",
+      "green bottle": "<points coords=\"1 1 798 259\">"
+    },
+    "mean_pixel_l2_vs_bf16": 31.76,
+    "method_checks_valid": {
+      "ground": true,
+      "ground_surface": true,
+      "observation_target": true,
+      "inventory": true,
+      "inspect_articulation": true,
+      "inspect_fact": true
+    },
+    "inventory_sample": [
+      "table",
+      "cup",
+      "bottle",
+      "plate",
+      "cube"
+    ],
+    "engine_stats": {
+      "backend": "vllm",
+      "checkpoint": "<work_dir>/models/Molmo2-8B",
+      "quantization": "fp8",
+      "speculative_method": null,
+      "calls": 86,
+      "point_fast_calls": 83,
+      "image_cache_hits": 38,
+      "image_cache_misses": 48
+    },
+    "label": "r2_fp8_none"
+  },
+  {
+    "label": "r2_nvfp4_none",
+    "error": ", line 224, in <module>\n    main()\n  File \"<work_dir>/scripts/bench_molmo2_r2.py\", line 183, in main\n    res = run_single(quant, spec_val, util)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<work_dir>/scripts/bench_molmo2_r2.py\", line 47, in run_single\n    engine = MolmoEngine.load(\n             ^^^^^^^^^^^^^^^^^\n  File \"<rpent_dir>/rpent_xr/runtime/rpent/robots/components/molmo_server.py\", line 146, in load\n    runner = MolmoVllmRunner(\n             ^^^^^^^^^^^^^^^^\n  File \"<rpent_dir>/rpent_xr/runtime/rpent/robots/components/molmo_vllm_engine.py\", line 108, in __init__\n    raise RuntimeError(\nRuntimeError: failed to initialize Molmo vLLM engine: Engine core initialization failed. See root cause above. Failed core proc(s): {}\n"
+  }
+]

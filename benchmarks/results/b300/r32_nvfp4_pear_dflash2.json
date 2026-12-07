@@ -1,0 +1,600 @@
+{
+  "label": "r32_nvfp4_pear_dflash2",
+  "model": "Qwen3.8-27B",
+  "base_url": "http://127.0.0.1:33680/v1",
+  "l1_summary": {
+    "latency_ms": {
+      "n": 12,
+      "p50": 133.365,
+      "p95": 134.39,
+      "mean": 133.4583,
+      "min": 132.8,
+      "max": 134.39
+    },
+    "output_tok_s": {
+      "n": 12,
+      "p50": 959.75,
+      "p95": 963.85,
+      "mean": 959.1108,
+      "min": 952.45,
+      "max": 963.85
+    },
+    "aggregate_output_tok_s": 959.1,
+    "completion_tokens": {
+      "n": 12,
+      "p50": 128.0,
+      "p95": 128.0,
+      "mean": 128.0,
+      "min": 128.0,
+      "max": 128.0
+    },
+    "prompt_tokens": 825,
+    "ast_pass_rate": 1.0,
+    "primes_exact_rate": 1.0,
+    "spec_decode": {
+      "drafts": 240.0,
+      "draft_tokens": 1680.0,
+      "accepted_tokens": 1296.0,
+      "generation_tokens": 1536.0,
+      "accept_rate": 0.7714,
+      "mean_accept_len": 6.4
+    }
+  },
+  "l1_runs": [
+    {
+      "i": 0,
+      "elapsed_ms": 133.51,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 958.72,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 1,
+      "elapsed_ms": 132.93,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 962.91,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 2,
+      "elapsed_ms": 133.43,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 959.29,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 3,
+      "elapsed_ms": 133.15,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 961.33,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 4,
+      "elapsed_ms": 133.11,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 961.62,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 5,
+      "elapsed_ms": 132.8,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 963.85,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 6,
+      "elapsed_ms": 133.24,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 960.66,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 7,
+      "elapsed_ms": 133.91,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 955.88,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 8,
+      "elapsed_ms": 133.34,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 959.92,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 9,
+      "elapsed_ms": 134.39,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 952.45,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 10,
+      "elapsed_ms": 134.3,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 953.12,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    },
+    {
+      "i": 11,
+      "elapsed_ms": 133.39,
+      "prompt_tokens": 825,
+      "completion_tokens": 128,
+      "output_tok_s": 959.58,
+      "finish_reason": "tool_calls",
+      "tool_calls": [
+        "python"
+      ],
+      "ast_ok": true,
+      "exec_ok": true,
+      "primes_exact": true
+    }
+  ],
+  "long_decode": [
+    {
+      "name": "dual_img_planner_long",
+      "runs": [
+        {
+          "total_s": 0.9553,
+          "ttft_ms": 63.4,
+          "decode_s": 0.8919,
+          "prompt_tokens": 856,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1071.89,
+          "decode_tok_s": 1146.97,
+          "itl_ms": 0.872,
+          "content_preview": "",
+          "tool_args_len": 2790
+        },
+        {
+          "total_s": 0.9542,
+          "ttft_ms": 62.02,
+          "decode_s": 0.8922,
+          "prompt_tokens": 856,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1073.11,
+          "decode_tok_s": 1146.58,
+          "itl_ms": 0.872,
+          "content_preview": "",
+          "tool_args_len": 2790
+        },
+        {
+          "total_s": 0.9548,
+          "ttft_ms": 62.65,
+          "decode_s": 0.8922,
+          "prompt_tokens": 856,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1072.45,
+          "decode_tok_s": 1146.65,
+          "itl_ms": 0.872,
+          "content_preview": "",
+          "tool_args_len": 2790
+        }
+      ],
+      "decode_tok_s_p50": 1146.65,
+      "e2e_tok_s_p50": 1072.45,
+      "ttft_ms_p50": 62.65,
+      "completion_tokens_p50": 1024
+    },
+    {
+      "name": "code_algo_long",
+      "runs": [
+        {
+          "total_s": 0.8781,
+          "ttft_ms": 42.54,
+          "decode_s": 0.8356,
+          "prompt_tokens": 53,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1166.1,
+          "decode_tok_s": 1224.27,
+          "itl_ms": 0.817,
+          "content_preview": "```python\n\"\"\"\nA* Pathfinding on a 2D Occupancy Grid with Diagonal Movement and Path Smoothing.\n\nThis module implements:\n- A* search on a 2D grid with 8-directio",
+          "tool_args_len": 0
+        },
+        {
+          "total_s": 0.8781,
+          "ttft_ms": 42.18,
+          "decode_s": 0.8359,
+          "prompt_tokens": 53,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1166.16,
+          "decode_tok_s": 1223.81,
+          "itl_ms": 0.817,
+          "content_preview": "```python\n\"\"\"\nA* Pathfinding on a 2D Occupancy Grid with Diagonal Movement and Path Smoothing.\n\nThis module implements:\n- A* search on a 2D grid with 8-directio",
+          "tool_args_len": 0
+        },
+        {
+          "total_s": 0.8763,
+          "ttft_ms": 40.52,
+          "decode_s": 0.8358,
+          "prompt_tokens": 53,
+          "completion_tokens": 1024,
+          "e2e_tok_s": 1168.58,
+          "decode_tok_s": 1224.03,
+          "itl_ms": 0.817,
+          "content_preview": "```python\n\"\"\"\nA* Pathfinding on a 2D Occupancy Grid with Diagonal Movement and Path Smoothing.\n\nThis module implements:\n- A* search on a 2D grid with 8-directio",
+          "tool_args_len": 0
+        }
+      ],
+      "decode_tok_s_p50": 1224.03,
+      "e2e_tok_s_p50": 1166.16,
+      "ttft_ms_p50": 42.18,
+      "completion_tokens_p50": 1024
+    }
+  ],
+  "long_decode_spec": {
+    "drafts": 1632.0,
+    "draft_tokens": 11424.0,
+    "accepted_tokens": 6568.0,
+    "generation_tokens": 8192.0,
+    "accept_rate": 0.5749,
+    "mean_accept_len": 5.0245
+  },
+  "fidelity": [
+    {
+      "id": "F01_dual_img_40primes_tool",
+      "use_tools": true,
+      "deterministic_exec": true,
+      "elapsed_ms": 135.36,
+      "finish_reason": "tool_calls",
+      "content": "",
+      "tool_calls": [
+        "python"
+      ],
+      "code": "def is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ncount = 0\nnum = 2\nwhile count < 40:\n    if is_prime(num):\n        print(num)\n        count += 1\n    num += 1\nprint('done')\n",
+      "py_res": {
+        "ast_ok": true,
+        "exec_ok": true,
+        "stdout": "2\n3\n5\n7\n11\n13\n17\n19\n23\n29\n31\n37\n41\n43\n47\n53\n59\n61\n67\n71\n73\n79\n83\n89\n97\n101\n103\n107\n109\n113\n127\n131\n137\n139\n149\n151\n157\n163\n167\n173\ndone",
+        "error": null
+      },
+      "usage": {
+        "prompt_tokens": 825,
+        "total_tokens": 953,
+        "completion_tokens": 128,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F02_dual_img_scene_desc",
+      "use_tools": false,
+      "deterministic_exec": false,
+      "elapsed_ms": 92.39,
+      "finish_reason": "stop",
+      "content": "The robot is not visible in the provided camera views, which show a colorful background with four geometric shapes: a black square, a yellow circle, a blue rectangle, and a red circle.",
+      "tool_calls": [],
+      "code": null,
+      "py_res": null,
+      "usage": {
+        "prompt_tokens": 544,
+        "total_tokens": 583,
+        "completion_tokens": 39,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F03_dual_img_spline_tool",
+      "use_tools": true,
+      "deterministic_exec": true,
+      "elapsed_ms": 156.93,
+      "finish_reason": "tool_calls",
+      "content": "",
+      "tool_calls": [
+        "python"
+      ],
+      "code": "start = (0.10, -0.20, 0.30)\nend = (0.50, 0.20, 0.10)\nn = 5\nfor i in range(n):\n    t = i / (n - 1)\n    x = start[0] + (end[0] - start[0]) * t\n    y = start[1] + (end[1] - start[1]) * t\n    z = start[2] + (end[2] - start[2]) * t\n    print(f'{x:.2f} {y:.2f} {z:.2f}')\n",
+      "py_res": {
+        "ast_ok": true,
+        "exec_ok": true,
+        "stdout": "0.10 -0.20 0.30\n0.20 -0.10 0.25\n0.30 0.00 0.20\n0.40 0.10 0.15\n0.50 0.20 0.10",
+        "error": null
+      },
+      "usage": {
+        "prompt_tokens": 865,
+        "total_tokens": 1040,
+        "completion_tokens": 175,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F04_dual_img_se3_tool",
+      "use_tools": true,
+      "deterministic_exec": true,
+      "elapsed_ms": 225.45,
+      "finish_reason": "tool_calls",
+      "content": "",
+      "tool_calls": [
+        "python"
+      ],
+      "code": "import math\n\n# Rotation matrix for 90 degrees counter-clockwise around Z axis\ntheta = math.radians(90)\nc, s = math.cos(theta), math.sin(theta)\n\n# Point (1.0, 0.0, 0.0)\nx, y, z = 1.0, 0.0, 0.0\n\n# Rotate around Z: x' = x*c - y*s, y' = x*s + y*c, z' = z\nx_rot = x * c - y * s\ny_rot = x * s + y * c\nz_rot = z\n\n# Add translation (0.2, 0.3, 0.4)\nx_final = x_rot + 0.2\ny_final = y_rot + 0.3\nz_final = z_rot + 0.4\n\nprint(f\"({x_final:.3f}, {y_final:.3f}, {z_final:.3f})\")\n",
+      "py_res": {
+        "ast_ok": true,
+        "exec_ok": true,
+        "stdout": "(0.200, 1.300, 0.400)",
+        "error": null
+      },
+      "usage": {
+        "prompt_tokens": 863,
+        "total_tokens": 1099,
+        "completion_tokens": 236,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F05_tool_history_followup",
+      "use_tools": true,
+      "deterministic_exec": false,
+      "elapsed_ms": 49.53,
+      "finish_reason": "stop",
+      "content": "4",
+      "tool_calls": [],
+      "code": null,
+      "py_res": null,
+      "usage": {
+        "prompt_tokens": 355,
+        "total_tokens": 357,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F06_tool_history_dual_img",
+      "use_tools": true,
+      "deterministic_exec": false,
+      "elapsed_ms": 50.99,
+      "finish_reason": "stop",
+      "content": "YES",
+      "tool_calls": [],
+      "code": null,
+      "py_res": null,
+      "usage": {
+        "prompt_tokens": 904,
+        "total_tokens": 906,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": {
+            "image": 512
+          }
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F07_algo_knapsack_tool",
+      "use_tools": true,
+      "deterministic_exec": true,
+      "elapsed_ms": 173.96,
+      "finish_reason": "tool_calls",
+      "content": "",
+      "tool_calls": [
+        "python"
+      ],
+      "code": "w = [2, 3, 4, 5, 9]\nv = [3, 4, 5, 8, 10]\nC = 10\nn = len(w)\ndp = [[0] * (C + 1) for _ in range(n + 1)]\nfor i in range(1, n + 1):\n    for c in range(C + 1):\n        dp[i][c] = dp[i - 1][c]\n        if w[i - 1] <= c:\n            dp[i][c] = max(dp[i][c], dp[i - 1][c - w[i - 1]] + v[i - 1])\nprint(dp[n][C])\n",
+      "py_res": {
+        "ast_ok": true,
+        "exec_ok": true,
+        "stdout": "15",
+        "error": null
+      },
+      "usage": {
+        "prompt_tokens": 327,
+        "total_tokens": 516,
+        "completion_tokens": 189,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F08_algo_dijkstra_tool",
+      "use_tools": true,
+      "deterministic_exec": true,
+      "elapsed_ms": 203.53,
+      "finish_reason": "tool_calls",
+      "content": "",
+      "tool_calls": [
+        "python"
+      ],
+      "code": "import heapq\n\ngraph = {0: [(1, 4), (2, 1)], 2: [(1, 2), (3, 5)], 1: [(3, 1)], 3: [(4, 3)], 4: [(5, 2)]}\n\ndef dijkstra(graph, start, target):\n    dist = {start: 0}\n    pq = [(0, start)]\n    while pq:\n        d, u = heapq.heappop(pq)\n        if u == target:\n            return d\n        if d > dist.get(u, float('inf')):\n            continue\n        for v, w in graph.get(u, []):\n            nd = d + w\n            if nd < dist.get(v, float('inf')):\n                dist[v] = nd\n                heapq.heappush(pq, (nd, v))\n    return -1\n\nprint(dijkstra(graph, 0, 5))\n",
+      "py_res": {
+        "ast_ok": true,
+        "exec_ok": true,
+        "stdout": "9",
+        "error": null
+      },
+      "usage": {
+        "prompt_tokens": 352,
+        "total_tokens": 588,
+        "completion_tokens": 236,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F09_math_backproject",
+      "use_tools": false,
+      "deterministic_exec": false,
+      "elapsed_ms": 66.12,
+      "finish_reason": "stop",
+      "content": "X=102.000, Y=-30.000",
+      "tool_calls": [],
+      "code": null,
+      "py_res": null,
+      "usage": {
+        "prompt_tokens": 95,
+        "total_tokens": 114,
+        "completion_tokens": 19,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    },
+    {
+      "id": "F10_exact_ok",
+      "use_tools": false,
+      "deterministic_exec": false,
+      "elapsed_ms": 44.98,
+      "finish_reason": "stop",
+      "content": "OK",
+      "tool_calls": [],
+      "code": null,
+      "py_res": null,
+      "usage": {
+        "prompt_tokens": 17,
+        "total_tokens": 19,
+        "completion_tokens": 2,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "created_cache_tokens": 0,
+          "multimodal_tokens": null
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      }
+    }
+  ]
+}
