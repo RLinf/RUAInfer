@@ -144,21 +144,61 @@ def render_svg(data: dict[str, Any], lang: str) -> str:
             label = html.escape(_t(bar["label"], lang))
             detail = html.escape(_t(bar["detail"], lang))
             val = float(bar["value"])
-            # Both higher-is-better and lower-latency bars scale monotonically by val / scale_max.
-            bar_w = max(4.0, min(float(TRACK_WIDTH), (val / scale_max) * TRACK_WIDTH))
             fill = palette[bar["role"]]
             val_text = html.escape(str(bar["value_text"]))
-            parts.extend(
-                [
-                    f'    <g transform="translate(16,{ry})">',
-                    f'      <text y="0" font-size="14">{label}</text>',
-                    f'      <text y="17" class="detail">{detail}</text>',
-                    f'      <rect x="{TRACK_X}" y="-13" width="{TRACK_WIDTH}" height="22" rx="3" fill="#f1edf6"/>',
-                    f'      <rect x="{TRACK_X}" y="-13" width="{bar_w:.1f}" height="22" rx="3" fill="{fill}"/>',
-                    f'      <text x="{VALUE_X - 16}" y="3" text-anchor="end" font-size="14">{val_text}</text>',
-                    "    </g>",
-                ]
-            )
+            compare = bar.get("compare")
+            if compare is not None:
+                c_val = float(compare["value"])
+                w1 = (
+                    0.0
+                    if val <= 0
+                    else max(
+                        4.0, min(float(TRACK_WIDTH), (val / scale_max) * TRACK_WIDTH)
+                    )
+                )
+                w2 = (
+                    0.0
+                    if c_val <= 0
+                    else max(
+                        4.0, min(float(TRACK_WIDTH), (c_val / scale_max) * TRACK_WIDTH)
+                    )
+                )
+                c_fill = palette[compare.get("role", "baseline")]
+                c_val_text = html.escape(str(compare["value_text"]))
+                parts.extend(
+                    [
+                        f'    <g transform="translate(16,{ry})">',
+                        f'      <text y="0" font-size="14">{label}</text>',
+                        f'      <text y="17" class="detail">{detail}</text>',
+                        f'      <rect x="{TRACK_X}" y="-14" width="{TRACK_WIDTH}" height="10" rx="2.5" fill="#f1edf6"/>',
+                        f'      <rect x="{TRACK_X}" y="-14" width="{w1:.1f}" height="10" rx="2.5" fill="{fill}"/>',
+                        f'      <rect x="{TRACK_X}" y="-1" width="{TRACK_WIDTH}" height="10" rx="2.5" fill="#f1edf6"/>',
+                        f'      <rect x="{TRACK_X}" y="-1" width="{w2:.1f}" height="10" rx="2.5" fill="{c_fill}"/>',
+                        f'      <text x="{VALUE_X - 16}" y="-4" text-anchor="end" font-size="13">{val_text}</text>',
+                        f'      <text x="{VALUE_X - 16}" y="10" text-anchor="end" class="detail">{c_val_text}</text>',
+                        "    </g>",
+                    ]
+                )
+            else:
+                # Both higher-is-better and lower-latency bars scale monotonically by val / scale_max.
+                bar_w = (
+                    0.0
+                    if val <= 0
+                    else max(
+                        4.0, min(float(TRACK_WIDTH), (val / scale_max) * TRACK_WIDTH)
+                    )
+                )
+                parts.extend(
+                    [
+                        f'    <g transform="translate(16,{ry})">',
+                        f'      <text y="0" font-size="14">{label}</text>',
+                        f'      <text y="17" class="detail">{detail}</text>',
+                        f'      <rect x="{TRACK_X}" y="-13" width="{TRACK_WIDTH}" height="22" rx="3" fill="#f1edf6"/>',
+                        f'      <rect x="{TRACK_X}" y="-13" width="{bar_w:.1f}" height="22" rx="3" fill="{fill}"/>',
+                        f'      <text x="{VALUE_X - 16}" y="3" text-anchor="end" font-size="14">{val_text}</text>',
+                        "    </g>",
+                    ]
+                )
         line_y = item["note_y"] - 19
         parts.append(
             f'    <line x1="16" x2="{PANEL_WIDTH - 16}" y1="{line_y}" y2="{line_y}" stroke="#e4dfea"/>'

@@ -51,7 +51,7 @@
 - [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
 - [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
 - [2026/12] 🔥 **RUA 原生实时物理闭环运行时原语**：内置入口媒体流处理（`ruainfer/media/`）、跨角色 `frame_ref`（`ruainfer://frame/<id>`）观测环形缓冲、`supersede_group` 陈旧请求丢弃与在途流主动中止、Episode 级 KV Cache 驱逐，以及 `msgpack` + `/dev/shm` 零拷贝 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
-- [2026/12] 🔥 **RPent-Lento × RUAInfer 异步闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局）配对评测中，异步方案 `SR@2000` 达 **47.5% (19/40)**（较无异步 Observer 同步基线 **40.0%** 提升 **+7.5 pp**，`LIBERO-Object` 达 **80.0%**，Observer 均延 **0.179 s**），并同步发布真机（`33.5 s → 17.6 s`）与仿真对比演示。详见[性能榜单与实测基准](#性能榜单与实测基准)。
+- [2026/12] 🔥 **RPent-Lento × RUAInfer 闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局）对比评测中，**Lento**（`RPent-Lento × RUAInfer`）`SR@2000` 达 **47.5% (19/40)**，显著领先 **PEAR**（`Qwen3.8-27B-PEAR` + `DFlash2`）**10.0% (4/40)** 达 **+37.5 pp**（`LIBERO-Object` 达 **80.0%**，Observer 均延 **0.179 s**），并同步发布真机（`33.5 s → 17.6 s`）与仿真对比演示。详见[性能榜单与实测基准](#性能榜单与实测基准)。
 - [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`Lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
 
 ---
@@ -233,12 +233,26 @@ python examples/minimal_rua_agent.py --sim-only
 | 硬件平台 | 评测基准 | 运行配置 | `SR@600` (严格步数) | `SR@1000` | `SR@2000` (扩展步数) | Observer 平均延迟 | 状态 |
 |---|---|---|---:|---:|---:|---:|---|
 | **1× B300** | `LIBERO-Dynamic`（40 任务 × L1 × traj00 × `{0.03, 0.06, 0.09 m/s}`，120 局） | `RPent Async @ 69a070b` 串行基线（`max_steps=2000`） | **7.50%** (9/120) | **15.83%** (19/120) | **30.83%** (37/120) | `0.1724 s`（`54,428` 次调用，`0` 错误） | **已验证** |
-| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | `RPent Async` + `--dynamic-opt` | **17.50%** (7/40) | **32.50%** (13/40) | **47.50%** (19/40) | `0.1787 s`（`18,188` 次，`0` 错误） | **已验证**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)） |
-| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | `RPent Sync`（`--no-async-observer` + `--dynamic-opt`） | **12.50%** (5/40) | **30.00%** (12/40) | **40.00%** (16/40) | — | **已验证基线**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)） |
+| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | **`Lento`**（`RPent-Lento × RUAInfer`） | **17.5%** (7/40) | **32.5%** (13/40) | **47.5%** (19/40) | `0.1787 s`（`18,188` 次，`0` 错误） | **已验证**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)） |
+| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | **`PEAR`**（`mit-han-lab/Qwen3.8-27B-PEAR` + `DFlash2`） | **7.5%** (3/40) | **10.0%** (4/40) | **10.0%** (4/40) | — | **已验证**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_pear_003_summary.json)） |
 | **1× B300** | 标准 `LIBERO` / `LIBERO-PRO`（40 任务） | RUAInfer + RPent | — | — | `TBD` | `TBD` | **`TBD`** |
 | **8× A800** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
 | **8× H100** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
 | **RTX 4090 / 国产卡** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
+
+
+
+#### `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 局) 分任务套件对比：`Lento` vs. `PEAR`
+
+数据来源：[`libero_dynamic_b300_opt_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json) · [`libero_dynamic_b300_pear_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_pear_003_summary.json)
+
+| 任务套件 (Suite) | `Lento` `SR@2000` (`SR@1000`, Wall) | `PEAR` `SR@2000` (`SR@1000`, Wall) | 差值 (`Lento − PEAR`) |
+|---|---:|---:|---:|
+| **`LIBERO-Spatial`** (10 局) | **40.0%** (4/10 · `30.0%`, `260.4 s`) | **0.0%** (0/10 · `0.0%`, `361.6 s`) | **+40.0 pp** |
+| **`LIBERO-Object`** (10 局) | **80.0%** (8/10 · `50.0%`, `196.2 s`) | **10.0%** (1/10 · `10.0%`, `295.6 s`) | **+70.0 pp** |
+| **`LIBERO-Goal`** (10 局) | **60.0%** (6/10 · `50.0%`, `174.2 s`) | **30.0%** (3/10 · `30.0%`, `182.7 s`) | **+30.0 pp** |
+| **`LIBERO-10`** (10 局) | **10.0%** (1/10 · `0.0%`, `304.9 s`) | **0.0%** (0/10 · `0.0%`, `243.1 s`) | **+10.0 pp** |
+| **`Overall (4 Suites)`** (40 局) | **47.5%** (19/40 · `32.5%`, `233.9 s`) | **10.0%** (4/40 · `10.0%`, `270.7 s`) | **+37.5 pp** |
 
 <details>
 <summary>B300 LIBERO-Dynamic 120 局基线明细（按扰动速度与任务集拆分）</summary>
@@ -257,7 +271,7 @@ python examples/minimal_rua_agent.py --sim-only
 
 以下评测项目前为 **`TBD`**，有待后续实测并归档至 `benchmarks/results/`：
 
-- [ ] **B300 (单卡) `LIBERO-Dynamic` 高速 `0.06/0.09 m/s` Observer 防抖与 L2/L3 扩展评测**（`0.03 m/s` 异步 47.5% vs 同步 40.0% 已验证）
+- [ ] **B300 (单卡) `LIBERO-Dynamic` 高速 `0.06/0.09 m/s` Observer 防抖与 L2/L3 扩展评测**（`0.03 m/s` Lento 47.5% vs PEAR 10.0% 已验证）
 - [ ] **B300 (单卡) 40 任务标准 `LIBERO` / `LIBERO-PRO` 完整跑测**
 - [ ] **H100 (8 卡) 真实 `DFlash2` 权重评测**（使用真实 `incoai/Qwen3.8-27B-DFlash2` 或 `z-lab/Qwen3.8-27B-DFlash2` 替换当前合成草稿权重）
 - [ ] **A800 (8 卡) 与 H100 (8 卡) 端到端 `LIBERO` / `LIBERO-Dynamic` 评测**（含 A800 三服务混部端到端延迟压测）

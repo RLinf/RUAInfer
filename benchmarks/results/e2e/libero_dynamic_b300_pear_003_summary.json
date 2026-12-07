@@ -1,0 +1,82 @@
+{
+  "pear_003": {
+    "agent": "PEAR (mit-han-lab/Qwen3.8-27B-PEAR + z-lab/Qwen3.8-27B-DFlash2)",
+    "hardware": "1x NVIDIA B300 (SM103a)",
+    "protocol": "40 tasks x L1 (conveyor/zigzag) x traj00 x 0.03 m/s, max_steps=2000",
+    "overall_total": 40,
+    "overall_status_ok": 40,
+    "overall_success_600": 3,
+    "overall_sr_600_percent": 7.5,
+    "overall_success_1000": 4,
+    "overall_sr_1000_percent": 10.0,
+    "overall_success_2000": 4,
+    "overall_sr_2000_percent": 10.0,
+    "mean_wall_s": 270.74,
+    "mean_sim_lat_s": 71.24,
+    "mean_coder_s": 90.6,
+    "mean_control_steps": 1093.0,
+    "mean_cells": 52.4,
+    "by_suite": {
+      "libero_spatial": {
+        "total": 10,
+        "status_ok": 10,
+        "success_600": 0,
+        "sr_600_percent": 0.0,
+        "success_1000": 0,
+        "sr_1000_percent": 0.0,
+        "success_2000": 0,
+        "sr_2000_percent": 0.0,
+        "mean_wall_s": 361.59,
+        "mean_sim_lat_s": 79.13,
+        "mean_coder_s": 107.94,
+        "mean_control_steps": 1359.7,
+        "mean_cells": 61.7
+      },
+      "libero_object": {
+        "total": 10,
+        "status_ok": 10,
+        "success_600": 1,
+        "sr_600_percent": 10.0,
+        "success_1000": 1,
+        "sr_1000_percent": 10.0,
+        "success_2000": 1,
+        "sr_2000_percent": 10.0,
+        "mean_wall_s": 295.57,
+        "mean_sim_lat_s": 86.59,
+        "mean_coder_s": 96.46,
+        "mean_control_steps": 1213.0,
+        "mean_cells": 55.4
+      },
+      "libero_goal": {
+        "total": 10,
+        "status_ok": 10,
+        "success_600": 2,
+        "sr_600_percent": 20.0,
+        "success_1000": 3,
+        "sr_1000_percent": 30.0,
+        "success_2000": 3,
+        "sr_2000_percent": 30.0,
+        "mean_wall_s": 182.7,
+        "mean_sim_lat_s": 47.79,
+        "mean_coder_s": 69.27,
+        "mean_control_steps": 813.1,
+        "mean_cells": 39.3
+      },
+      "libero_10": {
+        "total": 10,
+        "status_ok": 10,
+        "success_600": 0,
+        "sr_600_percent": 0.0,
+        "success_1000": 0,
+        "sr_1000_percent": 0.0,
+        "success_2000": 0,
+        "sr_2000_percent": 0.0,
+        "mean_wall_s": 243.11,
+        "mean_sim_lat_s": 71.47,
+        "mean_coder_s": 88.74,
+        "mean_control_steps": 986.1,
+        "mean_cells": 53.2
+      }
+    }
+  }
+}

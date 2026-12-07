@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1423" viewBox="0 0 1320 1423" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1406" viewBox="0 0 1320 1406" role="img" aria-labelledby="title description">
   <title id="title">RUAInfer Benchmark Leaderboard</title>
   <desc id="description">Single-model Decode &amp; Prefill (TTFT), pure perception compute, and RPent-Lento x RUAInfer co-design from archived runs.</desc>
-  <rect width="1320" height="1423" fill="#faf8fd"/>
+  <rect width="1320" height="1406" fill="#faf8fd"/>
   <style>
     text { font-family: "Times New Roman", "Noto Serif CJK SC", "SimSun", Georgia, serif; fill: #30283d; }
     .detail { fill: #6a5e78; font-size: 12px; }
@@ -230,7 +230,7 @@
     </text>
   </g>
   <g transform="translate(30,960)">
-    <rect width="620" height="375" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="358" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
     <rect width="620" height="4" rx="2" fill="#9464bf"/>
     <text x="16" y="36" font-size="21">RPent-Lento x RUAInfer Co-Design (MPS)</text>
     <text x="602" y="34" text-anchor="end" class="metric-hdr">1-Turn Cycle ms ↓</text>
@@ -269,53 +269,67 @@
     </text>
   </g>
   <g transform="translate(670,960)">
-    <rect width="620" height="375" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
+    <rect width="620" height="358" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
     <rect width="620" height="4" rx="2" fill="#9464bf"/>
-    <text x="16" y="36" font-size="21">RPent-Lento x RUAInfer (LIBERO-Dynamic 0.03 m/s)</text>
-    <text x="602" y="34" text-anchor="end" class="metric-hdr">Success SR@2000 ↑</text>
+    <text x="16" y="36" font-size="21">LIBERO-Dynamic (0.03 m/s): Lento vs. PEAR</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">SR@2000 ↑ (Lento / PEAR)</text>
     <g transform="translate(16,68)">
-      <text y="0" font-size="14">LIBERO-Object · Async (10 eps)</text>
-      <text y="17" class="detail">8/10 SR@2000 · SR@1000 50.0% (Sync 40.0%)</text>
-      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
-      <rect x="286" y="-13" width="181.3" height="22" rx="3" fill="#9464bf"/>
-      <text x="586" y="3" text-anchor="end" font-size="14">80.0%</text>
+      <text y="0" font-size="14">LIBERO-Spatial (10 eps)</text>
+      <text y="17" class="detail">Lento 4/10 (SR@1000 30%) · PEAR 0/10</text>
+      <rect x="286" y="-14" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-14" width="90.7" height="10" rx="2.5" fill="#3478f6"/>
+      <rect x="286" y="-1" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-1" width="0.0" height="10" rx="2.5" fill="#b6aebf"/>
+      <text x="586" y="-4" text-anchor="end" font-size="13">Lento 40.0%</text>
+      <text x="586" y="10" text-anchor="end" class="detail">PEAR 0.0%</text>
     </g>
     <g transform="translate(16,114)">
-      <text y="0" font-size="14">LIBERO-Goal · Async (10 eps)</text>
-      <text y="17" class="detail">6/10 SR@2000 · SR@1000 50.0%</text>
-      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
-      <rect x="286" y="-13" width="136.0" height="22" rx="3" fill="#3478f6"/>
-      <text x="586" y="3" text-anchor="end" font-size="14">60.0%</text>
+      <text y="0" font-size="14">LIBERO-Object (10 eps)</text>
+      <text y="17" class="detail">Lento 8/10 (SR@1000 50%) · PEAR 1/10</text>
+      <rect x="286" y="-14" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-14" width="181.3" height="10" rx="2.5" fill="#9464bf"/>
+      <rect x="286" y="-1" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-1" width="22.7" height="10" rx="2.5" fill="#b6aebf"/>
+      <text x="586" y="-4" text-anchor="end" font-size="13">Lento 80.0%</text>
+      <text x="586" y="10" text-anchor="end" class="detail">PEAR 10.0%</text>
     </g>
     <g transform="translate(16,160)">
-      <text y="0" font-size="14">LIBERO-Spatial · Async (10 eps)</text>
-      <text y="17" class="detail">4/10 SR@2000 · SR@1000 30.0% · 260.4 s</text>
-      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
-      <rect x="286" y="-13" width="90.7" height="22" rx="3" fill="#3478f6"/>
-      <text x="586" y="3" text-anchor="end" font-size="14">40.0%</text>
+      <text y="0" font-size="14">LIBERO-Goal (10 eps)</text>
+      <text y="17" class="detail">Lento 6/10 (SR@1000 50%) · PEAR 3/10</text>
+      <rect x="286" y="-14" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-14" width="136.0" height="10" rx="2.5" fill="#3478f6"/>
+      <rect x="286" y="-1" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-1" width="68.0" height="10" rx="2.5" fill="#b6aebf"/>
+      <text x="586" y="-4" text-anchor="end" font-size="13">Lento 60.0%</text>
+      <text x="586" y="10" text-anchor="end" class="detail">PEAR 30.0%</text>
     </g>
     <g transform="translate(16,206)">
-      <text y="0" font-size="14">Overall 4 Suites · Async (40 eps)</text>
-      <text y="17" class="detail">19/40 ok · +7.5 pp vs Sync (SR@600 17.5%)</text>
-      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
-      <rect x="286" y="-13" width="107.7" height="22" rx="3" fill="#3478f6"/>
-      <text x="586" y="3" text-anchor="end" font-size="14">47.5%</text>
+      <text y="0" font-size="14">LIBERO-10 (10 eps)</text>
+      <text y="17" class="detail">Lento 1/10 · PEAR 0/10</text>
+      <rect x="286" y="-14" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-14" width="22.7" height="10" rx="2.5" fill="#3478f6"/>
+      <rect x="286" y="-1" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-1" width="0.0" height="10" rx="2.5" fill="#b6aebf"/>
+      <text x="586" y="-4" text-anchor="end" font-size="13">Lento 10.0%</text>
+      <text x="586" y="10" text-anchor="end" class="detail">PEAR 0.0%</text>
     </g>
     <g transform="translate(16,252)">
-      <text y="0" font-size="14">Overall 4 Suites · Sync (40 eps)</text>
-      <text y="17" class="detail">16/40 ok · --no-async-observer · 250.7 s</text>
-      <rect x="286" y="-13" width="204" height="22" rx="3" fill="#f1edf6"/>
-      <rect x="286" y="-13" width="90.7" height="22" rx="3" fill="#b6aebf"/>
-      <text x="586" y="3" text-anchor="end" font-size="14">40.0%</text>
+      <text y="0" font-size="14">Overall 4 Suites (40 eps)</text>
+      <text y="17" class="detail">Lento 19/40 (+37.5 pp) · PEAR 4/40</text>
+      <rect x="286" y="-14" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-14" width="107.7" height="10" rx="2.5" fill="#9464bf"/>
+      <rect x="286" y="-1" width="204" height="10" rx="2.5" fill="#f1edf6"/>
+      <rect x="286" y="-1" width="22.7" height="10" rx="2.5" fill="#b6aebf"/>
+      <text x="586" y="-4" text-anchor="end" font-size="13">Lento 47.5%</text>
+      <text x="586" y="10" text-anchor="end" class="detail">PEAR 10.0%</text>
     </g>
     <line x1="16" x2="604" y1="289" y2="289" stroke="#e4dfea"/>
     <text x="16" y="308" class="detail">
-      <tspan x="16" dy="0">* 40 eps (40 tasks x L1 x 0.03 m/s) on 1x B300 (--dynamic-opt): Async 47.5% (19/40,</tspan>
-      <tspan x="16" dy="17">233.9 s, obs 0.179 s) vs Sync 40.0% (16/40, 250.7 s); LIBERO-10 10.0%. Full</tspan>
-      <tspan x="16" dy="17">LIBERO-PRO: TBD.</tspan>
+      <tspan x="16" dy="0">* 40 eps (4 suites x L1 x 0.03 m/s) on 1x B300: Lento 47.5% (19/40, 233.9 s, obs 0.179</tspan>
+      <tspan x="16" dy="17">s) vs. PEAR (Qwen3.8-27B-PEAR + DFlash2) 10.0% (4/40, 270.7 s). Full LIBERO-PRO: TBD.</tspan>
     </text>
   </g>
-  <text x="30" y="1367" class="detail">
+  <text x="30" y="1350" class="detail">
     <tspan x="30" dy="0">All figures trace directly to benchmarks/results/{b300,h100,a800,e2e}/ JSON archives. Higher-is-better (↑) and lower-latency (↓) metrics are labeled per panel. Full 40-task LIBERO /</tspan>
     <tspan x="30" dy="17">LIBERO-PRO 800-ep and A800/H100 E2E runs: TBD.</tspan>
   </text>
