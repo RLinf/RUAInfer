@@ -1,0 +1,115 @@
+{
+  "rpent_async_opt_003": {
+    "agent": "RPent Async + --dynamic-opt (Qwen3.8-27B Coder+Observer)",
+    "hardware": "1x NVIDIA B300 (SM103a)",
+    "protocol": "40 tasks x L1 (conveyor/zigzag) x traj00 x 0.03 m/s, continuous measured latency hold, max_steps=2000",
+    "overall_total": 40,
+    "overall_success_600": 7,
+    "overall_sr_600_percent": 17.5,
+    "overall_success_1000": 13,
+    "overall_sr_1000_percent": 32.5,
+    "overall_success_2000": 19,
+    "overall_sr_2000_percent": 47.5,
+    "mean_wall_s": 233.93,
+    "mean_obs_lat_s": 0.1787,
+    "observer_completed": 18188,
+    "observer_errors": 0,
+    "by_suite": {
+      "libero_object": {
+        "total": 10,
+        "success_600": 3,
+        "sr_600_percent": 30.0,
+        "success_1000": 5,
+        "sr_1000_percent": 50.0,
+        "success_2000": 8,
+        "sr_2000_percent": 80.0,
+        "mean_wall_s": 196.24
+      },
+      "libero_goal": {
+        "total": 10,
+        "success_600": 3,
+        "sr_600_percent": 30.0,
+        "success_1000": 5,
+        "sr_1000_percent": 50.0,
+        "success_2000": 6,
+        "sr_2000_percent": 60.0,
+        "mean_wall_s": 174.2
+      },
+      "libero_spatial": {
+        "total": 10,
+        "success_600": 1,
+        "sr_600_percent": 10.0,
+        "success_1000": 3,
+        "sr_1000_percent": 30.0,
+        "success_2000": 4,
+        "sr_2000_percent": 40.0,
+        "mean_wall_s": 260.38
+      },
+      "libero_10": {
+        "total": 10,
+        "success_600": 0,
+        "sr_600_percent": 0.0,
+        "success_1000": 0,
+        "sr_1000_percent": 0.0,
+        "success_2000": 1,
+        "sr_2000_percent": 10.0,
+        "mean_wall_s": 304.89
+      }
+    }
+  },
+  "rpent_sync_opt_003": {
+    "agent": "RPent Sync (--no-async-observer) + --dynamic-opt",
+    "hardware": "1x NVIDIA B300 (SM103a)",
+    "protocol": "40 tasks x L1 (conveyor/zigzag) x traj00 x 0.03 m/s, synchronous wait-for-coder baseline, max_steps=2000",
+    "overall_total": 40,
+    "overall_success_600": 5,
+    "overall_sr_600_percent": 12.5,
+    "overall_success_1000": 12,
+    "overall_sr_1000_percent": 30.0,
+    "overall_success_2000": 16,
+    "overall_sr_2000_percent": 40.0,
+    "mean_wall_s": 250.72,
+    "by_suite": {
+      "libero_object": {
+        "total": 10,
+        "success_600": 2,
+        "sr_600_percent": 20.0,
+        "success_1000": 4,
+        "sr_1000_percent": 40.0,
+        "success_2000": 4,
+        "sr_2000_percent": 40.0,
+        "mean_wall_s": 227.8
+      },
+      "libero_goal": {
+        "total": 10,
+        "success_600": 2,
+        "sr_600_percent": 20.0,
+        "success_1000": 4,
+        "sr_1000_percent": 40.0,
+        "success_2000": 6,
+        "sr_2000_percent": 60.0,
+        "mean_wall_s": 182.58
+      },
+      "libero_spatial": {
+        "total": 10,
+        "success_600": 1,
+        "sr_600_percent": 10.0,
+        "success_1000": 3,
+        "sr_1000_percent": 30.0,
+        "success_2000": 4,
+        "sr_2000_percent": 40.0,
+        "mean_wall_s": 305.46
+      },
+      "libero_10": {
+        "total": 10,
+        "success_600": 0,
+        "sr_600_percent": 0.0,
+        "success_1000": 1,
+        "sr_1000_percent": 10.0,
+        "success_2000": 2,
+        "sr_2000_percent": 20.0,
+        "mean_wall_s": 287.03
+      }
+    }
+  }
+}

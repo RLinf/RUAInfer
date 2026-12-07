@@ -133,7 +133,8 @@ Source: [`benchmarks/results/e2e/libero_dynamic_b300_baseline_120_summary.json`]
 | Hardware | Benchmark Suite | Configuration | `SR@600` (Strict) | `SR@1000` | `SR@2000` (Extended) | Mean Observer Latency | Status |
 |---|---|---|---:|---:|---:|---:|---|
 | **1× B300** | `LIBERO-Dynamic` (40 tasks × L1 × traj00 × `{0.03, 0.06, 0.09 m/s}`, 120 eps) | `RPent Async @ 69a070b` Serial Baseline (`max_steps=2000`) | **7.50%** (9/120) | **15.83%** (19/120) | **30.83%** (37/120) | `0.1724 s` (`54,428` ok, `0` err) | **Verified** |
-| **1× B300** | `LIBERO-Dynamic` (120 eps) | `RPent Async` + `--dynamic-opt` | `TBD` | `TBD` | `TBD` | `TBD` | **In Progress / `TBD`** |
+| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps) | `RPent Async` + `--dynamic-opt` | **17.50%** (7/40) | **32.50%** (13/40) | **47.50%** (19/40) | `0.1787 s` (`18,188` ok, `0` err) | **Verified** ([summary](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)) |
+| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps) | `RPent Sync` (`--no-async-observer` + `--dynamic-opt`) | **12.50%** (5/40) | **30.00%** (12/40) | **40.00%** (16/40) | — | **Verified Baseline** ([summary](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)) |
 | **1× B300** | Standard `LIBERO` / `LIBERO-PRO` (40 tasks) | RUAInfer + RPent | — | — | `TBD` | `TBD` | **`TBD`** |
 | **8× A800** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
 | **8× H100** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
@@ -156,7 +157,7 @@ Source: [`benchmarks/results/e2e/libero_dynamic_b300_baseline_120_summary.json`]
 
 The following measurements are currently **`TBD`** and remain to be collected and archived under `benchmarks/results/`:
 
-- [ ] **B300 (1-GPU) `LIBERO-Dynamic` `--dynamic-opt` 120-episode full sweep** (and sync baseline / L2–L3 / 1,800-episode full matrix)
+- [ ] **B300 (1-GPU) `LIBERO-Dynamic` high-speed `0.06/0.09 m/s` debounced Async & L2–L3 sweeps** (0.03 m/s Async 47.5% vs Sync 40.0% verified)
 - [ ] **B300 (1-GPU) 40-task standard `LIBERO` / `LIBERO-PRO` full suite** (archived JSON + summary)
 - [ ] **H100 (8-GPU) real `DFlash2` checkpoint benchmark** (`incoai/Qwen3.8-27B-DFlash2` / `z-lab/Qwen3.8-27B-DFlash2`, replacing dummy draft weights)
 - [ ] **A800 (8-GPU) & H100 (8-GPU) E2E `LIBERO` / `LIBERO-Dynamic` sweeps** (plus A800 3-service colocated E2E latency benchmark)

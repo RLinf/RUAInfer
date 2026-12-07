@@ -152,12 +152,19 @@ All figures below come directly from archived JSON measurements under ``benchmar
      - **30.83%** (37/120)
      - **Verified**
    * - **1x B300**
-     - ``LIBERO-Dynamic`` (120 eps)
+     - ``LIBERO-Dynamic`` (``0.03 m/s``, L1, 40 eps)
      - ``RPent Async`` + ``--dynamic-opt``
-     - **TBD**
-     - **TBD**
-     - **TBD**
-     - **In Progress / TBD**
+     - **17.50%** (7/40)
+     - **32.50%** (13/40)
+     - **47.50%** (19/40)
+     - **Verified** (obs 0.179 s)
+   * - **1x B300**
+     - ``LIBERO-Dynamic`` (``0.03 m/s``, L1, 40 eps)
+     - ``RPent Sync`` (``--no-async-observer`` + ``--dynamic-opt``)
+     - **12.50%** (5/40)
+     - **30.00%** (12/40)
+     - **40.00%** (16/40)
+     - **Verified Baseline**
    * - **1x B300**
      - Standard ``LIBERO`` / ``LIBERO-PRO`` (40 tasks)
      - RUAInfer + RPent
@@ -176,7 +183,7 @@ All figures below come directly from archived JSON measurements under ``benchmar
 3. Pending Measurements Checklist
 -----------------------------------
 
-- **B300 (1-GPU)** ``LIBERO-Dynamic`` ``--dynamic-opt`` full 120-episode run (plus sync baseline & L2/L3 matrix)
+- **B300 (1-GPU)** ``LIBERO-Dynamic`` debounced high-speed ``0.06/0.09 m/s`` & L2/L3 matrix (``0.03 m/s`` Async 47.5% vs Sync 40.0% verified)
 - **B300 (1-GPU)** 40-task standard ``LIBERO`` / ``LIBERO-PRO`` full evaluation
 - **H100 (8-GPU)** real ``DFlash2`` draft checkpoint throughput benchmark (replacing dummy draft weights)
 - **A800 (8-GPU)** & **H100 (8-GPU)** E2E ``LIBERO`` / ``LIBERO-Dynamic`` sweeps and A800 3-service colocated E2E latency benchmark

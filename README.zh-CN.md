@@ -133,7 +133,8 @@
 | 硬件平台 | 评测基准 | 运行配置 | `SR@600` (严格步数) | `SR@1000` | `SR@2000` (扩展步数) | Observer 平均延迟 | 状态 |
 |---|---|---|---:|---:|---:|---:|---|
 | **1× B300** | `LIBERO-Dynamic`（40 任务 × L1 × traj00 × `{0.03, 0.06, 0.09 m/s}`，120 局） | `RPent Async @ 69a070b` 串行基线（`max_steps=2000`） | **7.50%** (9/120) | **15.83%** (19/120) | **30.83%** (37/120) | `0.1724 s`（`54,428` 次调用，`0` 错误） | **已验证** |
-| **1× B300** | `LIBERO-Dynamic`（120 局） | `RPent Async` + `--dynamic-opt` | `TBD` | `TBD` | `TBD` | `TBD` | **运行中 / `TBD`** |
+| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | `RPent Async` + `--dynamic-opt` | **17.50%** (7/40) | **32.50%** (13/40) | **47.50%** (19/40) | `0.1787 s`（`18,188` 次，`0` 错误） | **已验证**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)） |
+| **1× B300** | `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局） | `RPent Sync`（`--no-async-observer` + `--dynamic-opt`） | **12.50%** (5/40) | **30.00%** (12/40) | **40.00%** (16/40) | — | **已验证基线**（[汇总](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)） |
 | **1× B300** | 标准 `LIBERO` / `LIBERO-PRO`（40 任务） | RUAInfer + RPent | — | — | `TBD` | `TBD` | **`TBD`** |
 | **8× A800** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
 | **8× H100** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
@@ -156,7 +157,7 @@
 
 以下评测项目前为 **`TBD`**，有待后续实测并归档至 `benchmarks/results/`：
 
-- [ ] **B300 (单卡) `LIBERO-Dynamic` `--dynamic-opt` 完整 120 局评测**（以及同步基线、L2/L3 与 1,800 局完整矩阵）
+- [ ] **B300 (单卡) `LIBERO-Dynamic` 高速 `0.06/0.09 m/s` Observer 防抖与 L2/L3 扩展评测**（`0.03 m/s` 异步 47.5% vs 同步 40.0% 已验证）
 - [ ] **B300 (单卡) 40 任务标准 `LIBERO` / `LIBERO-PRO` 完整跑测**
 - [ ] **H100 (8 卡) 真实 `DFlash2` 权重评测**（使用真实 `incoai/Qwen3.8-27B-DFlash2` 或 `z-lab/Qwen3.8-27B-DFlash2` 替换当前合成草稿权重）
 - [ ] **A800 (8 卡) 与 H100 (8 卡) 端到端 `LIBERO` / `LIBERO-Dynamic` 评测**（含 A800 三服务混部端到端延迟压测）
