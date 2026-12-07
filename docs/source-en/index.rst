@@ -7,7 +7,7 @@ Welcome to RUAInfer
    :alt: RUAInfer
    :class: ruainfer-home-logo
 
-**RUAInfer** is an embodied-native inference infrastructure built for next-generation multi-agent **Robot Use Agent (RUA)** systems such as `RPent <https://github.com/RLinf/RPent>`_. Sitting cleanly between upper-layer RUA frameworks and general-purpose serving engines (**vLLM**, **SGLang**, and edge runtimes like **Strata9**), it decouples robot control loops and agent planning from GPU serving to provide a unified, role-oriented runtime for real-time closed-loop execution.
+**RUAInfer** is an inference infrastructure built for multi-agent **Robot-Use-Agent (RUA)** systems such as `RPent <https://github.com/RLinf/RPent>`_. Sitting cleanly between upper-layer RUA frameworks and general-purpose serving engines (**vLLM**, **SGLang**, and edge runtimes like **Strata9**), it decouples robot control loops and agent planning from GPU serving to provide a unified, role-oriented runtime for real-time closed-loop execution.
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -16,7 +16,7 @@ Welcome to RUAInfer
       :link: rst_source/get_started/quickstart
       :link-type: doc
 
-      Serve the ``lento`` stack and connect from RPent or the Python SDK.
+      Serve the ``Lento`` stack and connect from RPent or the Python SDK.
 
    .. grid-item-card:: Introduction to RUAInfer
       :link: rst_source/get_started/overview
@@ -71,7 +71,7 @@ See :doc:`Installation <rst_source/get_started/installation>` for CPU/GPU setup,
          .. image:: ../../assets/demo_sim_compare.gif
             :alt: Simulation Sync vs Async Comparison
 
-         Sim Sync (No Observer, **23.2s**) vs. Sim Async + Observer (**15.3s**).
+         Sim Sync (No Observer, **23.2s**) vs. Sim RUAInfer + Observer (**15.3s**).
 
 .. toctree::
    :maxdepth: 2

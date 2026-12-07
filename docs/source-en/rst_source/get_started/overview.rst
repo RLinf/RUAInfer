@@ -1,7 +1,7 @@
 Overview
 ==========
 
-**RUAInfer** provides optimal embodied inference solutions for next-generation multi-agent **Robot Use Agent (RUA)** systems such as `RPent <https://github.com/RLinf/RPent>`_.
+**RUAInfer** provides inference infrastructure for multi-agent **Robot-Use-Agent (RUA)** systems such as `RPent <https://github.com/RLinf/RPent>`_.
 
 Design Goals
 --------------

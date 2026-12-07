@@ -16,10 +16,10 @@
 </div>
 
 <h1 align="center">
-  <sub>RUAInfer：面向新一代 Robot Use Agent (RUA) 多智能体系统，提供最优的具身智能推理方案</sub>
+  <sub>RUAInfer：面向 Robot-Use-Agent (RUA) 的推理基础设施</sub>
 </h1>
 
-**RUAInfer** 是面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 [RPent](https://github.com/RLinf/RPent)）打造的具身原生推理基础设施。它位于上层 RUA 智能体框架与底层通用推理引擎（如 **vLLM**、**SGLang** 以及端侧引擎 **Strata9**）之间，将机器人控制与智能体规划同底层模型服务彻底解耦，把通用推理引擎组织为面向角色、服务于实时物理闭环的统一具身推理底座。
+**RUAInfer** 是面向多智能体 **Robot-Use-Agent (RUA)** 系统（如 [RPent](https://github.com/RLinf/RPent)）打造的推理基础设施。它位于上层 RUA 智能体框架与底层通用推理引擎（如 **vLLM**、**SGLang** 以及端侧引擎 **Strata9**）之间，将机器人控制与智能体规划同底层模型服务彻底解耦，把通用推理引擎组织为面向角色、服务于实时物理闭环的统一推理底座。
 
 <div align="center">
 <table>
@@ -36,7 +36,7 @@
         <img src="assets/demo_sim_compare.gif" alt="仿真同步与异步闭环对比演示" width="100%"/>
       </a>
       <br/>
-      <sub><b>仿真对比（LIBERO-Dynamic）</b>：同步基线（无 Observer，23.2s）vs. 异步闭环（RUAInfer + Observer，15.3s）— <a href="assets/demo_sim_compare.mp4">完整 MP4</a></sub>
+      <sub><b>仿真对比（LIBERO-Dynamic）</b>：Sim Sync（无 Observer，23.2s）vs. Sim RUAInfer + Observer（15.3s）— <a href="assets/demo_sim_compare.mp4">完整 MP4</a></sub>
     </td>
   </tr>
 </table>
@@ -51,8 +51,8 @@
 - [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
 - [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
 - [2026/12] 🔥 **RUA 原生实时物理闭环运行时原语**：内置入口媒体流处理（`ruainfer/media/`）、跨角色 `frame_ref`（`ruainfer://frame/<id>`）观测环形缓冲、`supersede_group` 陈旧请求丢弃与在途流主动中止、Episode 级 KV Cache 驱逐，以及 `msgpack` + `/dev/shm` 零拷贝 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
-- [2026/12] 🔥 **RPent-lento × RUAInfer 异步闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局）配对评测中，异步方案 `SR@2000` 达 **47.5% (19/40)**（较无异步 Observer 同步基线 **40.0%** 提升 **+7.5 pp**，`LIBERO-Object` 达 **80.0%**，Observer 均延 **0.179 s**），并同步发布真机（`33.5 s → 17.6 s`）与仿真对比演示。详见[性能榜单与实测基准](#性能榜单与实测基准)。
-- [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
+- [2026/12] 🔥 **RPent-Lento × RUAInfer 异步闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, 40 局）配对评测中，异步方案 `SR@2000` 达 **47.5% (19/40)**（较无异步 Observer 同步基线 **40.0%** 提升 **+7.5 pp**，`LIBERO-Object` 达 **80.0%**，Observer 均延 **0.179 s**），并同步发布真机（`33.5 s → 17.6 s`）与仿真对比演示。详见[性能榜单与实测基准](#性能榜单与实测基准)。
+- [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`Lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
 
 ---
 
@@ -68,7 +68,7 @@
 
 ## 为什么选择 RUAInfer？
 
-新一代 Robot Use Agent (RUA) 并非单轮对话助手，而是运行在严格实时延迟约束下的多智能体物理闭环系统，需要规划、异步观测、空间定位、分割与动作模型持续协同。RUAInfer 围绕四项核心理念构建：
+Robot-Use-Agent (RUA) 并非单轮对话助手，而是运行在严格实时延迟约束下的多智能体物理闭环系统，需要规划、异步观测、空间定位、分割与动作模型持续协同。RUAInfer 围绕四项核心理念构建：
 
 - **推理与控制彻底解耦**：将多模型 GPU 服务、混部调度与硬件加速完全隔离在推理基础设施层，使 RPent、ROS 或任意自研机器人栈都能通过标准协议轻量接入，不侵入控制与 Agent 逻辑。
 - **面向角色、与模型解耦的抽象**：以稳定的具身角色（`planner`、`observer`、`grounder`、`segmenter`、`am_actor`、`custom`）而非具体模型名定义接口，底层模型迭代升级无需改动上层业务代码。
@@ -210,9 +210,9 @@ ruainfer doctor
 ruainfer quantize --role planner --model /path/to/Qwen3.8-27B --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
 ```
 
-### 3. 启动推理栈（`lento` on A800 / H100 / B300）
+### 3. 启动推理栈（`Lento` on A800 / H100 / B300）
 
-一键启动 `lento` 栈的四个内置角色（`planner`、`observer`、`grounder`、`segmenter`），并通过 `GET /v1/ruainfer/manifest` 对外暴露统一发现清单：
+一键启动 `Lento` 栈的四个内置角色（`planner`、`observer`、`grounder`、`segmenter`），并通过 `GET /v1/ruainfer/manifest` 对外暴露统一发现清单：
 
 ```bash
 # 1× B300（默认开启通用 CUDA MPS）
@@ -269,9 +269,9 @@ if ground_res.found and ground_res.point_xy is not None:
 RUAInfer 的架构设计与内核优化参考、致谢并集成了以下开源项目与研究成果（完整归属清单见 [`NOTICE`](NOTICE)）：
 
 - **[PEAR (MIT HAN Lab)](https://github.com/mit-han-lab/pear)**（[arXiv:2611.18562](https://arxiv.org/abs/2611.18562)，Apache-2.0）：提供 `ruainfer/engines/kernels/sm103_blackwell/` 所集成的上游 Blackwell SM103a/SM120 持久核与草稿-验证核（完整归属见 [`NOTICE`](NOTICE)）。
-- **[RPent](https://github.com/RLinf/RPent)**：上层 Robot Use Agent (RUA) 多智能体框架与 `lento` 双循环异步执行架构。
+- **[RPent](https://github.com/RLinf/RPent)**：上层 Robot Use Agent (RUA) 多智能体框架与 `Lento` 双循环异步执行架构。
 - **[vLLM](https://github.com/vllm-project/vllm)** 与 **[SGLang](https://github.com/sgl-project/sglang)**：高吞吐 PagedAttention、Pooling Runner、投机解码与结构化输出服务引擎。
-- **Strata9**：RUAInfer 内置接入槽位的端侧具身推理引擎目标。
+- **Strata9**：RUAInfer 内置接入槽位的端侧推理引擎目标。
 - **DFlash / DFlash2**、**Four-Six** 与 **[FlashInfer](https://github.com/flashinfer-ai/flashinfer)**：块扩散投机解码、NVFP4 自适应量化校准与高性能注意力/采样算子原语。
 - **上游基础与感知模型**：**Qwen3.8**、**Molmo 2**、**FastSAM**、**SigLIP 2** 与 **SAM 3**。
 
@@ -281,7 +281,7 @@ RUAInfer 的架构设计与内核优化参考、致谢并集成了以下开源�
 
 ```bibtex
 @software{ruainfer2026,
-  title  = {RUAInfer: Optimal Embodied Inference Infrastructure for Multi-Agent Robot Use Agent Systems},
+  title  = {RUAInfer: Inference Infrastructure for Robot-Use-Agent (RUA)},
   author = {The RUAInfer Authors},
   year   = {2026},
   url    = {https://github.com/RLinf/RUAInfer}

@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-title: "RUAInfer: Optimal Embodied Inference Infrastructure for Multi-Agent Robot Use Agent Systems"
+title: "RUAInfer: Inference Infrastructure for Robot-Use-Agent (RUA)"
 message: "If you use RUAInfer in your research or robotics deployments, please cite this repository."
 type: software
 authors:

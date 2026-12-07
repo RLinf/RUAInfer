@@ -8,7 +8,7 @@
   "copy": {
     "en": {
       "title": "RUAInfer Benchmark Leaderboard",
-      "subtitle": "Single-model Decode & Prefill (TTFT), pure perception compute, and RPent-lento x RUAInfer co-design from archived runs.",
+      "subtitle": "Single-model Decode & Prefill (TTFT), pure perception compute, and RPent-Lento x RUAInfer co-design from archived runs.",
       "legend_best": "Best in panel",
       "legend_ruainfer": "RUAInfer optimized",
       "legend_baseline": "Reference baseline",
@@ -16,7 +16,7 @@
     },
     "zh": {
       "title": "RUAInfer 性能排行榜",
-      "subtitle": "拆解单模型 Decode 与 Prefill (TTFT)、纯模型感知延迟，以及 RPent-lento x RUAInfer 协同调度与闭环评测（均源自归档 JSON）。",
+      "subtitle": "拆解单模型 Decode 与 Prefill (TTFT)、纯模型感知延迟，以及 RPent-Lento x RUAInfer 协同调度与闭环评测（均源自归档 JSON）。",
       "legend_best": "面板最佳",
       "legend_ruainfer": "RUAInfer 优化",
       "legend_baseline": "对比基线",
@@ -345,8 +345,8 @@
       "direction": "lower",
       "scale_max": 750,
       "title": {
-        "en": "RPent-lento x RUAInfer Co-Design (MPS)",
-        "zh": "RPent-lento x RUAInfer 单卡协同 (MPS)"
+        "en": "RPent-Lento x RUAInfer Co-Design (MPS)",
+        "zh": "RPent-Lento x RUAInfer 单卡协同 (MPS)"
       },
       "metric_label": {
         "en": "1-Turn Cycle ms ↓",
@@ -404,8 +404,8 @@
       "direction": "higher",
       "scale_max": 90,
       "title": {
-        "en": "RPent-lento x RUAInfer (LIBERO-Dynamic 0.03 m/s)",
-        "zh": "RPent-lento x RUAInfer 闭环 (LIBERO-Dynamic 0.03 m/s)"
+        "en": "RPent-Lento x RUAInfer (LIBERO-Dynamic 0.03 m/s)",
+        "zh": "RPent-Lento x RUAInfer 闭环 (LIBERO-Dynamic 0.03 m/s)"
       },
       "metric_label": {
         "en": "Success SR@2000 ↑",

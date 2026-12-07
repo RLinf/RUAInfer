@@ -18,7 +18,7 @@ For single-GPU B300 deployments, use ``ruainfer quantize`` (or the scripts in ``
    ruainfer quantize --role planner --model /path/to/Qwen3.8-27B \
      --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
 
-3. Serve the ``lento`` Stack
+3. Serve the ``Lento`` Stack
 ------------------------------
 
 Launch all four built-in roles (``planner``, ``observer``, ``grounder``, ``segmenter``) behind the discovery gateway (``http://127.0.0.1:8080`` by default):

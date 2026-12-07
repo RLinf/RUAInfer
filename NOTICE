@@ -12,7 +12,7 @@ RUAInfer clearly separates upstream open-source research components it integrate
 - Four-Six: Upstream adaptive NVFP4 (`M=4` vs `M=6` per-block MSE selection) and static FP8 mixed-precision quantization algorithm, wrapped by RUAInfer's export/CLI tooling (`scripts/quantize/`, `foursix_quant.py`).
 - vLLM, SGLang, and FlashInfer: Upstream LLM serving engines, PagedAttention/Pooling runners, and attention/GEMM/sampling primitives.
 - RPent (https://github.com/RLinf/RPent): Upper-layer multi-agent Robot Use Agent (RUA) framework & asynchronous environment observer runtime, completely decoupled from RUAInfer via role-based protocols.
-- Strata9: On-device / edge embodied inference runtime integration target.
+- Strata9: On-device / edge inference runtime integration target.
 - Upstream foundation & perception models: Qwen3.8, Molmo 2, FastSAM, SigLIP 2, and SAM 3.
 
 RUAInfer's own systems contributions include: the decoupled 6-role (`ModelRole`) serving abstraction & dual-codec `msgpack` + `/dev/shm` Role RPC, ingress media offload & cross-role `frame_ref` ring buffer, `supersede_group` stale-drop & active stream abort, episode KV eviction, single-GPU 3-service CUDA MPS co-location (`ruainfer/orchestrator/mps.py`), perception acceleration (`Molmo2` `point_ngram` & vLLM-pooled `FastSAM-x + SigLIP2` CUDA Graphs), and 8x H100 (`sm90_hopper`) custom CUDA kernels & 8x A800 concurrency presets.

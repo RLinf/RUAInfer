@@ -1,7 +1,7 @@
 RUAInfer 简介
 ===============
 
-**RUAInfer** 面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 `RPent <https://github.com/RLinf/RPent>`_ ），提供最优的具身智能推理方案。
+**RUAInfer** 是面向多智能体 **Robot-Use-Agent (RUA)** 系统（如 `RPent <https://github.com/RLinf/RPent>`_ ）的推理基础设施。
 
 核心设计目标
 --------------

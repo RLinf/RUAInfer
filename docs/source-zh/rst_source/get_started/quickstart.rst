@@ -18,10 +18,10 @@
    ruainfer quantize --role planner --model /path/to/Qwen3.8-27B \
      --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
 
-3. 启动 ``lento`` 推理栈
+3. 启动 ``Lento`` 推理栈
 --------------------------
 
-一键拉起 ``lento`` 栈的四个内置角色（ ``planner``、``observer``、``grounder``、``segmenter``），默认在 ``http://127.0.0.1:8080`` 提供服务发现清单：
+一键拉起 ``Lento`` 栈的四个内置角色（ ``planner``、``observer``、``grounder``、``segmenter``），默认在 ``http://127.0.0.1:8080`` 提供服务发现清单：
 
 .. code-block:: bash
 

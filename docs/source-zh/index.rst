@@ -7,7 +7,7 @@
    :alt: RUAInfer
    :class: ruainfer-home-logo
 
-**RUAInfer** 是面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 `RPent <https://github.com/RLinf/RPent>`_）打造的具身原生推理基础设施。它位于上层 RUA 智能体框架与底层通用推理引擎（**vLLM**、**SGLang** 与端侧 **Strata9**）之间，将机器人控制与规划逻辑同 GPU 推理彻底解耦，提供面向角色、服务物理闭环的统一运行时。
+**RUAInfer** 是面向多智能体 **Robot-Use-Agent (RUA)** 系统（如 `RPent <https://github.com/RLinf/RPent>`_）打造的推理基础设施。它位于上层 RUA 智能体框架与底层通用推理引擎（**vLLM**、**SGLang** 与端侧 **Strata9**）之间，将机器人控制与规划逻辑同 GPU 推理彻底解耦，提供面向角色、服务物理闭环的统一运行时。
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -16,7 +16,7 @@
       :link: rst_source/get_started/quickstart
       :link-type: doc
 
-      一键启动 ``lento`` 推理栈，并通过 RPent 或 Python SDK 接入。
+      一键启动 ``Lento`` 推理栈，并通过 RPent 或 Python SDK 接入。
 
    .. grid-item-card:: RUAInfer 简介
       :link: rst_source/get_started/overview
@@ -71,7 +71,7 @@
          .. image:: ../../assets/demo_sim_compare.gif
             :alt: 仿真同步与异步闭环对比演示
 
-         仿真同步（无 Observer，**23.2s**）vs. 仿真异步（Observer，**15.3s**）。
+         Sim Sync（无 Observer，**23.2s**）vs. Sim RUAInfer + Observer（**15.3s**）。
 
 .. toctree::
    :maxdepth: 2

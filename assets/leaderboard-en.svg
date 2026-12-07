@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1423" viewBox="0 0 1320 1423" role="img" aria-labelledby="title description">
   <title id="title">RUAInfer Benchmark Leaderboard</title>
-  <desc id="description">Single-model Decode &amp; Prefill (TTFT), pure perception compute, and RPent-lento x RUAInfer co-design from archived runs.</desc>
+  <desc id="description">Single-model Decode &amp; Prefill (TTFT), pure perception compute, and RPent-Lento x RUAInfer co-design from archived runs.</desc>
   <rect width="1320" height="1423" fill="#faf8fd"/>
   <style>
     text { font-family: "Times New Roman", "Noto Serif CJK SC", "SimSun", Georgia, serif; fill: #30283d; }
@@ -8,7 +8,7 @@
     .metric-hdr { fill: #6a5e78; font-size: 12px; font-style: italic; }
   </style>
   <text x="30" y="48" font-size="32">RUAInfer Benchmark Leaderboard</text>
-  <text x="30" y="75" class="detail">Single-model Decode &amp; Prefill (TTFT), pure perception compute, and RPent-lento x RUAInfer co-design from archived runs.</text>
+  <text x="30" y="75" class="detail">Single-model Decode &amp; Prefill (TTFT), pure perception compute, and RPent-Lento x RUAInfer co-design from archived runs.</text>
   <g transform="translate(860,34)">
     <rect x="0" y="0" width="14" height="14" rx="3" fill="#9464bf"/>
     <text x="20" y="12" class="detail">Best in panel</text>
@@ -232,7 +232,7 @@
   <g transform="translate(30,960)">
     <rect width="620" height="375" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
     <rect width="620" height="4" rx="2" fill="#9464bf"/>
-    <text x="16" y="36" font-size="21">RPent-lento x RUAInfer Co-Design (MPS)</text>
+    <text x="16" y="36" font-size="21">RPent-Lento x RUAInfer Co-Design (MPS)</text>
     <text x="602" y="34" text-anchor="end" class="metric-hdr">1-Turn Cycle ms ↓</text>
     <g transform="translate(16,68)">
       <text y="0" font-size="14">3x vLLM FastSAM + CUDA MPS</text>
@@ -271,7 +271,7 @@
   <g transform="translate(670,960)">
     <rect width="620" height="375" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
     <rect width="620" height="4" rx="2" fill="#9464bf"/>
-    <text x="16" y="36" font-size="21">RPent-lento x RUAInfer (LIBERO-Dynamic 0.03 m/s)</text>
+    <text x="16" y="36" font-size="21">RPent-Lento x RUAInfer (LIBERO-Dynamic 0.03 m/s)</text>
     <text x="602" y="34" text-anchor="end" class="metric-hdr">Success SR@2000 ↑</text>
     <g transform="translate(16,68)">
       <text y="0" font-size="14">LIBERO-Object · Async (10 eps)</text>

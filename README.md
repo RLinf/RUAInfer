@@ -16,10 +16,10 @@
 </div>
 
 <h1 align="center">
-  <sub>RUAInfer: Optimal Embodied Inference Infrastructure for Next-Generation Robot Use Agent (RUA) Systems</sub>
+  <sub>RUAInfer: Inference Infrastructure for Robot-Use-Agent (RUA)</sub>
 </h1>
 
-**RUAInfer** is an embodied-native inference infrastructure built for next-generation multi-agent **Robot Use Agent (RUA)** systems such as [RPent](https://github.com/RLinf/RPent). Sitting cleanly between upper-layer RUA frameworks and underlying general-purpose serving engines (such as **vLLM**, **SGLang**, and edge runtimes like **Strata9**), RUAInfer decouples robot control loops and agent planning from GPU serving—turning general inference engines into a unified, role-oriented runtime for real-time physical closed-loop execution.
+**RUAInfer** is an inference infrastructure built for multi-agent **Robot-Use-Agent (RUA)** systems such as [RPent](https://github.com/RLinf/RPent). Sitting cleanly between upper-layer RUA frameworks and underlying general-purpose serving engines (such as **vLLM**, **SGLang**, and edge runtimes like **Strata9**), RUAInfer decouples robot control loops and agent planning from GPU serving—turning general inference engines into a unified, role-oriented runtime for real-time physical closed-loop execution.
 
 <div align="center">
 <table>
@@ -36,7 +36,7 @@
         <img src="assets/demo_sim_compare.gif" alt="Simulation Sync vs Async Comparison" width="100%"/>
       </a>
       <br/>
-      <sub><b>Simulation (LIBERO-Dynamic)</b>: Sync (No Observer, 23.2s) vs. Async (RUAInfer + Observer, 15.3s) — <a href="assets/demo_sim_compare.mp4">MP4</a></sub>
+      <sub><b>Simulation (LIBERO-Dynamic)</b>: Sim Sync (No Observer, 23.2s) vs. Sim RUAInfer + Observer (15.3s) — <a href="assets/demo_sim_compare.mp4">MP4</a></sub>
     </td>
   </tr>
 </table>
@@ -51,8 +51,8 @@
 - [2026/12] 🔥 **Low-Latency Perception Acceleration (`point_ngram` & CUDA-Graphed Pooling)**: Added `point_ngram` speculative decoding for `Molmo2-8B` (**60.5 ms** warm on B300, **91.6 ms** on H100, **145.6 ms** on A800, `0 px` drift) and CUDA-Graphed `FastSAM-x + SigLIP2` pooling (**17.7 ms** parity / **29.1 ms** RPC E2E on B300 — **5.43× / 3.22×** speedup; **9.26 ms** on H100; **21.9 ms** on A800). See [Benchmarks](https://rlinf.github.io/RUAInfer/en/rst_source/benchmarks/index.html).
 - [2026/12] 🔥 **8× H100 (SM90) Fused Hopper Kernels & 8× A800 (SM80) DFlash2**: Shipped SM90 custom CUDA kernels (GDN MTP / Split-V, MNNVL AR+Norm, fused QK-Norm/MRoPE/Gate) reaching **522.1 tok/s** FP8 / **430.1 tok/s** BF16 multimodal decode (`DP=2×TP=4` up to **14,323.2 tok/s** at `c=128`), plus 8× A800 BF16 DFlash2 (`K=7`) reaching **574.5 tok/s** (`0.344 s` tool-call p50). See [Hardware Profiles & Kernels](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html).
 - [2026/12] 🔥 **RUA-Native Closed-Loop Runtime Primitives**: Added ingress media offload (`ruainfer/media/`), cross-role `frame_ref` (`ruainfer://frame/<id>`) observation ring buffer, `supersede_group` stale-drop & active stream abort, episode KV cache eviction, and dual-codec `msgpack` + `/dev/shm` zero-copy Role RPC. See [Serving Interfaces & Role Contracts](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html).
-- [2026/12] 🔥 **RPent-lento × RUAInfer Asynchronous Closed-Loop Evaluation**: Paired `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps on 1× B300) reaches **47.5% (19/40)** (**+7.5 pp** over Sync Baseline **40.0%**, **80.0%** on `LIBERO-Object`, mean observer latency **0.179 s**), alongside real-world and simulation demos. See the [Leaderboard](#leaderboard--verified-benchmarks).
-- [2026/12] 🔥 **Initial Open-Source Release & Bilingual Docs**: Released standalone CPU core + `RUAInferClient` SDK, `lento` stack configs (A800/H100/B300), pluggable `vLLM` / `SGLang` / `Strata9` / `PyTorch` engine registry, and online docs: [English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/).
+- [2026/12] 🔥 **RPent-Lento × RUAInfer Asynchronous Closed-Loop Evaluation**: Paired `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps on 1× B300) reaches **47.5% (19/40)** (**+7.5 pp** over Sync Baseline **40.0%**, **80.0%** on `LIBERO-Object`, mean observer latency **0.179 s**), alongside real-world and simulation demos. See the [Leaderboard](#leaderboard--verified-benchmarks).
+- [2026/12] 🔥 **Initial Open-Source Release & Bilingual Docs**: Released standalone CPU core + `RUAInferClient` SDK, `Lento` stack configs (A800/H100/B300), pluggable `vLLM` / `SGLang` / `Strata9` / `PyTorch` engine registry, and online docs: [English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/).
 
 ---
 
@@ -68,7 +68,7 @@
 
 ## Why RUAInfer?
 
-Next-generation Robot Use Agents (RUA) are not single-turn chatbots—they are real-time, closed-loop physical systems where heterogeneous models (planners, observers, grounders, segmenters, and action models) must collaborate continuously under strict latency budgets. RUAInfer is built around four core principles:
+Robot-Use-Agents (RUA) are not single-turn chatbots—they are real-time, closed-loop physical systems where heterogeneous models (planners, observers, grounders, segmenters, and action models) must collaborate continuously under strict latency budgets. RUAInfer is built around four core principles:
 
 - **Inference–Control Decoupling**: Keep GPU serving, multi-model co-location, and hardware-specific acceleration completely isolated from robot control loops and agent logic—connect any RUA framework (RPent, ROS, or custom stacks) over standard protocols.
 - **Role-First, Model-Agnostic Abstraction**: Program against stable embodied roles (`planner`, `observer`, `grounder`, `segmenter`, `am_actor`, `custom`) rather than brittle model-specific APIs, so underlying models can evolve without touching agent code.
@@ -210,9 +210,9 @@ For B300 NVFP4 + FP8 deployment, export quantized weights using [`scripts/quanti
 ruainfer quantize --role planner --model /path/to/Qwen3.8-27B --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
 ```
 
-### 3. Serve a Stack (`lento` on A800 / H100 / B300)
+### 3. Serve a Stack (`Lento` on A800 / H100 / B300)
 
-Launch all four `lento` roles (`planner`, `observer`, `grounder`, `segmenter`) behind a single discovery manifest (`GET /v1/ruainfer/manifest`):
+Launch all four `Lento` roles (`planner`, `observer`, `grounder`, `segmenter`) behind a single discovery manifest (`GET /v1/ruainfer/manifest`):
 
 ```bash
 # 1x B300 (CUDA MPS enabled by default)
@@ -269,7 +269,7 @@ if ground_res.found and ground_res.point_xy is not None:
 RUAInfer builds upon and references the following open-source projects and research efforts (also summarized in [`NOTICE`](NOTICE)):
 
 - **[PEAR (MIT HAN Lab)](https://github.com/mit-han-lab/pear)** ([arXiv:2611.18562](https://arxiv.org/abs/2611.18562), Apache-2.0): Upstream Blackwell SM103a/SM120 persistent decode and draft-verify megakernels integrated into `ruainfer/engines/kernels/sm103_blackwell/` (see [`NOTICE`](NOTICE)).
-- **[RPent](https://github.com/RLinf/RPent)**: Upstream Robot Use Agent (RUA) multi-agent architecture and `lento` dual-loop asynchronous execution design.
+- **[RPent](https://github.com/RLinf/RPent)**: Upstream Robot Use Agent (RUA) multi-agent architecture and `Lento` dual-loop asynchronous execution design.
 - **[vLLM](https://github.com/vllm-project/vllm)** & **[SGLang](https://github.com/sgl-project/sglang)**: High-throughput PagedAttention, pooling runner, speculative serving, and structured decoding engines.
 - **Strata9**: Pluggable edge-side inference runtime supported in RUAInfer's engine registry.
 - **DFlash / DFlash2**, **Four-Six**, and **[FlashInfer](https://github.com/flashinfer-ai/flashinfer)**: Upstream block-diffusion speculative drafting, adaptive NVFP4 mixed-precision quantization, and high-speed GPU attention/sampling kernels.
@@ -281,7 +281,7 @@ If you find RUAInfer helpful in your research or embodied deployments, please ci
 
 ```bibtex
 @software{ruainfer2026,
-  title  = {RUAInfer: Optimal Embodied Inference Infrastructure for Multi-Agent Robot Use Agent Systems},
+  title  = {RUAInfer: Inference Infrastructure for Robot-Use-Agent (RUA)},
   author = {The RUAInfer Authors},
   year   = {2026},
   url    = {https://github.com/RLinf/RUAInfer}
