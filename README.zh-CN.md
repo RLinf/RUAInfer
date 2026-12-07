@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="520"/>
+  <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="420"/>
 </div>
 
 <div align="center">
@@ -44,48 +44,24 @@
 
 ---
 
-## 核心特性
-
-- **与上层 Agent 框架彻底解耦**：`ruainfer/` 代码库内零 `rpent` / `robots` 导入。RPent 或任意外部 RUA 框架均可通过多模态标准 HTTP（如 OpenAI 兼容端点）或二进制角色 RPC 接入；RUAInfer 亦可完全独立部署、压测与调用。
-- **纯角色抽象（`ModelRole`）**：
-  - 内置角色：`planner`、`observer`、`grounder`、`segmenter`
-  - 预留扩展角色：`am_actor`（动作模型 / VLA）、`custom`
-  - 协议层严格使用角色命名空间（`grounder.*`、`segmenter.*`、`am_actor.*`、`custom.*`），绝不暴露具体模型名称。
-- **双编解码高速传输与统一像素坐标**：
-  - 支持通用 `application/json` 与零字符串序列化开销的 `application/vnd.ruainfer.msgpack.v1` 自动协商，并在同机场景下支持 `/dev/shm` 零拷贝共享内存句柄传递图像与掩码。
-  - 全栈统一像素坐标系：`point_xy = [x, y]`（即 `[col, row]`）与 `box_xyxy = [x1, y1, x2, y2]`。
-- **可插拔 `RUAStack` 栈体系**：内置首个生产级推理栈 `lento`（编排 `planner` + `observer` + `grounder` + `segmenter`），并提供 [`_template`](configs/stacks/_template/stack.yaml) 模板用于接入未来新的 RUA 框架。
-- **多引擎（`vLLM` / `SGLang` / `Strata9` 端侧引擎 / `PyTorch`）与分硬件优化**：
-  - **8×A800 (SM80)**：纯 BF16 `vllm` TP=8 + DFlash2 / MTP3 / 分并发档位切换、`point_ngram`、`FastSAM-x + SigLIP2` CUDA Graph。
-  - **8×H100 (SM90)**：Hopper SM90 定制 CUDA 算子（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate）、BF16/FP8、DP=2×TP=4 高吞吐模式与三服务混部。
-  - **1×B300 (SM103a，严格单卡)**：Four-Six NVFP4+FP8 混合精度量化、内嵌 SM103a Persistent Megakernel + DFlash2、Molmo2-NVFP4 + `point_ngram`、vLLM pooling FastSAM-x + SigLIP2（及 SAM3 兼容），并通过通用 [`mps.py`](ruainfer/orchestrator/mps.py) 实现单卡三模型 CUDA MPS 混部。
-
-### RUA 专属推理基建能力矩阵与演进路线
-
-与面向独立对话请求、只追平均吞吐的通用 LLM 引擎不同，RUAInfer 围绕 **Robot Use Agent (RUA) 多智能体实时物理闭环** 构建差异化 Infra 能力：
-
-| 能力模块 | 适用角色范围 | 当前状态 | 核心说明 |
-|---|---|---|---|
-| **纯角色抽象与模型无关 RPC** | 全部 6 类角色 | **已实现** | `planner`、`observer`、`grounder`、`segmenter`、`am_actor`、`custom`（`grounder.*` 等统一命名空间） |
-| **入口媒体流管道 (`IngressMediaPipeline`)** | `planner`, `observer`, `grounder`, `segmenter` | **已实现** | 将图像解码、缩放与 JPEG/PNG 压缩从客户端下沉至推理网关（`ruainfer/media/`），支持 `/dev/shm` 零拷贝与 SHA-256 缓存去重 |
-| **会话级观测环形缓冲 (`ObservationStore`)** | 全 RUA 多智能体 | **已实现** | 同帧上传一次生成 `frame_ref`（`ruainfer://frame/<id>`）供多角色零拷贝复用，并向 Observer / VLA 提供时序滑窗 |
-| **请求中止与陈旧帧丢弃 (`SessionControl`)** | `planner`, `observer`, `grounder`, `segmenter` | **已实现** | 会话级中断控制（`POST /v1/ruainfer/sessions/{id}/abort`）、`supersede_group` HTTP `409` 陈旧丢弃与在途流式主动断流 |
-| **Episode 级 KV Cache 驱逐** | `planner`, `observer` | **已实现** | 支持轮末与会话末精准释放 KV（`/v1/ruainfer/evict`、`/sessions/{id}/evict`） |
-| **多引擎支持、硬件算子与 CUDA MPS** | `vLLM`, `SGLang`, `Strata9`, `PyTorch` | **已实现** | SM80/SM90/SM103a 定制内核与通用 CUDA MPS（未实测引擎/卡型严格标 `TBD`） |
-| **SLO 感知多智能体优先级与 GPU 抢占调度** | `am_actor` > `observer` > `grounder` > `planner` | **规划中** | 高优实时控制角色跨请求主动抢占 GPU batch slot 与显存调度 |
-| **端云协同分层路由（`vLLM/SGLang` × `Strata9`）** | 全部角色 | **规划中** | 机器人端侧 `Strata9` 与云/机房节点间的自适应分流与断网本地降级 |
-| **物理闭环确定性全链路遥测回放** | 全栈 | **规划中** | 以 `episode_id` / `observation_id` 为主键沉淀可复现的感知-规划-控制延迟回放 |
-
----
-
 ## 系统架构
 
 <div align="center">
   <a href="assets/architecture.pdf"><img src="assets/architecture.png" alt="RUAInfer 系统架构" width="100%"/></a>
-  <br/><sub>PowerPoint 导出矢量 PDF：<a href="assets/architecture.pdf"><code>assets/architecture.pdf</code></a></sub>
 </div>
 
 完整协议契约与架构说明见 [系统架构与角色接口文档](docs/source-zh/rst_source/architecture/protocol.rst) 与 [硬件配置矩阵](docs/source-zh/rst_source/hardware/index.rst)。
+
+---
+
+## 为什么选择 RUAInfer？
+
+新一代 Robot Use Agent (RUA) 并非单轮对话助手，而是运行在严格实时延迟约束下的多智能体物理闭环系统，需要规划、异步观测、空间定位、分割与动作模型持续协同。RUAInfer 围绕四项核心理念构建：
+
+- **推理与控制彻底解耦**：将多模型 GPU 服务、混部调度与硬件加速完全隔离在推理基础设施层，使 RPent、ROS 或任意自研机器人栈都能通过标准协议轻量接入，不侵入控制与 Agent 逻辑。
+- **面向角色、与模型解耦的抽象**：以稳定的具身角色（`planner`、`observer`、`grounder`、`segmenter`、`am_actor`、`custom`）而非具体模型名定义接口，底层模型迭代升级无需改动上层业务代码。
+- **为持续物理闭环原生设计**：将跨角色观测复用、低延迟二进制传输与实时请求生命周期管理作为一等推理原语，而非在通用对话引擎上做外围修补。
+- **多引擎与多硬件统一底座**：通过统一编排层对接可插拔推理引擎（`vLLM`、`SGLang`、`Strata9`、`PyTorch`），让同一套 RUA 协议栈平滑覆盖端侧设备、单卡与多卡算力节点。
 
 ---
 

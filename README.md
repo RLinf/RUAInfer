@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="520"/>
+  <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="420"/>
 </div>
 
 <div align="center">
@@ -44,51 +44,24 @@
 
 ---
 
-## Why RUAInfer?
-
-Embodied agents require heterogeneous models—code planners, high-frequency async observers, pixel grounders, and open-vocabulary segmenters—to collaborate under tight real-time latency budgets:
-
-- **Complete Framework Decoupling**: Zero `rpent` or `robots` imports anywhere in `ruainfer/`. Any RUA runtime (including RPent or custom Python/ROS/robot stacks) connects cleanly via standard multimodal HTTP (e.g. OpenAI-compatible endpoints) or binary Role RPC, or deploys RUAInfer standalone.
-- **Pure Role-Based Abstraction (`ModelRole`)**:
-  - Built-in roles: `planner`, `observer`, `grounder`, `segmenter`
-  - Extensible reserved roles: `am_actor` (Action Model / VLA), `custom`
-  - Strictly model-agnostic RPC namespaces (`grounder.*`, `segmenter.*`, `am_actor.*`, `custom.*`)—never leaks model-specific names over the wire.
-- **High-Speed Dual-Codec Transport & Unified Pixels**:
-  - Automatic negotiation between universal `application/json` and zero-stringification `application/vnd.ruainfer.msgpack.v1` with optional same-host `/dev/shm` shared-memory zero-copy for numpy frames and masks.
-  - Unified image pixel convention everywhere: `point_xy = [x, y]` (`[col, row]`) and `box_xyxy = [x1, y1, x2, y2]`.
-- **Pluggable Engine Backends**: Native adapters for `vllm` (default), `sglang`, `strata9` (edge-side runtime), and `pytorch`.
-- **Pluggable `RUAStack` Architecture**: Ships with `lento` as the first production `RUAStack` (`planner` + `observer` + `grounder` + `segmenter`), plus [`_template`](configs/stacks/_template/stack.yaml) for onboarding new RUA frameworks.
-- **Hardware-Tailored Kernels, Speculative Decoding & Generic CUDA MPS**:
-  - **8×A800 (SM80)**: Pure BF16 `vllm` TP=8 with DFlash2 / MTP3 / auto-concurrency switching, `point_ngram`, and CUDA-Graphed FastSAM-x + SigLIP2.
-  - **8×H100 (SM90)**: Hopper SM90 custom CUDA kernels (GDN MTP / Split-V, MNNVL AR+Norm, fused QK-Norm/MRoPE/Gate), BF16 & FP8, DP=2×TP=4 high-throughput mode, and 3-service co-location.
-  - **1×B300 (SM103a, 1-GPU only)**: Four-Six NVFP4+FP8 mixed-precision PTQ, in-tree Blackwell SM103a Persistent Megakernel + DFlash2, Molmo2-NVFP4 + `point_ngram`, vLLM pooling FastSAM-x + SigLIP2 (or SAM3), and single-GPU 3-service co-location via generic [`mps.py`](ruainfer/orchestrator/mps.py).
-
-### RUA-Native Infrastructure Matrix & Roadmap
-
-Unlike general chat-serving engines optimized for independent requests, RUAInfer targets **heterogeneous multi-agent Robot Use Agent (RUA) loops** where multiple roles share physical observations under strict real-time SLOs:
-
-| Capability | Role Scope | Status | Summary |
-|---|---|---|---|
-| **Role Abstraction & Agnostic Wire RPC** | All 6 roles | **Implemented** | `planner`, `observer`, `grounder`, `segmenter`, `am_actor`, `custom` (`grounder.*`, `segmenter.*`, etc.) |
-| **Ingress Media Pipeline** | `planner`, `observer`, `grounder`, `segmenter` | **Implemented** | Offloads image decode, resize & JPEG/PNG compression to infra (`ruainfer/media/`); zero-copy numpy over `/dev/shm` + SHA-256 LRU dedup |
-| **Session Observation Ring Buffer** | All RUA agents | **Implemented** | Cross-role `frame_ref` (`ruainfer://frame/<id>`) upload-once reuse & sliding temporal windows (`window_length` / `target_fps`) for Observer & VLA/WAM |
-| **Request Abort & Stale-Drop (`supersede_group`)** | `planner`, `observer`, `grounder`, `segmenter` | **Implemented** | Session control API (`POST /v1/ruainfer/sessions/{id}/abort`) & ingress HTTP `409` stale rejection + active upstream stream cancellation |
-| **Episode KV Cache Eviction** | `planner`, `observer` | **Implemented** | Turn/session KV cleanup endpoints (`/v1/ruainfer/evict`, `/sessions/{id}/evict`) |
-| **Multi-Engine & Hardware Kernels + MPS** | `vLLM`, `SGLang`, `Strata9`, `PyTorch` | **Implemented** | SM80/SM90/SM103a optimizations & generic CUDA MPS (unmeasured engines/GPUs strictly marked `TBD`) |
-| **SLO-Aware Priority & Preemptive Scheduling** | `am_actor` > `observer` > `grounder` > `planner` | **Planned** | Active GPU batch-slot preemption & priority queuing across heterogeneous embodied SLOs |
-| **Cloud-Edge Hybrid Routing (`vLLM/SGLang` × `Strata9`)** | All roles | **Planned** | Dynamic local-edge fallback and task offloading across onboard edge & datacenter nodes |
-| **Deterministic Embodied Telemetry Replay** | System-wide | **Planned** | Trace capture keyed by `episode_id` / `observation_id` for reproducible regression benchmarking |
-
----
-
 ## Architecture
 
 <div align="center">
   <a href="assets/architecture.pdf"><img src="assets/architecture.png" alt="RUAInfer Architecture" width="100%"/></a>
-  <br/><sub>Vector PDF exported via PowerPoint: <a href="assets/architecture.pdf"><code>assets/architecture.pdf</code></a></sub>
 </div>
 
 - See [Architecture & Role Contracts Docs](docs/source-en/rst_source/architecture/protocol.rst) and [Stack & Hardware Matrix](docs/source-en/rst_source/hardware/index.rst) for full schemas and wire envelopes.
+
+---
+
+## Why RUAInfer?
+
+Next-generation Robot Use Agents (RUA) are not single-turn chatbots—they are real-time, closed-loop physical systems where heterogeneous models (planners, observers, grounders, segmenters, and action models) must collaborate continuously under strict latency budgets. RUAInfer is built around four core principles:
+
+- **Inference–Control Decoupling**: Keep GPU serving, multi-model co-location, and hardware-specific acceleration completely isolated from robot control loops and agent logic—connect any RUA framework (RPent, ROS, or custom stacks) over standard protocols.
+- **Role-First, Model-Agnostic Abstraction**: Program against stable embodied roles (`planner`, `observer`, `grounder`, `segmenter`, `am_actor`, `custom`) rather than brittle model-specific APIs, so underlying models can evolve without touching agent code.
+- **Built for Continuous Physical Loops**: Treat shared multi-camera observations, low-latency binary transport, and real-time request lifecycle control as first-class inference primitives—not afterthoughts bolted onto chat-serving engines.
+- **Engine- & Hardware-Agnostic Core**: Pair a unified orchestration layer with pluggable serving engines (`vLLM`, `SGLang`, `Strata9`, `PyTorch`) so the same RUA stack scales seamlessly from edge devices to single-GPU and multi-GPU datacenter nodes.
 
 ---
 
