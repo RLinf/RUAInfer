@@ -73,15 +73,15 @@ Standalone Python SDK (``RUAInferClient``)
        seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
        print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
 
-Build a Minimal Standalone RUA Loop
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Build a Standalone Closed-Loop Robot-Use-Agent
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Third-party agent frameworks (outside RPent) can talk directly to any running RUAInfer stack using ``RUAInferClient`` — see ``examples/minimal_rua_agent.py`` for a full end-to-end template (observation upload, grounding, segmentation, OpenAI planner call, and session KV eviction):
+See ``examples/minimal_rua_agent.py`` for a full self-contained tabletop pick-and-place robot loop (RGB-D capture -> ``observations.put`` -> ``grounder.ground`` + ``segmenter.segment`` -> 3D waypoint projection -> disturbance ``sessions.abort`` -> ``sessions.evict``):
 
 .. code-block:: bash
 
-   # Validate client wiring without a live GPU server
-   python examples/minimal_rua_agent.py --dry-run
+   # Run the simulated pick -> disturbance replan -> place robot loop on CPU
+   python examples/minimal_rua_agent.py --sim-only
 
-   # Run against a live RUAInfer stack on http://127.0.0.1:8080
+   # Connect to live GPU services launched with ruainfer serve
    python examples/minimal_rua_agent.py --gateway-url http://127.0.0.1:8080

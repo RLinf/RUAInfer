@@ -17,11 +17,13 @@
 from __future__ import annotations
 
 import http.client
+import json
 import socket
 import urllib.error
 import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, ClassVar
 
 from ruainfer.core.config import HardwareConfig, ModelConfig
@@ -77,6 +79,27 @@ def _apply_mps_env(
         env["CUDA_MPS_ACTIVE_THREAD_PERCENTAGE"] = str(int(pct))
 
 
+def build_role_worker_command(
+    py_bin: str,
+    model: ModelConfig,
+    *,
+    config_path: str | Path | None = None,
+) -> list[str]:
+    """Build a config-driven ``ruainfer.orchestrator.launcher --serve-role`` command."""
+    cmd = [
+        py_bin,
+        "-m",
+        "ruainfer.orchestrator.launcher",
+        "--serve-role",
+        model.role.value,
+    ]
+    if config_path is not None:
+        cmd.extend(["--config", str(config_path)])
+    else:
+        cmd.extend(["--role-config", json.dumps(model.to_dict())])
+    return cmd
+
+
 class EngineBackend(ABC):
     """Abstract interface implemented by inference engine plugins."""
 
@@ -105,6 +128,7 @@ class EngineBackend(ABC):
         hardware: HardwareConfig | None = None,
         *,
         python_executable: str | None = None,
+        config_path: str | Path | None = None,
     ) -> EngineLaunchSpec:
         """Build the subprocess launch specification for a model role."""
 

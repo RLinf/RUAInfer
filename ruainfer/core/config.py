@@ -282,6 +282,7 @@ class StackConfig:
     gateway_host: str = "127.0.0.1"
     gateway_port: int = 8080
     extra: dict[str, Any] = field(default_factory=dict)
+    source_path: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the stack config to a dictionary."""
@@ -370,7 +371,9 @@ class RUAInferConfig:
     @classmethod
     def from_yaml(cls, path: str | Path) -> RUAInferConfig:
         """Load RUAInferConfig from a YAML file."""
-        return cls.from_dict(load_yaml(path))
+        cfg = cls.from_dict(load_yaml(path))
+        cfg.stack.source_path = str(Path(path).resolve())
+        return cfg
 
 
 def load_yaml(path: str | Path) -> dict[str, Any]:

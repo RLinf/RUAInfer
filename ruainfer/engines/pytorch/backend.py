@@ -18,11 +18,17 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from pathlib import Path
 from typing import ClassVar
 
 from ruainfer.core.config import HardwareConfig, ModelConfig
 from ruainfer.core.errors import BackendNotInstalledError, ConfigError
-from ruainfer.engines.base import EngineBackend, EngineLaunchSpec, _apply_mps_env
+from ruainfer.engines.base import (
+    EngineBackend,
+    EngineLaunchSpec,
+    _apply_mps_env,
+    build_role_worker_command,
+)
 from ruainfer.engines.registry import register_engine
 
 
@@ -72,11 +78,11 @@ class PyTorchEngineBackend(EngineBackend):
         hardware: HardwareConfig | None = None,
         *,
         python_executable: str | None = None,
+        config_path: str | Path | None = None,
     ) -> EngineLaunchSpec:
         """Build a direct PyTorch Role-RPC launch specification."""
         warnings = self.validate_config(model, hardware)
         py_bin = python_executable or sys.executable
-        args = model.engine_args
 
         env: dict[str, str] = {"OMP_NUM_THREADS": "1"}
         if model.gpus:
@@ -85,33 +91,7 @@ class PyTorchEngineBackend(EngineBackend):
         for key, val in model.env.items():
             env[str(key)] = str(val)
 
-        cmd: list[str] = [
-            py_bin,
-            "-m",
-            "ruainfer.orchestrator.launcher",
-            "--serve-role",
-            model.role.value,
-            "--engine",
-            self.name,
-            "--model",
-            model.model_id,
-            "--host",
-            model.host,
-            "--port",
-            str(model.port),
-            "--dtype",
-            model.dtype,
-        ]
-        if model.adapter:
-            cmd.extend(["--adapter", model.adapter])
-        if model.unix_socket:
-            cmd.extend(["--unix-socket", model.unix_socket])
-        if args.get("compile_mode"):
-            cmd.extend(["--compile-mode", str(args["compile_mode"])])
-        if args.get("rpc_codec"):
-            cmd.extend(["--rpc-codec", str(args["rpc_codec"])])
-        if not model.enable_cuda_graph:
-            cmd.append("--no-cuda-graph")
+        cmd = build_role_worker_command(py_bin, model, config_path=config_path)
 
         return EngineLaunchSpec(
             engine=self.name,

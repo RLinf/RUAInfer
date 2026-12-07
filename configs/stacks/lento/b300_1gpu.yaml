@@ -17,7 +17,7 @@ gateway:
 models:
   planner:
     role: planner
-    model_id: mit-han-lab/Qwen3.8-27B-PEAR  # Public HF BF16 checkpoint (or swap in local NVFP4 export from ruainfer quantize)
+    model_id: /path/to/models/Qwen3.8-27B-PEAR-NVFP4  # Export via ruainfer quantize from mit-han-lab/Qwen3.8-27B-PEAR (or use BF16 PEAR path + method: null)
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -34,14 +34,13 @@ models:
     speculative:
       enabled: true
       method: dflash2
-      draft_model: z-lab/Qwen3.8-27B-DFlash2
+      draft_model: /path/to/models/Qwen3.8-27B-DFlash2  # Local checkout of z-lab/Qwen3.8-27B-DFlash2
       num_speculative_tokens: 7
       draft_sample_method: probabilistic
     quantization:
-      # Null for public BF16 mit-han-lab/Qwen3.8-27B-PEAR (still activates SM103a megakernel);
-      # set method: modelopt_mixed and swap model_id to a local ruainfer quantize NVFP4 export.
-      method: null
+      method: modelopt_mixed
       kv_cache_dtype: bfloat16
+      four_six_nvfp4: true
     capabilities: [chat_completions, tool_calling, vision, kv_eviction]
     engine_args:
       cudagraph_mode: FULL_AND_PIECEWISE
@@ -56,7 +55,7 @@ models:
       VLLM_WORKER_MULTIPROC_METHOD: spawn
   observer:
     role: observer
-    model_id: mit-han-lab/Qwen3.8-27B-PEAR  # Public HF BF16 checkpoint (or swap in local NVFP4 export from ruainfer quantize)
+    model_id: /path/to/models/Qwen3.8-27B-PEAR-NVFP4  # Export via ruainfer quantize from mit-han-lab/Qwen3.8-27B-PEAR (or use BF16 PEAR path + method: null)
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -71,7 +70,7 @@ models:
       shared_endpoint_with: planner
   grounder:
     role: grounder
-    model_id: allenai/Molmo2-8B  # Public HF checkpoint (swap in local NVFP4 export + quantization.method: nvfp4 if quantized)
+    model_id: /path/to/models/Molmo2-8B-NVFP4  # Export via ruainfer quantize from allenai/Molmo2-8B
     adapter: molmo
     engine: vllm
     host: 127.0.0.1
@@ -84,7 +83,7 @@ models:
     dtype: bfloat16
     enable_cuda_graph: true
     quantization:
-      method: null
+      method: nvfp4
     speculative:
       enabled: true
       method: point_ngram
@@ -118,8 +117,8 @@ models:
     capabilities: [perceive, segment, category_batch, mask_rle]
     engine_args:
       runner: pooling
-      detector_checkpoint: FastSAM-x.pt
-      matcher_checkpoint: google/siglip2-base-patch16-224
+      detector_checkpoint: /path/to/models/FastSAM-x.pt  # Download FastSAM-x.pt (Ultralytics)
+      matcher_checkpoint: /path/to/models/siglip2-base-patch16-224  # Download google/siglip2-base-patch16-224
       detector_dtype: fp16
       prompt_mode: sam3_replace
       fastsam_cudagraph: true

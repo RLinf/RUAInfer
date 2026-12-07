@@ -268,7 +268,7 @@ class MolmoAdapter(ModelAdapter):
             raise RuntimeError("MolmoAdapter requires a CUDA-capable GPU")
         max_crops = self.config.engine_args.get("max_crops")
         checkpoint = prepare_max_crops_overlay(self.model_id, max_crops)
-        local_only = bool(self.config.engine_args.get("local_files_only", False))
+        local_only = bool(self.config.engine_args.get("local_files_only", True))
         self._processor = AutoProcessor.from_pretrained(
             checkpoint, trust_remote_code=True, local_files_only=local_only
         )

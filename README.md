@@ -77,47 +77,72 @@ Robot-Use-Agents (RUA) are not single-turn chatbots—they are real-time, closed
 
 ---
 
-## Quick Start: Build Your Own RUA System in Minutes
+## Quick Start
 
-### 1. Launch the Inference Stack (Open-Source Out of the Box)
+### 1. Installation & Local Model Weights
 
-All built-in `Lento` stack roles (`planner`, `observer`, `grounder`, `segmenter`) auto-resolve public HuggingFace / Ultralytics checkpoints and expose both OpenAI-compatible HTTP endpoints and Role-RPC gateways behind `http://127.0.0.1:8080`:
+Install the lightweight CPU core + client SDK (zero GPU/CUDA packages required):
 
 ```bash
-pip install -e .
+git clone https://github.com/RLinf/RUAInfer.git
+cd RUAInfer
+./ruainfer-install.sh --venv .venv
+source .venv/bin/activate
+```
+
+For GPU serving nodes, add `--extras vllm` (or `--extras sglang`), inspect hardware with `ruainfer doctor`, download your model weights locally, and export B300 NVFP4 checkpoints if needed via `ruainfer quantize`:
+
+```bash
 ruainfer doctor
 
-# Launch on 8x A800 / 8x H100 / 1x B300 (or pass --dry-run to inspect commands)
+# Optional (1x B300): quantize Qwen3.8-27B / Molmo2-8B to local NVFP4 directories
+ruainfer quantize --role planner --model /path/to/models/Qwen3.8-27B-PEAR   --method nvfp4 --output /path/to/models/Qwen3.8-27B-PEAR-NVFP4
+```
+
+Point all model & checkpoint paths explicitly inside your stack YAML (`configs/stacks/lento/*.yaml` — no hidden downloads at runtime).
+
+### 2. Serve the `Lento` Stack (Config-Driven)
+
+Launch all four roles (`planner`, `observer`, `grounder`, `segmenter`) behind `http://127.0.0.1:8080`:
+
+```bash
+# 1x B300 (CUDA MPS enabled)
+ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
+
+# 8x H100 / 8x A800
+ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
 ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 ```
 
-### 2. Connect Any Third-Party RUA Agent via `RUAInferClient`
+### 3. Connect RPent or Build Your Own Robot-Use-Agent
 
-Whether you use [RPent](https://github.com/RLinf/RPent) or build your own Robot-Use-Agent control loop, `RUAInferClient` lets you integrate grounding, segmentation, observation ring buffers, OpenAI planner calls, and KV eviction in ~25 lines with zero RPent dependencies (full runnable script in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
+- **Connect RPent** (zero `ruainfer` dependency in RPent):
+
+```bash
+rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
+```
+
+- **Build your own closed-loop Robot-Use-Agent** using `RUAInferClient` — capture RGB-D observations from your robot, ask the planner which object to manipulate, ground & segment into 3D grasp coordinates, abort stale plans when the scene changes, and evict episode KV cache cleanly (full runnable tabletop pick-and-place loop in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
 
 ```python
-import httpx
-import numpy as np
 from ruainfer.client import RUAInferClient
 
-rgb = np.zeros((480, 640, 3), dtype=np.uint8)
-with RUAInferClient.from_url("http://127.0.0.1:8080") as client:
-    # Upload observation once, then ground & segment target objects
-    obs = client.observations.put("ep-0", frames={"agentview": rgb}, max_side=512)
-    pt = client.grounder.ground(rgb, query="black bowl", mode="point")
-    seg = client.segmenter.segment(rgb, point_xy=pt.point_xy) if pt.found and pt.point_xy else None
+with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
+    rgb, depth = robot.capture_rgbd()
+    infer.observations.put("ep-0", frames={"agentview": rgb}, state=robot.state())
 
-    # Query the OpenAI-compatible planner endpoint & evict episode state at turn boundaries
-    reply = httpx.post(
-        f"{client.planner_url}/chat/completions",
-        json={"model": "planner", "messages": [{"role": "user", "content": f"Grasp at {pt.point_xy}"}]},
-    ).json()
-    client.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+    pt = infer.grounder.ground(rgb, query="black bowl", mode="manipulation")
+    seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+    target_xyz = robot.pixel_to_3d(pt.point_xy, depth)
+
+    if robot.step_toward(target_xyz):  # e.g., target moved -> abort & replan
+        infer.sessions.abort("ep-0", role="planner", reason="target_shifted")
+    infer.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
 ```
 
 ```bash
-# Quick check on CPU (or point --gateway-url at a live ruainfer server)
-python examples/minimal_rua_agent.py --dry-run
+# Try the complete pick -> disturbance abort -> replan -> place robot loop on CPU:
+python examples/minimal_rua_agent.py --sim-only
 ```
 
 ---

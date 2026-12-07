@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+from pathlib import Path
 from typing import ClassVar
 
 from ruainfer.core.config import HardwareConfig, ModelConfig
@@ -84,8 +85,10 @@ class SGLangEngineBackend(EngineBackend):
         hardware: HardwareConfig | None = None,
         *,
         python_executable: str | None = None,
+        config_path: str | Path | None = None,
     ) -> EngineLaunchSpec:
         """Build an SGLang ``launch_server`` launch specification."""
+        del config_path
         warnings = self.validate_config(model, hardware)
         py_bin = python_executable or sys.executable
         args = model.engine_args

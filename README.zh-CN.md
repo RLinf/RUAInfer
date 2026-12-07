@@ -77,47 +77,72 @@ Robot-Use-Agent (RUA) 并非单轮对话助手，而是运行在严格实时延�
 
 ---
 
-## 快速上手：几分钟搭建你自己的 RUA 系统
+## 快速开始
 
-### 1. 一键拉起全开源 `Lento` 推理栈
+### 1. 安装与准备本地模型权重
 
-所有内置 `Lento` 栈角色（`planner`、`observer`、`grounder`、`segmenter`）均可自动解析公开 HuggingFace / Ultralytics 权重，并在 `http://127.0.0.1:8080` 暴露统一服务发现网关与 OpenAI / Role-RPC 接口：
+安装轻量 CPU 核心与客户端 SDK（无需 GPU / CUDA 依赖）：
 
 ```bash
-pip install -e .
+git clone https://github.com/RLinf/RUAInfer.git
+cd RUAInfer
+./ruainfer-install.sh --venv .venv
+source .venv/bin/activate
+```
+
+在 GPU 服务节点安装 `--extras vllm`（或 `--extras sglang`），用 `ruainfer doctor` 检测硬件，并将模型权重下载到本地目录（若部署 1× B300 NVFP4，可用 `ruainfer quantize` 导出）：
+
+```bash
 ruainfer doctor
 
-# 在 8× A800 / 8× H100 / 1× B300 上一键启动（加 --dry-run 可先预览命令）
+# 可选（1× B300）：导出本地 NVFP4 权重目录
+ruainfer quantize --role planner --model /path/to/models/Qwen3.8-27B-PEAR   --method nvfp4 --output /path/to/models/Qwen3.8-27B-PEAR-NVFP4
+```
+
+请在对应栈配置文件（`configs/stacks/lento/*.yaml`）中直接写清所有本地权重路径（默认严格本地加载，不做静默自动下载）。
+
+### 2. 配置驱动一键启动 `Lento` 推理栈
+
+单命令在 `http://127.0.0.1:8080` 拉起四个角色（`planner`、`observer`、`grounder`、`segmenter`）：
+
+```bash
+# 1× B300（默认开启 CUDA MPS）
+ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
+
+# 8× H100 / 8× A800
+ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
 ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 ```
 
-### 2. 通过 `RUAInferClient` 快速接入自研 RUA Agent
+### 3. 接入 RPent 或构建你自己的 Robot-Use-Agent
 
-无论你使用 [RPent](https://github.com/RLinf/RPent)，还是希望完全独立地搭建第三方 Robot-Use-Agent 控制系统，只需 `RUAInferClient` 约二十行代码即可完成观测上传、定位、分割、规划调用与 KV 驱逐（完整示例见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
+- **接入 RPent**（RPent 无需引入任何 `ruainfer` 依赖）：
+
+```bash
+rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
+```
+
+- **构建独立机器人闭环 Agent（RUA）**：读取机器人 RGB-D 观测并上传，调用 `grounder` + `segmenter` 将像素目标投影到 3D 机械臂坐标；执行过程中若物体发生扰动，调用 `sessions.abort` 立刻中止陈旧规划并重定位，回合结束调用 `sessions.evict` 清理 KV Cache（完整桌面抓取闭环仿真脚本见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
 
 ```python
-import httpx
-import numpy as np
 from ruainfer.client import RUAInferClient
 
-rgb = np.zeros((480, 640, 3), dtype=np.uint8)
-with RUAInferClient.from_url("http://127.0.0.1:8080") as client:
-    # 上传一次相机帧，随后执行定位与分割
-    obs = client.observations.put("ep-0", frames={"agentview": rgb}, max_side=512)
-    pt = client.grounder.ground(rgb, query="black bowl", mode="point")
-    seg = client.segmenter.segment(rgb, point_xy=pt.point_xy) if pt.found and pt.point_xy else None
+with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
+    rgb, depth = robot.capture_rgbd()
+    infer.observations.put("ep-0", frames={"agentview": rgb}, state=robot.state())
 
-    # 请求 OpenAI 兼容的 Planner 接口，并在回合结束驱逐会话 KV
-    reply = httpx.post(
-        f"{client.planner_url}/chat/completions",
-        json={"model": "planner", "messages": [{"role": "user", "content": f"Grasp at {pt.point_xy}"}]},
-    ).json()
-    client.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+    pt = infer.grounder.ground(rgb, query="black bowl", mode="manipulation")
+    seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+    target_xyz = robot.pixel_to_3d(pt.point_xy, depth)
+
+    if robot.step_toward(target_xyz):  # 若目标移动，中止并立刻重规划
+        infer.sessions.abort("ep-0", role="planner", reason="target_shifted")
+    infer.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
 ```
 
 ```bash
-# CPU 干跑验证客户端逻辑（接入线上服务时传入 --gateway-url 即可）
-python examples/minimal_rua_agent.py --dry-run
+# 直接在 CPU 上运行完整的“定位 -> 扰动重规划 -> 抓取 -> 放置”闭环示例：
+python examples/minimal_rua_agent.py --sim-only
 ```
 
 ---

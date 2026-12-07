@@ -18,8 +18,8 @@ capabilities:
   - mask_rle
 engine_args:
   runner: pooling
-  detector_checkpoint: FastSAM-x.pt
-  matcher_checkpoint: google/siglip2-base-patch16-224
+  detector_checkpoint: /path/to/models/FastSAM-x.pt  # Download FastSAM-x.pt (Ultralytics)
+  matcher_checkpoint: /path/to/models/siglip2-base-patch16-224  # Download google/siglip2-base-patch16-224
   detector_dtype: fp16
   image_size: 640
   proposal_confidence: 0.4

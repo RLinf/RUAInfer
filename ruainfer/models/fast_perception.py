@@ -283,33 +283,19 @@ class _PyTorchRegionFrontend:
         from ultralytics import FastSAM
 
         args = config.engine_args
-        detector_ckpt = str(
-            args.get("detector_checkpoint")
-            or (
-                "FastSAM-x.pt"
-                if config.model_id == "FastSAM-x+SigLIP2"
-                else config.model_id
-            )
-        )
+        detector_ckpt = str(args.get("detector_checkpoint") or config.model_id)
         matcher_ckpt = str(
-            args.get("matcher_checkpoint")
-            or args.get("siglip_checkpoint")
-            or "google/siglip2-base-patch16-224"
+            args.get("matcher_checkpoint") or args.get("siglip_checkpoint") or ""
         )
-        local_only = bool(args.get("local_files_only", False))
-        if (local_only or detector_ckpt.startswith(("/", "."))) and not Path(
-            detector_ckpt
-        ).is_file():
+        local_only = bool(args.get("local_files_only", True))
+        if local_only and (
+            not Path(detector_ckpt).is_file() or not Path(matcher_ckpt).is_dir()
+        ):
             raise ValueError(
-                "FastPerceptionAdapter requires an existing detector_checkpoint "
-                f"when local_files_only or path is specified (got {detector_ckpt!r})"
-            )
-        if (local_only or matcher_ckpt.startswith(("/", "."))) and not Path(
-            matcher_ckpt
-        ).is_dir():
-            raise ValueError(
-                "FastPerceptionAdapter requires an existing matcher_checkpoint "
-                f"directory when local_files_only or path is specified (got {matcher_ckpt!r})"
+                "FastPerceptionAdapter requires valid local detector_checkpoint "
+                "file and matcher_checkpoint directory "
+                f"(got {detector_ckpt!r}, {matcher_ckpt!r}; set local_files_only: false "
+                "in engine_args to opt into remote download)"
             )
         vocab = validate_vocabulary(
             args.get("allowed_categories", DEFAULT_ALLOWED_CATEGORIES)

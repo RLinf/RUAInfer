@@ -73,15 +73,15 @@
        seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
        print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
 
-快速搭建独立迷你 RUA 系统
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+快速搭建独立物理闭环 RUA 智能体
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-如果你正在自研第三方 RUA 智能体（而非接入 RPent），只需通过 ``RUAInferClient`` 即可在数十行代码内串联起多模态观测缓存、定位、分割、规划调用与会话驱逐。完整可运行模板见 ``examples/minimal_rua_agent.py``：
+如果你正在自研第三方 RUA 系统，``examples/minimal_rua_agent.py`` 演示了完整的桌面抓放闭环（RGB-D 观测 -> ``observations.put`` -> ``grounder.ground`` + ``segmenter.segment`` -> 3D 坐标反投影 -> 目标偏移时调用 ``sessions.abort`` 触发重规划 -> 回合结束调用 ``sessions.evict`` 清理 KV Cache）：
 
 .. code-block:: bash
 
-   # 无 GPU 环境先进行客户端干跑验证
-   python examples/minimal_rua_agent.py --dry-run
+   # 在 CPU 上直接运行完整“抓放 + 扰动重规划”闭环仿真
+   python examples/minimal_rua_agent.py --sim-only
 
-   # 对接运行中的 RUAInfer 网关（默认 http://127.0.0.1:8080）
+   # 对接运行中的 GPU 服务网关（http://127.0.0.1:8080）
    python examples/minimal_rua_agent.py --gateway-url http://127.0.0.1:8080

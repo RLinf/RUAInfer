@@ -96,7 +96,8 @@ def test_a800_launch_specs_and_guards() -> None:
     assert grounder_spec.env["CUDA_VISIBLE_DEVICES"] == "6"
 
     seg_spec = vllm.build_launch_spec(sc.models["segmenter"], sc.hardware)
-    assert "--runner" in seg_spec.command
+    assert "--role-config" in seg_spec.command
+    assert seg_spec.metadata["runner"] == "pooling"
     assert seg_spec.env["CUDA_VISIBLE_DEVICES"] == "7"
 
     bad_fp8 = ModelConfig(
@@ -206,40 +207,67 @@ def test_foursix_metadata_and_archived_result_summarizers() -> None:
 
 
 def test_lento_role_rpc_commands_parse_in_launcher() -> None:
-    """Every Role-RPC command emitted by Lento stack YAMLs parses in launcher."""
+    """Role-RPC commands emitted from stack configs stay minimal and config-driven."""
     import subprocess
     import sys
 
-    from ruainfer.orchestrator.launcher import _build_parser
+    from ruainfer.orchestrator.launcher import (
+        StackLauncher,
+        _build_parser,
+        _resolve_single_role_config,
+    )
 
     parser = _build_parser()
-    vllm = get_engine("vllm")
     for cfg_name in ("a800_8gpu.yaml", "h100_8gpu.yaml", "b300_1gpu.yaml"):
-        sc = RUAInferConfig.from_yaml(CONFIGS_DIR / "stacks" / "lento" / cfg_name).stack
-        for role_name in ("grounder", "segmenter"):
-            spec = vllm.build_launch_spec(sc.models[role_name], sc.hardware)
-            assert spec.command[:3] == [
-                spec.command[0],
-                "-m",
-                "ruainfer.orchestrator.launcher",
-            ]
-            parsed = parser.parse_args(spec.command[3:])
-            assert parsed.serve_role == role_name
-            if role_name == "segmenter":
-                assert parsed.detector_checkpoint == "FastSAM-x.pt"
-                assert parsed.matcher_checkpoint == "google/siglip2-base-patch16-224"
+        cfg_path = CONFIGS_DIR / "stacks" / "lento" / cfg_name
+        sc = RUAInferConfig.from_yaml(cfg_path).stack
+        assert sc.source_path == str(cfg_path.resolve())
+        plan = StackLauncher(sc).build_plan()
+        for proc in plan["processes"]:
+            if proc["role"] not in ("grounder", "segmenter"):
+                continue
+            cmd = proc["command"]
+            assert cmd[:3] == [cmd[0], "-m", "ruainfer.orchestrator.launcher"]
+            assert "--config" in cmd
+            assert "--role-config" not in cmd
+            parsed = parser.parse_args(cmd[3:])
+            resolved = _resolve_single_role_config(parsed)
+            assert resolved.role.value == proc["role"]
+            assert resolved.port == proc["port"]
+            if proc["role"] == "segmenter":
+                assert resolved.engine_args["runner"] == "pooling"
+                assert "detector_checkpoint" in resolved.engine_args
+                assert "matcher_checkpoint" in resolved.engine_args
+
+    # Also verify inline --role-config works without a backing stack YAML
+    vllm = get_engine("vllm")
+    inline_cfg = ModelConfig(
+        role=ModelRole.SEGMENTER,
+        model_id="FastSAM-x+SigLIP2",
+        port=29324,
+        engine_args={
+            "runner": "pooling",
+            "detector_checkpoint": "/weights/FastSAM-x.pt",
+            "matcher_checkpoint": "/weights/siglip2",
+        },
+    )
+    inline_spec = vllm.build_launch_spec(inline_cfg)
+    inline_parsed = parser.parse_args(inline_spec.command[3:])
+    inline_resolved = _resolve_single_role_config(inline_parsed)
+    assert inline_resolved.engine_args["detector_checkpoint"] == "/weights/FastSAM-x.pt"
 
     proc = subprocess.run(
         [
             sys.executable,
             str(REPO_ROOT / "examples" / "minimal_rua_agent.py"),
-            "--dry-run",
+            "--sim-only",
         ],
         cwd=str(REPO_ROOT),
         check=True,
         capture_output=True,
         text=True,
     )
-    dry = json.loads(proc.stdout)
-    assert dry["dry_run"] is True
-    assert dry["rgb_shape"] == [480, 640, 3]
+    sim_out = json.loads(proc.stdout)
+    assert sim_out["mode"] == "sim-only"
+    assert sim_out["success"] is True
+    assert sim_out["replanned"] is True

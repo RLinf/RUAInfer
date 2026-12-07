@@ -14,7 +14,7 @@ gateway:
 models:
   planner:
     role: planner
-    model_id: Qwen/Qwen3.8-27B
+    model_id: Qwen/Qwen3.8-27B  # Or local directory /path/to/models/Qwen3.8-27B
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -31,7 +31,7 @@ models:
     speculative:
       enabled: true
       method: dflash2
-      draft_model: z-lab/Qwen3.8-27B-DFlash2
+      draft_model: z-lab/Qwen3.8-27B-DFlash2  # Or local /path/to/models/Qwen3.8-27B-DFlash2
       num_speculative_tokens: 7
       draft_sample_method: probabilistic
     quantization:
@@ -57,7 +57,7 @@ models:
       VLLM_USE_V2_MODEL_RUNNER: "1"
   observer:
     role: observer
-    model_id: Qwen/Qwen3.8-27B
+    model_id: Qwen/Qwen3.8-27B  # Or local directory /path/to/models/Qwen3.8-27B
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -72,7 +72,7 @@ models:
       shared_endpoint_with: planner
   grounder:
     role: grounder
-    model_id: allenai/Molmo2-8B
+    model_id: allenai/Molmo2-8B  # Or local directory /path/to/models/Molmo2-8B
     adapter: molmo
     engine: vllm
     host: 127.0.0.1
@@ -116,8 +116,8 @@ models:
     capabilities: [perceive, segment, category_batch, mask_rle]
     engine_args:
       runner: pooling
-      detector_checkpoint: FastSAM-x.pt
-      matcher_checkpoint: google/siglip2-base-patch16-224
+      detector_checkpoint: /path/to/models/FastSAM-x.pt  # Download FastSAM-x.pt (Ultralytics)
+      matcher_checkpoint: /path/to/models/siglip2-base-patch16-224  # Download google/siglip2-base-patch16-224
       detector_dtype: fp16
       prompt_mode: sam3_replace
       fastsam_cudagraph: true

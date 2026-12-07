@@ -19,12 +19,18 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+from pathlib import Path
 from typing import ClassVar
 
 from ruainfer.core.config import HardwareConfig, ModelConfig
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.roles import ModelRole
-from ruainfer.engines.base import EngineBackend, EngineLaunchSpec, _apply_mps_env
+from ruainfer.engines.base import (
+    EngineBackend,
+    EngineLaunchSpec,
+    _apply_mps_env,
+    build_role_worker_command,
+)
 from ruainfer.engines.registry import register_engine
 from ruainfer.engines.vllm.worker_hooks import (
     apply_worker_isolation_env,
@@ -161,6 +167,7 @@ class VllmEngineBackend(EngineBackend):
         hardware: HardwareConfig | None = None,
         *,
         python_executable: str | None = None,
+        config_path: str | Path | None = None,
     ) -> EngineLaunchSpec:
         """Build a vLLM ``EngineLaunchSpec`` for OpenAI HTTP or Role-RPC roles."""
         warnings = self.validate_config(model, hardware)
@@ -212,7 +219,9 @@ class VllmEngineBackend(EngineBackend):
                 use_hopper_ext=use_hopper_ext,
             )
         else:
-            cmd = self._build_role_rpc_cmd(py_bin, model, hardware)
+            cmd = self._build_role_rpc_cmd(
+                py_bin, model, hardware, config_path=config_path
+            )
 
         return EngineLaunchSpec(
             engine=self.name,
@@ -232,6 +241,7 @@ class VllmEngineBackend(EngineBackend):
                 "use_hopper_ext": use_hopper_ext,
                 "tensor_parallel_size": model.tensor_parallel_size,
                 "data_parallel_size": model.data_parallel_size,
+                "runner": args.get("runner"),
             },
         )
 
@@ -342,59 +352,8 @@ class VllmEngineBackend(EngineBackend):
         py_bin: str,
         model: ModelConfig,
         hardware: HardwareConfig | None,
+        *,
+        config_path: str | Path | None = None,
     ) -> list[str]:
         del hardware
-        args = model.engine_args
-        cmd: list[str] = [
-            py_bin,
-            "-m",
-            "ruainfer.orchestrator.launcher",
-            "--serve-role",
-            model.role.value,
-            "--engine",
-            self.name,
-            "--model",
-            model.model_id,
-            "--host",
-            model.host,
-            "--port",
-            str(model.port),
-            "--dtype",
-            model.dtype,
-            "--gpu-memory-utilization",
-            str(model.gpu_memory_utilization),
-            "--max-num-seqs",
-            str(model.max_num_seqs),
-        ]
-        if model.adapter:
-            cmd.extend(["--adapter", model.adapter])
-        if model.max_model_len is not None:
-            cmd.extend(["--max-model-len", str(model.max_model_len)])
-        if model.quantization.method:
-            cmd.extend(["--quantization", model.quantization.method])
-        if args.get("runner"):
-            cmd.extend(["--runner", str(args["runner"])])
-        if args.get("rpc_codec"):
-            cmd.extend(["--rpc-codec", str(args["rpc_codec"])])
-        spec_cfg = build_speculative_config(model)
-        if spec_cfg is not None:
-            cmd.extend(["--speculative-config", json.dumps(spec_cfg)])
-        if not model.enable_cuda_graph or args.get("enforce_eager", False):
-            cmd.append("--enforce-eager")
-        if args.get("detector_checkpoint"):
-            cmd.extend(["--detector-checkpoint", str(args["detector_checkpoint"])])
-        matcher_ckpt = args.get("matcher_checkpoint") or args.get("siglip_checkpoint")
-        if matcher_ckpt:
-            cmd.extend(["--matcher-checkpoint", str(matcher_ckpt)])
-        if args.get("local_files_only"):
-            cmd.append("--local-files-only")
-        if args.get("detector_checkpoint"):
-            cmd.extend(["--detector-checkpoint", str(args["detector_checkpoint"])])
-        matcher_ckpt = args.get("matcher_checkpoint") or args.get("siglip_checkpoint")
-        if matcher_ckpt:
-            cmd.extend(["--matcher-checkpoint", str(matcher_ckpt)])
-        if args.get("local_files_only"):
-            cmd.append("--local-files-only")
-        if model.role == ModelRole.GROUNDER and args.get("compile_mm_encoder"):
-            cmd.extend(["--worker-extension-cls", _GENERIC_WORKER_EXT])
-        return cmd
+        return build_role_worker_command(py_bin, model, config_path=config_path)
