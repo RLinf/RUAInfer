@@ -18,21 +18,53 @@ copyright = "2026, RUAInfer Contributors"
 version = "0.1.0"
 release = "0.1.0"
 language = "en"
+html_search_language = "en"
 
 extensions = [
     "sphinx_copybutton",
+    "sphinx_design",
 ]
 
-templates_path = []
+source_suffix = {".rst": "restructuredtext"}
+root_doc = "index"
+templates_path = ["../_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
-html_theme = "furo"
+html_theme = "pydata_sphinx_theme"
 html_title = "RUAInfer Documentation"
-html_logo = "../../assets/ruainfer_logo.png"
+html_show_sourcelink = False
 html_static_path = ["../_static"]
 html_css_files = ["css/custom.css"]
+html_js_files = [
+    "js/lang-switcher.js",
+    "js/sidebar-nav.js",
+    "js/theme-toggle.js",
+]
+html_sidebars = {
+    "**": [
+        "sidebar-brand",
+        "search-field",
+        "sidebar-tools",
+        "global-sidebar-nav",
+    ]
+}
+
 html_theme_options = {
-    "source_repository": "https://github.com/RLinf/RUAInfer/",
-    "source_branch": "main",
-    "source_directory": "docs/source-en/",
+    "search_bar_text": "Search docs…",
+    "navbar_start": [],
+    "navbar_center": [],
+    "navbar_end": [],
+    "navbar_align": "left",
+    "secondary_sidebar_items": {"**": ["page-toc"], "index": []},
+    "collapse_navigation": False,
+    "show_nav_level": 1,
+    "navigation_depth": 4,
+    "icon_links": [
+        {
+            "name": "GitHub",
+            "url": "https://github.com/RLinf/RUAInfer",
+            "icon": "fab fa-github",
+            "type": "fontawesome",
+        }
+    ],
 }
