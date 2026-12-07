@@ -1,0 +1,82 @@
+name: Deploy Docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/**"
+      - "assets/**"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install documentation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r docs/requirements.txt
+
+      - name: Build English and Chinese Sphinx sites
+        run: |
+          sphinx-build -b html -E -N -W --keep-going docs/source-en _site/en
+          sphinx-build -b html -E -N -W --keep-going docs/source-zh _site/zh
+          touch _site/.nojekyll
+
+      - name: Write root language redirect page
+        run: |
+          cat <<'HTML' > _site/index.html
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8" />
+            <title>RUAInfer Documentation</title>
+            <meta http-equiv="refresh" content="0; url=./en/" />
+            <link rel="canonical" href="./en/" />
+          </head>
+          <body>
+            <p>
+              Redirecting to RUAInfer Documentation:
+              <a href="./en/">English</a> | <a href="./zh/">简体中文</a>
+            </p>
+          </body>
+          </html>
+          HTML
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

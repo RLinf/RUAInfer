@@ -4,8 +4,8 @@
 
 <div align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <a href="docs/source-en/index.rst"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
-  <a href="docs/source-zh/index.rst"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
+  <a href="https://rlinf.github.io/RUAInfer/en/"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
+  <a href="https://rlinf.github.io/RUAInfer/zh/"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
 </div>
 
 <div align="center">
@@ -50,7 +50,7 @@
   <a href="assets/architecture.pdf"><img src="assets/architecture.png" alt="RUAInfer Architecture" width="100%"/></a>
 </div>
 
-- See [Architecture & Role Contracts Docs](docs/source-en/rst_source/architecture/protocol.rst) and [Stack & Hardware Matrix](docs/source-en/rst_source/hardware/index.rst) for full schemas and wire envelopes.
+- See [Architecture & Role Contracts Docs](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html) and [Stack & Hardware Matrix](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html) for full schemas and wire envelopes.
 
 ---
 
@@ -247,7 +247,7 @@ if ground_res.found and ground_res.point_xy is not None:
 
 ## Documentation & Contributing
 
-- **Bilingual Sphinx Docs**: See [`docs/source-en/`](docs/source-en/index.rst) (English) and [`docs/source-zh/`](docs/source-zh/index.rst) (简体中文), or build locally with `make -C docs html LANG=en`.
+- **Bilingual Sphinx Docs**: See [`https://rlinf.github.io/RUAInfer/en/`](https://rlinf.github.io/RUAInfer/en/) (English) and [`https://rlinf.github.io/RUAInfer/zh/`](https://rlinf.github.io/RUAInfer/zh/) (简体中文), or build locally with `make -C docs html LANG=en`.
 - **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) ([中文版](CONTRIBUTING_zh.md)) for layout checks, Ruff rules, and testing guidelines.
 - **Governance**: See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md), [SECURITY.md](SECURITY.md), and [NOTICE](NOTICE).
 

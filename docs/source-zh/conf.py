@@ -31,3 +31,8 @@ html_title = "RUAInfer 中文文档"
 html_logo = "../../assets/ruainfer_logo.png"
 html_static_path = ["../_static"]
 html_css_files = ["css/custom.css"]
+html_theme_options = {
+    "source_repository": "https://github.com/RLinf/RUAInfer/",
+    "source_branch": "main",
+    "source_directory": "docs/source-zh/",
+}

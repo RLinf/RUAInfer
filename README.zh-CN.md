@@ -4,8 +4,8 @@
 
 <div align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
-  <a href="docs/source-en/index.rst"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
-  <a href="docs/source-zh/index.rst"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
+  <a href="https://rlinf.github.io/RUAInfer/en/"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
+  <a href="https://rlinf.github.io/RUAInfer/zh/"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
 </div>
 
 <div align="center">
@@ -50,7 +50,7 @@
   <a href="assets/architecture.pdf"><img src="assets/architecture.png" alt="RUAInfer 系统架构" width="100%"/></a>
 </div>
 
-完整协议契约与架构说明见 [系统架构与角色接口文档](docs/source-zh/rst_source/architecture/protocol.rst) 与 [硬件配置矩阵](docs/source-zh/rst_source/hardware/index.rst)。
+完整协议契约与架构说明见 [系统架构与角色接口文档](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html) 与 [硬件配置矩阵](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
 
 ---
 
@@ -247,7 +247,7 @@ if ground_res.found and ground_res.point_xy is not None:
 
 ## 文档与贡献
 
-- **中英双语文档**：见 [`docs/source-en/`](docs/source-en/index.rst)（English）与 [`docs/source-zh/`](docs/source-zh/index.rst)（简体中文），或执行 `make -C docs html LANG=zh` 本地构建。
+- **中英双语文档**：见 [`https://rlinf.github.io/RUAInfer/en/`](https://rlinf.github.io/RUAInfer/en/)（English）与 [`https://rlinf.github.io/RUAInfer/zh/`](https://rlinf.github.io/RUAInfer/zh/)（简体中文），或执行 `make -C docs html LANG=zh` 本地构建。
 - **参与贡献**：请阅读 [CONTRIBUTING_zh.md](CONTRIBUTING_zh.md)（[English](CONTRIBUTING.md)）了解代码规范、layout 检查与单元测试要求。
 - **社区治理与安全**：请参见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)、[SECURITY.md](SECURITY.md) 与 [NOTICE](NOTICE)。
 

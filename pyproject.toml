@@ -70,7 +70,7 @@ ruainfer-quantize = "ruainfer.cli.quantize:main"
 [project.urls]
 Homepage = "https://github.com/RLinf/RUAInfer"
 Repository = "https://github.com/RLinf/RUAInfer"
-Documentation = "https://ruainfer.readthedocs.io/en/latest/"
+Documentation = "https://rlinf.github.io/RUAInfer/en/"
 "Bug Report" = "https://github.com/RLinf/RUAInfer/issues"
 
 

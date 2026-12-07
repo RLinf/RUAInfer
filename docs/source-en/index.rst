@@ -3,6 +3,8 @@ RUAInfer Documentation
 
 **RUAInfer** delivers optimal embodied inference solutions for next-generation multi-agent **Robot Use Agent (RUA)** systems such as `RPent <https://github.com/RLinf/RPent>`_.
 
+`简体中文文档 <../zh/index.html>`_
+
 .. list-table::
    :widths: 54 46
    :align: center

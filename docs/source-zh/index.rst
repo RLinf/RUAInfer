@@ -3,6 +3,8 @@ RUAInfer 中文文档
 
 **RUAInfer** 面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 RPent），提供最优的具身智能推理方案。
 
+`English Documentation <../en/index.html>`_
+
 .. list-table::
    :widths: 54 46
    :align: center
