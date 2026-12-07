@@ -1,3 +1,5 @@
+<br/>
+<br/>
 <div align="center">
   <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="560"/>
 </div>
