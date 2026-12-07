@@ -30,7 +30,13 @@ from typing import Any
 
 import httpx
 
-from ruainfer.core.config import ModelConfig, StackConfig, load_stack_config
+from ruainfer.core.config import (
+    ModelConfig,
+    QuantizationConfig,
+    SpeculativeConfig,
+    StackConfig,
+    load_stack_config,
+)
 from ruainfer.core.manifest import MANIFEST_PATH, StackManifest
 from ruainfer.core.roles import OPENAI_HTTP_ROLES, parse_role
 from ruainfer.engines.base import EngineLaunchSpec
@@ -677,8 +683,34 @@ def serve_from_args(args: argparse.Namespace) -> int:
 
 
 def _serve_single_role(args: argparse.Namespace) -> int:
-    """Serve a single role gateway (used by ``PyTorchEngineBackend`` subprocesses)."""
+    """Serve a single role gateway (used by Role-RPC engine subprocesses)."""
     role = parse_role(args.serve_role)
+    spec_cfg = SpeculativeConfig()
+    if args.speculative_config:
+        raw_spec = json.loads(args.speculative_config)
+        if "draft_model" not in raw_spec and raw_spec.get("model"):
+            raw_spec = {**raw_spec, "draft_model": raw_spec["model"]}
+        spec_cfg = SpeculativeConfig.from_dict(raw_spec)
+    quant_cfg = (
+        QuantizationConfig(method=args.quantization)
+        if args.quantization
+        else QuantizationConfig()
+    )
+    engine_args: dict[str, Any] = {"rpc_codec": args.rpc_codec}
+    if args.compile_mode:
+        engine_args["compile_mode"] = args.compile_mode
+    if args.runner:
+        engine_args["runner"] = args.runner
+    if args.worker_extension_cls:
+        engine_args["worker_extension_cls"] = args.worker_extension_cls
+    if args.detector_checkpoint:
+        engine_args["detector_checkpoint"] = args.detector_checkpoint
+    if args.matcher_checkpoint:
+        engine_args["matcher_checkpoint"] = args.matcher_checkpoint
+    if args.local_files_only:
+        engine_args["local_files_only"] = True
+    if args.enforce_eager:
+        engine_args["enforce_eager"] = True
     cfg = ModelConfig(
         role=role,
         model_id=args.model,
@@ -687,7 +719,14 @@ def _serve_single_role(args: argparse.Namespace) -> int:
         host=args.host,
         port=args.port,
         unix_socket=args.unix_socket,
+        gpu_memory_utilization=float(args.gpu_memory_utilization),
+        max_model_len=args.max_model_len,
+        max_num_seqs=int(args.max_num_seqs),
         dtype=args.dtype,
+        enable_cuda_graph=not bool(args.no_cuda_graph or args.enforce_eager),
+        speculative=spec_cfg,
+        quantization=quant_cfg,
+        engine_args=engine_args,
     )
     adapter = create_adapter(cfg)
     adapter.load()
@@ -733,6 +772,17 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--dtype", type=str, default="bfloat16")
     parser.add_argument("--compile-mode", type=str, default=None)
     parser.add_argument("--rpc-codec", type=str, default="auto")
+    parser.add_argument("--gpu-memory-utilization", type=float, default=0.5)
+    parser.add_argument("--max-num-seqs", type=int, default=16)
+    parser.add_argument("--max-model-len", type=int, default=None)
+    parser.add_argument("--quantization", type=str, default=None)
+    parser.add_argument("--runner", type=str, default=None)
+    parser.add_argument("--speculative-config", type=str, default=None)
+    parser.add_argument("--enforce-eager", action="store_true")
+    parser.add_argument("--worker-extension-cls", type=str, default=None)
+    parser.add_argument("--detector-checkpoint", type=str, default=None)
+    parser.add_argument("--matcher-checkpoint", type=str, default=None)
+    parser.add_argument("--local-files-only", action="store_true")
     parser.add_argument("--no-cuda-graph", action="store_true")
     parser.add_argument("--parent-watch", action="store_true")
     return parser

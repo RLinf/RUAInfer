@@ -72,3 +72,16 @@ Standalone Python SDK (``RUAInferClient``)
    if ground_res.found and ground_res.point_xy is not None:
        seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
        print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
+
+Build a Minimal Standalone RUA Loop
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Third-party agent frameworks (outside RPent) can talk directly to any running RUAInfer stack using ``RUAInferClient`` — see ``examples/minimal_rua_agent.py`` for a full end-to-end template (observation upload, grounding, segmentation, OpenAI planner call, and session KV eviction):
+
+.. code-block:: bash
+
+   # Validate client wiring without a live GPU server
+   python examples/minimal_rua_agent.py --dry-run
+
+   # Run against a live RUAInfer stack on http://127.0.0.1:8080
+   python examples/minimal_rua_agent.py --gateway-url http://127.0.0.1:8080

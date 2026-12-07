@@ -203,3 +203,43 @@ def test_foursix_metadata_and_archived_result_summarizers() -> None:
     e2e_summary = summarize_e2e_dir(REPO_ROOT / "benchmarks" / "results" / "e2e")
     assert len(e2e_summary) >= 1
     assert e2e_summary[0]["total"] == 120
+
+
+def test_lento_role_rpc_commands_parse_in_launcher() -> None:
+    """Every Role-RPC command emitted by Lento stack YAMLs parses in launcher."""
+    import subprocess
+    import sys
+
+    from ruainfer.orchestrator.launcher import _build_parser
+
+    parser = _build_parser()
+    vllm = get_engine("vllm")
+    for cfg_name in ("a800_8gpu.yaml", "h100_8gpu.yaml", "b300_1gpu.yaml"):
+        sc = RUAInferConfig.from_yaml(CONFIGS_DIR / "stacks" / "lento" / cfg_name).stack
+        for role_name in ("grounder", "segmenter"):
+            spec = vllm.build_launch_spec(sc.models[role_name], sc.hardware)
+            assert spec.command[:3] == [
+                spec.command[0],
+                "-m",
+                "ruainfer.orchestrator.launcher",
+            ]
+            parsed = parser.parse_args(spec.command[3:])
+            assert parsed.serve_role == role_name
+            if role_name == "segmenter":
+                assert parsed.detector_checkpoint == "FastSAM-x.pt"
+                assert parsed.matcher_checkpoint == "google/siglip2-base-patch16-224"
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            str(REPO_ROOT / "examples" / "minimal_rua_agent.py"),
+            "--dry-run",
+        ],
+        cwd=str(REPO_ROOT),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    dry = json.loads(proc.stdout)
+    assert dry["dry_run"] is True
+    assert dry["rgb_shape"] == [480, 640, 3]

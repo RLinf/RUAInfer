@@ -116,6 +116,8 @@ models:
     capabilities: [perceive, segment, category_batch, mask_rle]
     engine_args:
       runner: pooling
+      detector_checkpoint: FastSAM-x.pt
+      matcher_checkpoint: google/siglip2-base-patch16-224
       detector_dtype: fp16
       prompt_mode: sam3_replace
       fastsam_cudagraph: true

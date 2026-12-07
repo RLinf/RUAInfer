@@ -381,6 +381,20 @@ class VllmEngineBackend(EngineBackend):
             cmd.extend(["--speculative-config", json.dumps(spec_cfg)])
         if not model.enable_cuda_graph or args.get("enforce_eager", False):
             cmd.append("--enforce-eager")
+        if args.get("detector_checkpoint"):
+            cmd.extend(["--detector-checkpoint", str(args["detector_checkpoint"])])
+        matcher_ckpt = args.get("matcher_checkpoint") or args.get("siglip_checkpoint")
+        if matcher_ckpt:
+            cmd.extend(["--matcher-checkpoint", str(matcher_ckpt)])
+        if args.get("local_files_only"):
+            cmd.append("--local-files-only")
+        if args.get("detector_checkpoint"):
+            cmd.extend(["--detector-checkpoint", str(args["detector_checkpoint"])])
+        matcher_ckpt = args.get("matcher_checkpoint") or args.get("siglip_checkpoint")
+        if matcher_ckpt:
+            cmd.extend(["--matcher-checkpoint", str(matcher_ckpt)])
+        if args.get("local_files_only"):
+            cmd.append("--local-files-only")
         if model.role == ModelRole.GROUNDER and args.get("compile_mm_encoder"):
             cmd.extend(["--worker-extension-cls", _GENERIC_WORKER_EXT])
         return cmd

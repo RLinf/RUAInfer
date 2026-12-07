@@ -77,6 +77,51 @@ Robot-Use-Agent (RUA) 并非单轮对话助手，而是运行在严格实时延�
 
 ---
 
+## 快速上手：几分钟搭建你自己的 RUA 系统
+
+### 1. 一键拉起全开源 `Lento` 推理栈
+
+所有内置 `Lento` 栈角色（`planner`、`observer`、`grounder`、`segmenter`）均可自动解析公开 HuggingFace / Ultralytics 权重，并在 `http://127.0.0.1:8080` 暴露统一服务发现网关与 OpenAI / Role-RPC 接口：
+
+```bash
+pip install -e .
+ruainfer doctor
+
+# 在 8× A800 / 8× H100 / 1× B300 上一键启动（加 --dry-run 可先预览命令）
+ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
+```
+
+### 2. 通过 `RUAInferClient` 快速接入自研 RUA Agent
+
+无论你使用 [RPent](https://github.com/RLinf/RPent)，还是希望完全独立地搭建第三方 Robot-Use-Agent 控制系统，只需 `RUAInferClient` 约二十行代码即可完成观测上传、定位、分割、规划调用与 KV 驱逐（完整示例见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
+
+```python
+import httpx
+import numpy as np
+from ruainfer.client import RUAInferClient
+
+rgb = np.zeros((480, 640, 3), dtype=np.uint8)
+with RUAInferClient.from_url("http://127.0.0.1:8080") as client:
+    # 上传一次相机帧，随后执行定位与分割
+    obs = client.observations.put("ep-0", frames={"agentview": rgb}, max_side=512)
+    pt = client.grounder.ground(rgb, query="black bowl", mode="point")
+    seg = client.segmenter.segment(rgb, point_xy=pt.point_xy) if pt.found and pt.point_xy else None
+
+    # 请求 OpenAI 兼容的 Planner 接口，并在回合结束驱逐会话 KV
+    reply = httpx.post(
+        f"{client.planner_url}/chat/completions",
+        json={"model": "planner", "messages": [{"role": "user", "content": f"Grasp at {pt.point_xy}"}]},
+    ).json()
+    client.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+```
+
+```bash
+# CPU 干跑验证客户端逻辑（接入线上服务时传入 --gateway-url 即可）
+python examples/minimal_rua_agent.py --dry-run
+```
+
+---
+
 ## 性能榜单与实测基准
 
 > **实测数据诚实原则**：下表及榜单中的所有数值均严格取自 [`benchmarks/results/`](benchmarks/results/) 中已归档的原始评测 JSON。尚未实测的硬件、引擎或端到端任务严格标为 **`TBD`**，详见[待补测清单](#待补测清单)。
@@ -181,82 +226,6 @@ Robot-Use-Agent (RUA) 并非单轮对话助手，而是运行在严格实时延�
 
 ---
 
-## 快速开始
-
-### 1. 安装
-
-安装轻量级 CPU 核心包与客户端 SDK（无需任何 GPU/CUDA 依赖）：
-
-```bash
-git clone https://github.com/RLinf/RUAInfer.git
-cd RUAInfer
-./ruainfer-install.sh --venv .venv
-source .venv/bin/activate
-```
-
-在 GPU 服务节点上，可通过 `--extras vllm`（或 `--extras sglang`）安装推理运行时，并参考 [`scripts/env_setup/`](scripts/env_setup/) 下的硬件环境脚本（`setup_a800.sh`、`setup_h100.sh`、`setup_b300.sh`）。
-
-### 2. 环境自检与离线量化
-
-检查当前节点检测到的 GPU 型号、配置文件与后端状态：
-
-```bash
-ruainfer doctor
-```
-
-在 B300 单卡上部署 NVFP4 + FP8 混合精度模型前，可使用 [`scripts/quantize/`](scripts/quantize/) 导出量化权重：
-
-```bash
-ruainfer quantize --role planner --model /path/to/Qwen3.8-27B --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
-```
-
-### 3. 启动推理栈（`Lento` on A800 / H100 / B300）
-
-一键启动 `Lento` 栈的四个内置角色（`planner`、`observer`、`grounder`、`segmenter`），并通过 `GET /v1/ruainfer/manifest` 对外暴露统一发现清单：
-
-```bash
-# 1× B300（默认开启通用 CUDA MPS）
-ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
-
-# 8× H100
-ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
-
-# 8× A800
-ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
-```
-
-### 4. 从 RPent 或独立 Python SDK 接入
-
-**从 RPent 接入**（RPent 无需任何 `ruainfer` 依赖）：
-
-```bash
-# 通过 RUAInfer 清单自动发现全部角色端点：
-rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
-
-# 或混合指定任意外部 OpenAI / Role-RPC 服务地址：
-rpent --robot libero --planner stateless \
-  --ruainfer-url http://127.0.0.1:8080 \
-  --observer-url http://127.0.0.1:18001/v1
-```
-
-**独立 Python 客户端 SDK（`RUAInferClient`）**：
-
-```python
-import numpy as np
-from ruainfer.client import RUAInferClient
-
-client = RUAInferClient.from_url("http://127.0.0.1:8080")
-rgb = np.zeros((512, 512, 3), dtype=np.uint8)
-
-ground_res = client.grounder.ground(rgb, query="the black bowl on the table")
-print(ground_res.found, ground_res.point_xy)  # 统一 [x, y] 像素坐标
-
-if ground_res.found and ground_res.point_xy is not None:
-    seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
-    print(len(seg_res.masks), seg_res.boxes_xyxy)
-```
-
----
 
 ## 文档与贡献
 

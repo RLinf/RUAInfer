@@ -17,7 +17,7 @@ gateway:
 models:
   planner:
     role: planner
-    model_id: Qwen3.8-27B-r32-NVFP4
+    model_id: mit-han-lab/Qwen3.8-27B-PEAR  # Public HF BF16 checkpoint (or swap in local NVFP4 export from ruainfer quantize)
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -38,9 +38,10 @@ models:
       num_speculative_tokens: 7
       draft_sample_method: probabilistic
     quantization:
-      method: modelopt_mixed
+      # Null for public BF16 mit-han-lab/Qwen3.8-27B-PEAR (still activates SM103a megakernel);
+      # set method: modelopt_mixed and swap model_id to a local ruainfer quantize NVFP4 export.
+      method: null
       kv_cache_dtype: bfloat16
-      four_six_nvfp4: true
     capabilities: [chat_completions, tool_calling, vision, kv_eviction]
     engine_args:
       cudagraph_mode: FULL_AND_PIECEWISE
@@ -55,7 +56,7 @@ models:
       VLLM_WORKER_MULTIPROC_METHOD: spawn
   observer:
     role: observer
-    model_id: Qwen3.8-27B-r32-NVFP4
+    model_id: mit-han-lab/Qwen3.8-27B-PEAR  # Public HF BF16 checkpoint (or swap in local NVFP4 export from ruainfer quantize)
     adapter: qwen_vlm
     engine: vllm
     host: 127.0.0.1
@@ -70,7 +71,7 @@ models:
       shared_endpoint_with: planner
   grounder:
     role: grounder
-    model_id: Molmo2-8B-NVFP4
+    model_id: allenai/Molmo2-8B  # Public HF checkpoint (swap in local NVFP4 export + quantization.method: nvfp4 if quantized)
     adapter: molmo
     engine: vllm
     host: 127.0.0.1
@@ -83,7 +84,7 @@ models:
     dtype: bfloat16
     enable_cuda_graph: true
     quantization:
-      method: nvfp4
+      method: null
     speculative:
       enabled: true
       method: point_ngram
@@ -117,6 +118,8 @@ models:
     capabilities: [perceive, segment, category_batch, mask_rle]
     engine_args:
       runner: pooling
+      detector_checkpoint: FastSAM-x.pt
+      matcher_checkpoint: google/siglip2-base-patch16-224
       detector_dtype: fp16
       prompt_mode: sam3_replace
       fastsam_cudagraph: true

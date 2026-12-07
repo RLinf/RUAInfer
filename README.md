@@ -77,6 +77,51 @@ Robot-Use-Agents (RUA) are not single-turn chatbots—they are real-time, closed
 
 ---
 
+## Quick Start: Build Your Own RUA System in Minutes
+
+### 1. Launch the Inference Stack (Open-Source Out of the Box)
+
+All built-in `Lento` stack roles (`planner`, `observer`, `grounder`, `segmenter`) auto-resolve public HuggingFace / Ultralytics checkpoints and expose both OpenAI-compatible HTTP endpoints and Role-RPC gateways behind `http://127.0.0.1:8080`:
+
+```bash
+pip install -e .
+ruainfer doctor
+
+# Launch on 8x A800 / 8x H100 / 1x B300 (or pass --dry-run to inspect commands)
+ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
+```
+
+### 2. Connect Any Third-Party RUA Agent via `RUAInferClient`
+
+Whether you use [RPent](https://github.com/RLinf/RPent) or build your own Robot-Use-Agent control loop, `RUAInferClient` lets you integrate grounding, segmentation, observation ring buffers, OpenAI planner calls, and KV eviction in ~25 lines with zero RPent dependencies (full runnable script in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
+
+```python
+import httpx
+import numpy as np
+from ruainfer.client import RUAInferClient
+
+rgb = np.zeros((480, 640, 3), dtype=np.uint8)
+with RUAInferClient.from_url("http://127.0.0.1:8080") as client:
+    # Upload observation once, then ground & segment target objects
+    obs = client.observations.put("ep-0", frames={"agentview": rgb}, max_side=512)
+    pt = client.grounder.ground(rgb, query="black bowl", mode="point")
+    seg = client.segmenter.segment(rgb, point_xy=pt.point_xy) if pt.found and pt.point_xy else None
+
+    # Query the OpenAI-compatible planner endpoint & evict episode state at turn boundaries
+    reply = httpx.post(
+        f"{client.planner_url}/chat/completions",
+        json={"model": "planner", "messages": [{"role": "user", "content": f"Grasp at {pt.point_xy}"}]},
+    ).json()
+    client.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+```
+
+```bash
+# Quick check on CPU (or point --gateway-url at a live ruainfer server)
+python examples/minimal_rua_agent.py --dry-run
+```
+
+---
+
 ## Leaderboard & Verified Benchmarks
 
 > **Honesty Policy**: Every number below comes directly from archived measurements in [`benchmarks/results/`](benchmarks/results/). Unmeasured hardware, engines, or E2E suites are strictly marked **`TBD`** in the [Pending Measurements Checklist](#pending-measurements-checklist).
@@ -181,82 +226,6 @@ The following measurements are currently **`TBD`** and remain to be collected an
 
 ---
 
-## Quick Start
-
-### 1. Installation
-
-Install the lightweight CPU core + client SDK (zero GPU/CUDA packages required):
-
-```bash
-git clone https://github.com/RLinf/RUAInfer.git
-cd RUAInfer
-./ruainfer-install.sh --venv .venv
-source .venv/bin/activate
-```
-
-For GPU serving nodes, install with `--extras vllm` (or `--extras sglang`), and follow the hardware environment scripts in [`scripts/env_setup/`](scripts/env_setup/) (for example `setup_a800.sh`, `setup_h100.sh`, or `setup_b300.sh`).
-
-### 2. Diagnostics & Quantization
-
-Check detected GPUs, profiles, and installed engines:
-
-```bash
-ruainfer doctor
-```
-
-For B300 NVFP4 + FP8 deployment, export quantized weights using [`scripts/quantize/`](scripts/quantize/):
-
-```bash
-ruainfer quantize --role planner --model /path/to/Qwen3.8-27B --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
-```
-
-### 3. Serve a Stack (`Lento` on A800 / H100 / B300)
-
-Launch all four `Lento` roles (`planner`, `observer`, `grounder`, `segmenter`) behind a single discovery manifest (`GET /v1/ruainfer/manifest`):
-
-```bash
-# 1x B300 (CUDA MPS enabled by default)
-ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
-
-# 8x H100
-ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
-
-# 8x A800
-ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
-```
-
-### 4. Connect from RPent or Standalone Python
-
-**From RPent** (zero `ruainfer` dependency required in RPent):
-
-```bash
-# Auto-discover all roles from a running RUAInfer manifest:
-rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
-
-# Or point individual roles to any OpenAI / Role-RPC server (mixed mode):
-rpent --robot libero --planner stateless \
-  --ruainfer-url http://127.0.0.1:8080 \
-  --observer-url http://127.0.0.1:18001/v1
-```
-
-**Standalone Python SDK (`RUAInferClient`)**:
-
-```python
-import numpy as np
-from ruainfer.client import RUAInferClient
-
-client = RUAInferClient.from_url("http://127.0.0.1:8080")
-rgb = np.zeros((512, 512, 3), dtype=np.uint8)
-
-ground_res = client.grounder.ground(rgb, query="the black bowl on the table")
-print(ground_res.found, ground_res.point_xy)  # unified [x, y] pixel coords
-
-if ground_res.found and ground_res.point_xy is not None:
-    seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
-    print(len(seg_res.masks), seg_res.boxes_xyxy)
-```
-
----
 
 ## Documentation & Contributing
 
