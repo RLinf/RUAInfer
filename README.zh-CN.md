@@ -2,24 +2,22 @@
   <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="420"/>
 </div>
 
+<br/>
+
 <div align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
   <a href="https://rlinf.github.io/RUAInfer/en/"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
   <a href="https://rlinf.github.io/RUAInfer/zh/"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
-</div>
-
-<div align="center">
-
-[![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-red.svg)](README.zh-CN.md)
-
+  <br/>
+  <a href="README.md"><img src="https://img.shields.io/badge/lang-English-blue.svg" alt="English"></a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-red.svg" alt="简体中文"></a>
 </div>
 
 <h1 align="center">
   <sub>RUAInfer：面向新一代 Robot Use Agent (RUA) 多智能体系统，提供最优的具身智能推理方案</sub>
 </h1>
 
-**RUAInfer** 面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 [RPent](https://github.com/RLinf/RPent)），提供最优的具身智能推理方案。作为一套可独立部署、按角色抽象的推理引擎与轻量级客户端 SDK，它对外提供统一的多模态与角色推理协议层（支持如 OpenAI 兼容 HTTP/REST 接口、低延迟二进制 Role RPC、同机 `/dev/shm` 零拷贝传输，并可扩展 gRPC / MCP / 端侧 IPC 等接入方式），将底层多模型 GPU 推理、定制算子、量化、投机解码、媒体预处理与观测时序缓冲、以及单卡/多卡混部调度，与上层机器人控制和智能体循环彻底解耦。
+**RUAInfer** 是面向新一代 **Robot Use Agent (RUA)** 多智能体系统（如 [RPent](https://github.com/RLinf/RPent)）打造的具身原生推理基础设施。它位于上层 RUA 智能体框架与底层通用推理引擎（如 **vLLM**、**SGLang** 以及端侧引擎 **Strata9**）之间，将机器人控制与智能体规划同底层模型服务彻底解耦，把通用推理引擎组织为面向角色、服务于实时物理闭环的统一具身推理底座。
 
 <div align="center">
 <table>

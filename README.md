@@ -2,24 +2,22 @@
   <img src="assets/ruainfer_logo.png" alt="RUAInfer" width="420"/>
 </div>
 
+<br/>
+
 <div align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License"></a>
   <a href="https://rlinf.github.io/RUAInfer/en/"><img src="https://img.shields.io/badge/Docs-English-purple.svg" alt="English Docs"></a>
   <a href="https://rlinf.github.io/RUAInfer/zh/"><img src="https://img.shields.io/badge/文档-简体中文-red.svg" alt="Chinese Docs"></a>
-</div>
-
-<div align="center">
-
-[![English](https://img.shields.io/badge/lang-English-blue.svg)](README.md)
-[![简体中文](https://img.shields.io/badge/语言-简体中文-red.svg)](README.zh-CN.md)
-
+  <br/>
+  <a href="README.md"><img src="https://img.shields.io/badge/lang-English-blue.svg" alt="English"></a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/语言-简体中文-red.svg" alt="简体中文"></a>
 </div>
 
 <h1 align="center">
   <sub>RUAInfer: Optimal Embodied Inference Infrastructure for Next-Generation Robot Use Agent (RUA) Systems</sub>
 </h1>
 
-**RUAInfer** delivers optimal embodied inference solutions for next-generation multi-agent **Robot Use Agent (RUA)** systems such as [RPent](https://github.com/RLinf/RPent). As a standalone, role-based inference engine and lightweight client SDK, it exposes standardized multimodal & role-oriented serving protocols (such as OpenAI-compatible HTTP/REST APIs, low-latency binary Role RPC over HTTP/UDS with optional `/dev/shm` zero-copy, and extensible transport adapters) to cleanly separate multi-model GPU serving, custom CUDA kernels, quantization, speculative decoding, media/observation buffering, and single- or multi-GPU scheduling from robot control loops and agent planners.
+**RUAInfer** is an embodied-native inference infrastructure built for next-generation multi-agent **Robot Use Agent (RUA)** systems such as [RPent](https://github.com/RLinf/RPent). Sitting cleanly between upper-layer RUA frameworks and underlying general-purpose serving engines (such as **vLLM**, **SGLang**, and edge runtimes like **Strata9**), RUAInfer decouples robot control loops and agent planning from GPU serving—turning general inference engines into a unified, role-oriented runtime for real-time physical closed-loop execution.
 
 <div align="center">
 <table>
