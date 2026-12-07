@@ -73,14 +73,14 @@
        seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
        print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
 
-快速搭建独立物理闭环 RUA 智能体
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+快速搭建 Tool-Calling 风格 RUA 智能体
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-如果你正在自研第三方 RUA 系统，``examples/minimal_rua_agent.py`` 演示了完整的桌面抓放闭环（RGB-D 观测 -> ``observations.put`` -> ``grounder.ground`` + ``segmenter.segment`` -> 3D 坐标反投影 -> 目标偏移时调用 ``sessions.abort`` 触发重规划 -> 回合结束调用 ``sessions.evict`` 清理 KV Cache）：
+如果你正在自研第三方 RUA 系统，``examples/minimal_rua_agent.py`` 演示了最直观的 Function-Calling 机器人闭环（``planner`` 选择工具 -> ``locate_object`` 经由 ``grounder`` + ``segmenter`` 定位分割 -> ``grasp`` / ``place`` 控制机械臂 -> 结束调用 ``sessions.evict``）：
 
 .. code-block:: bash
 
-   # 在 CPU 上直接运行完整“抓放 + 扰动重规划”闭环仿真
+   # 在 CPU 上运行完整 4 步抓放 Tool-Calling 闭环示例
    python examples/minimal_rua_agent.py --sim-only
 
    # 对接运行中的 GPU 服务网关（http://127.0.0.1:8080）

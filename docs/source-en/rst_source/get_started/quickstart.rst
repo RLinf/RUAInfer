@@ -73,14 +73,14 @@ Standalone Python SDK (``RUAInferClient``)
        seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
        print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
 
-Build a Standalone Closed-Loop Robot-Use-Agent
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Build a Standalone Tool-Calling Robot-Use-Agent
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-See ``examples/minimal_rua_agent.py`` for a full self-contained tabletop pick-and-place robot loop (RGB-D capture -> ``observations.put`` -> ``grounder.ground`` + ``segmenter.segment`` -> 3D waypoint projection -> disturbance ``sessions.abort`` -> ``sessions.evict``):
+See ``examples/minimal_rua_agent.py`` for a minimal Function-Calling Robot-Use-Agent loop where an OpenAI ``planner`` dispatches ``locate_object`` (via ``grounder`` + ``segmenter``) and robot ``grasp`` / ``place`` actuators:
 
 .. code-block:: bash
 
-   # Run the simulated pick -> disturbance replan -> place robot loop on CPU
+   # Run the 4-turn pick-and-place tool-calling simulation on CPU
    python examples/minimal_rua_agent.py --sim-only
 
    # Connect to live GPU services launched with ruainfer serve

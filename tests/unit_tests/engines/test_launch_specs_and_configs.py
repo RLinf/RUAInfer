@@ -270,4 +270,10 @@ def test_lento_role_rpc_commands_parse_in_launcher() -> None:
     sim_out = json.loads(proc.stdout)
     assert sim_out["mode"] == "sim-only"
     assert sim_out["success"] is True
-    assert sim_out["replanned"] is True
+    assert sim_out["turns"] == 4
+    assert [step["tool"] for step in sim_out["trace"]] == [
+        "locate_object",
+        "grasp",
+        "locate_object",
+        "place",
+    ]

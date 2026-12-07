@@ -114,7 +114,7 @@ ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
 ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 ```
 
-### 3. Connect RPent or Build Your Own Robot-Use-Agent
+### 3. Connect RPent or Build Your Own Tool-Calling Robot-Use-Agent
 
 - **Connect RPent** (zero `ruainfer` dependency in RPent):
 
@@ -122,26 +122,42 @@ ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
 ```
 
-- **Build your own closed-loop Robot-Use-Agent** using `RUAInferClient` — capture RGB-D observations from your robot, ask the planner which object to manipulate, ground & segment into 3D grasp coordinates, abort stale plans when the scene changes, and evict episode KV cache cleanly (full runnable tabletop pick-and-place loop in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
+- **Build your own Tool-Calling Robot-Use-Agent** — works just like a Computer-Use-Agent, except the `planner` LLM calls RUAInfer perception tools (`grounder` + `segmenter`) alongside your robot's `grasp` / `place` actuators (full runnable example in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
 
 ```python
+import json
+from openai import OpenAI
 from ruainfer.client import RUAInferClient
 
 with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
-    rgb, depth = robot.capture_rgbd()
-    infer.observations.put("ep-0", frames={"agentview": rgb}, state=robot.state())
+    planner = OpenAI(base_url=infer.planner_url, api_key="EMPTY")
+    messages = [{"role": "user", "content": "Pick up the black bowl and put it on the white plate."}]
 
-    pt = infer.grounder.ground(rgb, query="black bowl", mode="manipulation")
-    seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
-    target_xyz = robot.pixel_to_3d(pt.point_xy, depth)
+    while not robot.is_done():
+        # 1. Planner chooses the next tool (locate_object / grasp / place)
+        msg = planner.chat.completions.create(model="planner", messages=messages, tools=ROBOT_TOOLS).choices[0].message
+        tc = msg.tool_calls[0]
+        args = json.loads(tc.function.arguments)
 
-    if robot.step_toward(target_xyz):  # e.g., target moved -> abort & replan
-        infer.sessions.abort("ep-0", role="planner", reason="target_shifted")
-    infer.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+        # 2. Dispatch: perception tools hit RUAInfer; action tools move the robot
+        if tc.function.name == "locate_object":
+            rgb = robot.get_camera_rgb()
+            pt = infer.grounder.ground(rgb, query=args["query"])
+            seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+            result = {"point_xy": pt.point_xy, "box_xyxy": seg.boxes_xyxy[0]}
+        elif tc.function.name == "grasp":
+            result = robot.grasp(args["point_xy"], args["box_xyxy"])
+        elif tc.function.name == "place":
+            result = robot.place(args["point_xy"])
+
+        # 3. Return tool output to planner for the next turn
+        messages += [msg, {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}]
+
+    infer.sessions.evict("ep-0")  # Free episode KV cache once finished
 ```
 
 ```bash
-# Try the complete pick -> disturbance abort -> replan -> place robot loop on CPU:
+# Run the complete 4-turn pick-and-place tool-calling loop locally on CPU:
 python examples/minimal_rua_agent.py --sim-only
 ```
 

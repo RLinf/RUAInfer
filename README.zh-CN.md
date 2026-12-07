@@ -114,7 +114,7 @@ ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
 ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 ```
 
-### 3. 接入 RPent 或构建你自己的 Robot-Use-Agent
+### 3. 接入 RPent 或构建 Tool-Calling 风格的 Robot-Use-Agent
 
 - **接入 RPent**（RPent 无需引入任何 `ruainfer` 依赖）：
 
@@ -122,26 +122,42 @@ ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
 ```
 
-- **构建独立机器人闭环 Agent（RUA）**：读取机器人 RGB-D 观测并上传，调用 `grounder` + `segmenter` 将像素目标投影到 3D 机械臂坐标；执行过程中若物体发生扰动，调用 `sessions.abort` 立刻中止陈旧规划并重定位，回合结束调用 `sessions.evict` 清理 KV Cache（完整桌面抓取闭环仿真脚本见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
+- **构建你自己的 Robot-Use-Agent**：思路和 Computer-Use-Agent 完全一致，只是大模型通过 Function Calling 调的是感知与机械臂工具——`planner` 决定下一步调用 `locate_object`（经 RUAInfer 的 `grounder` + `segmenter` 获取像素点与框），再调用机器人动作 `grasp` / `place` 执行物理抓取，完成后调用 `sessions.evict` 清理显存（完整可运行脚本见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
 
 ```python
+import json
+from openai import OpenAI
 from ruainfer.client import RUAInferClient
 
 with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
-    rgb, depth = robot.capture_rgbd()
-    infer.observations.put("ep-0", frames={"agentview": rgb}, state=robot.state())
+    planner = OpenAI(base_url=infer.planner_url, api_key="EMPTY")
+    messages = [{"role": "user", "content": "把黑碗放到白盘子上。"}]
 
-    pt = infer.grounder.ground(rgb, query="black bowl", mode="manipulation")
-    seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
-    target_xyz = robot.pixel_to_3d(pt.point_xy, depth)
+    while not robot.is_done():
+        # 1. Planner 决定下一步工具调用（locate_object / grasp / place）
+        msg = planner.chat.completions.create(model="planner", messages=messages, tools=ROBOT_TOOLS).choices[0].message
+        tc = msg.tool_calls[0]
+        args = json.loads(tc.function.arguments)
 
-    if robot.step_toward(target_xyz):  # 若目标移动，中止并立刻重规划
-        infer.sessions.abort("ep-0", role="planner", reason="target_shifted")
-    infer.sessions.evict("ep-0", episode_id="ep-0", mode="whole_round")
+        # 2. 分发执行：视觉工具走 RUAInfer 感知模型，动作工具驱动真机/仿真机械臂
+        if tc.function.name == "locate_object":
+            rgb = robot.get_camera_rgb()
+            pt = infer.grounder.ground(rgb, query=args["query"])
+            seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+            result = {"point_xy": pt.point_xy, "box_xyxy": seg.boxes_xyxy[0]}
+        elif tc.function.name == "grasp":
+            result = robot.grasp(args["point_xy"], args["box_xyxy"])
+        elif tc.function.name == "place":
+            result = robot.place(args["point_xy"])
+
+        # 3. 将工具结果回传 Planner，进入下一轮决策
+        messages += [msg, {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}]
+
+    infer.sessions.evict("ep-0")  # 任务完成后清理当前回合 KV Cache
 ```
 
 ```bash
-# 直接在 CPU 上运行完整的“定位 -> 扰动重规划 -> 抓取 -> 放置”闭环示例：
+# 直接在 CPU 上跑通完整 4 步（定位 -> 抓取 -> 再定位 -> 放置）Tool-Calling 闭环：
 python examples/minimal_rua_agent.py --sim-only
 ```
 
