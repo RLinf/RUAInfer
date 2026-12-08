@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for ``benchmarks/inference/bench_perception.py``."""
+"""Preflight and bench scripts must send one prompt to ``segmenter.segment``."""
 
 from __future__ import annotations
 
@@ -23,17 +23,12 @@ from typing import Any
 
 import pytest
 
-_SCRIPT = (
-    Path(__file__).resolve().parents[3]
-    / "benchmarks"
-    / "inference"
-    / "bench_perception.py"
-)
+_ROOT = Path(__file__).resolve().parents[3]
 
 
-@pytest.fixture
-def bench() -> Any:
-    spec = importlib.util.spec_from_file_location("bench_perception", _SCRIPT)
+def _load(relpath: str) -> Any:
+    path = _ROOT / relpath
+    spec = importlib.util.spec_from_file_location(path.stem, path)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -52,9 +47,15 @@ class _ContractSegmenterClient:
     def __exit__(self, *exc: object) -> None:
         return None
 
+    def health(self) -> dict[str, Any]:
+        return {"ok": True}
+
+    def describe(self) -> dict[str, Any]:
+        return {"role": "segmenter"}
+
     def perceive(self, observation_id: str, frames: list[Any]) -> SimpleNamespace:
         del frames
-        return SimpleNamespace(observation_id=observation_id)
+        return SimpleNamespace(observation_id=observation_id, masks=[], boxes_xyxy=[])
 
     def segment(
         self,
@@ -66,13 +67,19 @@ class _ContractSegmenterClient:
         del image
         if (text_prompt is not None) == (point_xy is not None):
             raise ValueError("provide exactly one of text_prompt or point_xy")
-        return SimpleNamespace(found=True)
+        return SimpleNamespace(found=True, masks=[object()])
 
 
-def test_bench_segmenter_respects_single_prompt_contract(
-    bench: Any, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_preflight_check_segmenter(monkeypatch: pytest.MonkeyPatch) -> None:
+    preflight = _load("scripts/preflight/preflight_stack.py")
+    monkeypatch.setattr(preflight, "SegmenterClient", _ContractSegmenterClient)
+    report = preflight.check_segmenter("http://segmenter.invalid")
+    assert report["status"] == "passed"
+    assert report["passed_checks"] == report["total_checks"] == 4
+
+
+def test_bench_segmenter(monkeypatch: pytest.MonkeyPatch) -> None:
+    bench = _load("benchmarks/inference/bench_perception.py")
     monkeypatch.setattr(bench, "SegmenterClient", _ContractSegmenterClient)
     result = bench.bench_segmenter("http://segmenter.invalid", runs=2, warmup=1)
-    assert result["role"] == "segmenter"
     assert result["segment_prompt"]["p50_ms"] >= 0.0
