@@ -315,7 +315,7 @@ def check_segmenter(
         )
 
         t0 = time.perf_counter()
-        seg = client.segment(frame0, text_prompt="bowl", point_xy=[170.0, 190.0])
+        seg = client.segment(frame0, point_xy=[170.0, 190.0])
         checks.append(
             {
                 "name": "segmenter_segment",
