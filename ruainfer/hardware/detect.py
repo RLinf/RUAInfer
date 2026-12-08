@@ -106,12 +106,15 @@ def _query_torch_cuda() -> tuple[bool, list[GpuDeviceInfo]]:
         gpus: list[GpuDeviceInfo] = []
         for idx in range(torch.cuda.device_count()):
             props = torch.cuda.get_device_properties(idx)
+            # ROCm reports a generic marketing name; the gfx target is the stable identifier.
+            gcn_arch = getattr(props, "gcnArchName", "") if torch.version.hip else ""
             gpus.append(
                 GpuDeviceInfo(
                     index=idx,
                     name=str(props.name),
                     memory_total_mb=int(props.total_memory // (1024 * 1024)),
-                    compute_capability=f"{props.major}.{props.minor}",
+                    compute_capability=gcn_arch.split(":")[0]
+                    or f"{props.major}.{props.minor}",
                 )
             )
         return True, gpus
@@ -141,6 +144,11 @@ def infer_profile_name(gpus: Sequence[GpuDeviceInfo]) -> str | None:
         return "a800"
     if "4090" in joined:
         return "rtx4090"
+    if "MI325" in joined or any(
+        gpu.compute_capability == "gfx942" and gpu.memory_total_mb >= 250 * 1024
+        for gpu in gpus
+    ):
+        return "mi325x"
     return None
 
 

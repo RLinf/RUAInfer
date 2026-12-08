@@ -269,13 +269,15 @@ class MolmoAdapter(ModelAdapter):
         max_crops = self.config.engine_args.get("max_crops")
         checkpoint = prepare_max_crops_overlay(self.model_id, max_crops)
         local_only = bool(self.config.engine_args.get("local_files_only", True))
+        # transformers>=5 ships Molmo2 natively and rejects the checkpoint's 4.x remote code.
+        remote_code = bool(self.config.engine_args.get("trust_remote_code", True))
         self._processor = AutoProcessor.from_pretrained(
-            checkpoint, trust_remote_code=True, local_files_only=local_only
+            checkpoint, trust_remote_code=remote_code, local_files_only=local_only
         )
         self._model = (
             AutoModelForImageTextToText.from_pretrained(
                 checkpoint,
-                trust_remote_code=True,
+                trust_remote_code=remote_code,
                 local_files_only=local_only,
                 dtype=torch.bfloat16,
             )

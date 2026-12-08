@@ -20,6 +20,7 @@ import argparse
 import inspect
 import json
 import logging
+import os
 import signal
 import sys
 import threading
@@ -561,7 +562,7 @@ class StackLauncher:
                 ProcessSpec(
                     name=str(proc_dict["role"]),
                     command=list(proc_dict["command"]),
-                    env=dict(proc_dict["env"]),
+                    env={**os.environ, **proc_dict["env"]},
                     healthcheck_url=str(proc_dict["healthcheck_url"]),
                     log_path=log_path,
                     match_token=str(proc_dict["model_id"]),

@@ -17,6 +17,8 @@
 from __future__ import annotations
 
 import subprocess
+import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -33,7 +35,7 @@ from ruainfer.hardware import (
 
 def test_static_hardware_profiles() -> None:
     names = [p.name for p in list_hardware_profiles()]
-    assert set(names) == {"a800", "b300", "domestic", "h100", "rtx4090"}
+    assert set(names) == {"a800", "b300", "domestic", "h100", "mi325x", "rtx4090"}
 
     a800 = get_hardware_profile("a800")
     assert a800.max_gpus == 8
@@ -84,6 +86,36 @@ def test_detect_gpus_from_nvidia_smi(monkeypatch: pytest.MonkeyPatch) -> None:
         uuid="GPU-1234",
     )
     assert infer_profile_name(gpus) == "b300"
+
+
+def test_detect_gpus_from_rocm_torch(monkeypatch: pytest.MonkeyPatch) -> None:
+    props = SimpleNamespace(
+        name="AMD Radeon Graphics",
+        total_memory=261824 * 1024 * 1024,
+        major=9,
+        minor=4,
+        gcnArchName="gfx942:sramecc+:xnack-",
+    )
+    fake_torch = SimpleNamespace(
+        version=SimpleNamespace(hip="7.1"),
+        cuda=SimpleNamespace(
+            is_available=lambda: True,
+            device_count=lambda: 1,
+            get_device_properties=lambda idx: props,
+        ),
+    )
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    monkeypatch.setattr("ruainfer.hardware.detect.find_spec", lambda _: object())
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    gpus = detect_gpus()
+    assert gpus[0].compute_capability == "gfx942"
+    assert infer_profile_name(gpus) == "mi325x"
+
+    mi300x = GpuDeviceInfo(
+        index=0, name=props.name, memory_total_mb=196608, compute_capability="gfx942"
+    )
+    assert infer_profile_name([mi300x]) is None
 
 
 def test_detect_gpus_cpu_only(monkeypatch: pytest.MonkeyPatch) -> None:

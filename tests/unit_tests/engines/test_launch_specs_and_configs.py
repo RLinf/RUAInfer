@@ -51,6 +51,7 @@ def test_all_yaml_configs_load_and_validate() -> None:
         "b300.yaml",
         "domestic.yaml",
         "h100.yaml",
+        "mi325x.yaml",
         "rtx4090.yaml",
     }
     for hw_path in hw_files:
@@ -68,7 +69,7 @@ def test_all_yaml_configs_load_and_validate() -> None:
         assert mc.model_id
 
     stack_files = sorted((CONFIGS_DIR / "stacks").rglob("*.yaml"))
-    assert len(stack_files) == 4
+    assert len(stack_files) == 5
     for s_path in stack_files:
         sc = RUAInferConfig.from_yaml(s_path).stack
         assert sc.models
