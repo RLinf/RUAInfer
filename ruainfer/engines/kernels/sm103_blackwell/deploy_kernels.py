@@ -16,6 +16,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..sm120_rtx.gpu_backend import (
+    Rtx5090Nvfp4Fp8KvDeployGpuBackend,
+    RtxPro6000Nvfp4Bf16KvDeployGpuBackend,
+    RtxPro6000Nvfp4Fp8KvDeployGpuBackend,
+)
 from .blackwell.gpu_backend import (
     BlackwellBf16DeployGpuBackend,
     BlackwellNvfp4DeployGpuBackend,
@@ -24,11 +29,6 @@ from .gpu_backend import DeployGpuBackend
 from .kernels import DeployKernels
 from .logging_utils import get_logger
 from .memory_plan import MemoryPlan
-from .rtx_blackwell.gpu_backend import (
-    Rtx5090Nvfp4Fp8KvDeployGpuBackend,
-    RtxPro6000Nvfp4Bf16KvDeployGpuBackend,
-    RtxPro6000Nvfp4Fp8KvDeployGpuBackend,
-)
 from .vllm_gpu_backend import VllmGpuBackend
 
 if TYPE_CHECKING:  # annotations only

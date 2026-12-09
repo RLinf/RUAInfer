@@ -29,9 +29,10 @@ from vllm.v1.worker.gpu.model_states.mamba_hybrid import MambaHybridModelState
 from vllm.v1.worker.gpu.sample.output import SamplerOutput
 from vllm.v1.worker.gpu.sample.states import NO_LOGPROBS
 
-from ....logging_utils import get_logger
+from ruainfer.engines.kernels.sm103_blackwell.logging_utils import get_logger
+
 from .draft import INT32_BYTES, DraftLaunch
-from .extension import RtxPro6000Nvfp4Extension
+from .extension import Rtx5090Nvfp4Fp8KvExtension
 from .schedule import NT, SS_HOST
 from .step import DecodeStep, ModelView
 
@@ -175,7 +176,7 @@ class LaunchedOutput(AsyncOutput):
         self.copy_event = torch.cuda.Event(blocking=True)  # recorded by copy_slot only
 
     def get_output(self) -> ModelRunnerOutput:
-        if self.seq is None or not RtxPro6000Nvfp4Extension.ops().wait_flag(
+        if self.seq is None or not Rtx5090Nvfp4Fp8KvExtension.ops().wait_flag(
             self.step.ss_flags, self.slot, self.seq, self.WAIT_US
         ):
             self.copy_slot()

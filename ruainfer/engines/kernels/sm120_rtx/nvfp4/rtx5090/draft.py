@@ -26,7 +26,8 @@ from vllm import _custom_ops as vllm_ops
 from vllm.model_executor.layers.linear import LinearMethodBase
 from vllm.v1.worker.gpu.model_runner import GPUModelRunner
 
-from ....logging_utils import get_logger
+from ruainfer.engines.kernels.sm103_blackwell.logging_utils import get_logger
+
 from .extension import Rtx5090Nvfp4Fp8KvExtension
 from .quant import (
     ATOM_BLOCKS,

@@ -16,11 +16,11 @@ from typing import ClassVar
 
 import torch
 
-from ....cuda_extension import CudaExtension
+from ruainfer.engines.kernels.sm103_blackwell.cuda_extension import CudaExtension
 
 
 class RtxPro6000Nvfp4Extension(CudaExtension):
-    """The RTX PRO 6000's decode megakernel (rtx_blackwell/nvfp4/rtxpro6000/csrc/): one build per KV cache dtype (the
+    """The RTX PRO 6000's decode megakernel (sm120_rtx/nvfp4/rtxpro6000/csrc/): one build per KV cache dtype (the
     subclasses), each an op namespace of its own, built at first use."""
 
     # no fast math: the kernel reproduces the lowerings of the kernels it replaces

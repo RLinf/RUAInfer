@@ -21,8 +21,9 @@ from typing import TYPE_CHECKING
 import numpy as np
 import torch
 
-from ....logging_utils import get_logger
-from .extension import Rtx5090Nvfp4Fp8KvExtension
+from ruainfer.engines.kernels.sm103_blackwell.logging_utils import get_logger
+
+from .extension import RtxPro6000Nvfp4Extension
 from .schedule import (
     INSTR,
     K_NORM,
@@ -211,7 +212,7 @@ class AttentionCore:
             self.kb_tokens,
         )
 
-        return Rtx5090Nvfp4Fp8KvExtension.loaded().kv_cache_bytes(
+        return RtxPro6000Nvfp4Extension.loaded().kv_cache_bytes(
             self.kv_cache, Schedule.ATT_HKV, Schedule.ATT_KV_ROW_ELEMS
         )
 
@@ -280,7 +281,7 @@ class ModelView:
                 assert rotary.rotary_dim == ROTARY_DIM and rotary.is_neox_style
                 name = attention.attn.layer_name
                 kv_cache = context[name].kv_cache
-                Rtx5090Nvfp4Fp8KvExtension.loaded().check_kv_scales(attention.attn)
+                RtxPro6000Nvfp4Extension.loaded().check_kv_scales(attention.attn)
                 core = AttentionCore(
                     qkv=Fp8Linear.from_vllm(attention.qkv_proj),
                     o_proj=Fp8Linear.from_vllm(attention.o_proj),
@@ -990,9 +991,9 @@ class DecodeStep:
             tensors = self.fused_tensors
 
         run_op = (
-            Rtx5090Nvfp4Fp8KvExtension.ops().run
+            RtxPro6000Nvfp4Extension.ops().run
             if draft_words is None
-            else Rtx5090Nvfp4Fp8KvExtension.ops().run_fused
+            else RtxPro6000Nvfp4Extension.ops().run_fused
         )
         run_op(
             tensors["instrs"],

@@ -17,18 +17,38 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, ClassVar
 
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.manifest import RoleEndpoint
 from ruainfer.core.roles import ModelRole, RoleProtocol
-from ruainfer.media.pipeline import IngressMediaPipeline
+from ruainfer.media.image_io import decode_image_rgb
+from ruainfer.media.shm_store import (
+    ShmMediaStore,
+    get_default_shm_store,
+    is_shm_media_uri,
+)
 from ruainfer.models.base import ModelAdapter
 from ruainfer.session.observation_store import parse_frame_ref
 from ruainfer.utils.rpc.rpc import RpcServer
 
-_SHARED_MEDIA_PIPELINE = IngressMediaPipeline()
+
+def _resolve_ref_with_stores(
+    obs_key: str,
+    shm_key: Any,
+    observation_store: Any | None,
+    shm_store: ShmMediaStore,
+) -> Any:
+    if observation_store is not None:
+        try:
+            return observation_store.resolve_rgb(obs_key)
+        except KeyError:
+            if shm_store.exists(shm_key):
+                return shm_store.resolve_rgb(shm_key)
+            raise
+    return shm_store.resolve_rgb(shm_key)
 
 
 def resolve_gateway_image(
@@ -36,20 +56,32 @@ def resolve_gateway_image(
     *,
     frame_ref: str | None = None,
     observation_store: Any | None = None,
+    shm_store: ShmMediaStore | None = None,
 ) -> Any:
-    """Resolve ``frame_ref`` or ``ruainfer://frame/<id>`` URI to an RGB ndarray."""
-    ref = frame_ref or parse_frame_ref(image)
-    if ref is not None:
-        if observation_store is None:
-            raise ValueError(
-                f"frame_ref {ref!r} provided but no ObservationStore is attached"
+    """Resolve ``frame_ref``, ``shm://``, ``file:///dev/shm/...``, or encoded image to RGB ndarray."""
+    store = shm_store if shm_store is not None else get_default_shm_store()
+
+    if frame_ref is not None:
+        can_try_obs = not is_shm_media_uri(frame_ref) or str(
+            frame_ref
+        ).strip().startswith("ruainfer://frame/")
+        if can_try_obs:
+            return _resolve_ref_with_stores(
+                frame_ref, frame_ref, observation_store, store
             )
-        return observation_store.resolve_rgb(ref)
+        return store.resolve_rgb(frame_ref)
+
+    parsed_ref = parse_frame_ref(image)
+    if parsed_ref is not None:
+        return _resolve_ref_with_stores(parsed_ref, image, observation_store, store)
+
+    if is_shm_media_uri(image):
+        return store.resolve_rgb(image)
+
     if image is None:
         raise ValueError("either 'image' or 'frame_ref' must be provided")
-    if isinstance(image, (bytes, bytearray, memoryview, str)):
-        frame = _SHARED_MEDIA_PIPELINE.ingest(image)
-        return _SHARED_MEDIA_PIPELINE.to_rgb_array(frame)
+    if isinstance(image, (bytes, bytearray, memoryview, str, Mapping)):
+        return decode_image_rgb(image)
     return image
 
 

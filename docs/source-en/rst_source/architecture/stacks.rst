@@ -12,7 +12,7 @@ RUAInfer organizes multi-model deployments through ``RUAStack`` definitions (``r
 Model Adapters & Engine Backends
 ----------------------------------
 
-- **Model Adapters (``ruainfer/models/``)**: ``qwen_vlm.py``, ``molmo.py``, ``fast_perception.py``, ``sam3.py``, and ``_template.py``. Adapters translate pure role payloads (``[x, y]``, ``[x1, y1, x2, y2]``) to underlying model inputs without leaking model-specific names or inverted coordinates.
+- **Model Adapters (``ruainfer/models/``)**: ``qwen_vlm.py``, ``molmo/``, ``perception_common.py``, ``fast_perception.py``, ``sam3.py``, and ``_template.py``. Adapters translate pure role payloads (``[x, y]``, ``[x1, y1, x2, y2]``) to underlying model inputs without leaking model-specific names or inverted coordinates.
 - **Engine Backends (``ruainfer/engines/``)**:
 
   - ``vllm`` (``ruainfer/engines/vllm/``): Default production serving engine across A800, H100, and B300 (DFlash2, MTP1/3/5, ``point_ngram``, ``AsyncLLM``, ``runner="pooling"``, CUDA Graph hooks).

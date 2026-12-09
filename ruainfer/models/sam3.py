@@ -27,11 +27,11 @@ import numpy as np
 
 from ruainfer.core.config import ModelConfig
 from ruainfer.core.roles import ModelRole
+from ruainfer.media.image_io import decode_image_rgb
 from ruainfer.models.base import ModelAdapter
-from ruainfer.models.fast_perception import (
+from ruainfer.models.perception_common import (
     DEFAULT_ALLOWED_CATEGORIES,
     decode_bool_mask,
-    decode_image_rgb,
     image_sector,
     mask_to_box_xyxy,
 )

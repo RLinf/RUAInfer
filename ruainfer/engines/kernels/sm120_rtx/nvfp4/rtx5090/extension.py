@@ -14,11 +14,11 @@
 
 import torch
 
-from ....cuda_extension import CudaExtension
+from ruainfer.engines.kernels.sm103_blackwell.cuda_extension import CudaExtension
 
 
 class Rtx5090Nvfp4Fp8KvExtension(CudaExtension):
-    """The RTX 5090's decode megakernel (rtx_blackwell/nvfp4/rtx5090/csrc/), on an FP8 e4m3 KV cache, as
+    """The RTX 5090's decode megakernel (sm120_rtx/nvfp4/rtx5090/csrc/), on an FP8 e4m3 KV cache, as
     torch.ops.rpent_deploy_rtx_blackwell_nvfp4, built at first use."""
 
     OP_NAMESPACE = "rpent_deploy_rtx_blackwell_nvfp4"

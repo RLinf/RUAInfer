@@ -64,4 +64,4 @@ RUA 专属推理基建能力与演进路线
 致谢与参考项目
 --------------
 
-RUAInfer 明确区分上游开源组件与自身工程贡献：其中 ``ruainfer/engines/kernels/sm103_blackwell/`` 直接集成并适配自 **PEAR**（`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_，Apache-2.0，提供 Blackwell SM103a/SM120 Persistent Megakernel）、 **RPent** 、 **vLLM** 、 **SGLang** 、 **Strata9** （端侧推理引擎目标）、 **DFlash / DFlash2** 、 **Four-Six** 、 **FlashInfer** 以及上游基座与感知模型（ **Qwen3.8** 、 **Molmo 2** 、 **FastSAM** 、 **SigLIP 2** 与 **SAM 3** ）。完整归属说明请见仓库根目录 ``NOTICE`` 与 ``CITATION.cff`` 。
+RUAInfer 明确区分上游开源组件与自身工程贡献：其中 ``ruainfer/engines/kernels/sm103_blackwell/`` 与 ``ruainfer/engines/kernels/sm120_rtx/`` 直接集成并适配自 **PEAR**（`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_，Apache-2.0，提供 Blackwell SM103a/SM120 Persistent Megakernel）、 **RPent** 、 **vLLM** 、 **SGLang** 、 **Strata9** （端侧推理引擎目标）、 **DFlash / DFlash2** 、 **Four-Six** 、 **FlashInfer** 以及上游基座与感知模型（ **Qwen3.8** 、 **Molmo 2** 、 **FastSAM** 、 **SigLIP 2** 与 **SAM 3** ）。完整归属说明请见仓库根目录 ``NOTICE`` 与 ``CITATION.cff`` 。

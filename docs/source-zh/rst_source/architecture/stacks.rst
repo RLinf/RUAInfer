@@ -12,7 +12,7 @@ RUAInfer 通过 ``RUAStack`` （ ``ruainfer/stacks/`` ）编排多模型推理�
 模型适配器与推理后端
 ----------------------
 
-- **模型适配器（ ``ruainfer/models/``）** ：包含 ``qwen_vlm.py``、``molmo.py``、``fast_perception.py``、``sam3.py`` 与 ``_template.py``，负责将纯角色请求（ ``[x, y]``、``[x1, y1, x2, y2]`` ）映射到底层模型接口。
+- **模型适配器（ ``ruainfer/models/``）** ：包含 ``qwen_vlm.py``、``molmo/``、``perception_common.py``、``fast_perception.py``、``sam3.py`` 与 ``_template.py``，负责将纯角色请求（ ``[x, y]``、``[x1, y1, x2, y2]`` ）映射到底层模型接口。
 - **推理后端（ ``ruainfer/engines/`` ）** ：
 
   - ``vllm`` （ ``ruainfer/engines/vllm/``）：A800、H100 与 B300 的默认生产引擎，支持 DFlash2、MTP1/3/5、``point_ngram``、``AsyncLLM``、``runner="pooling"`` 与 CUDA Graph 钩子。

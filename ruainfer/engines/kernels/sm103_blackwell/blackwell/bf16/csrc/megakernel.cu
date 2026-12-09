@@ -5,7 +5,7 @@
 #include <thread>
 #include <cuda.h>
 #include <cudaTypedefs.h>
-#ifndef RPENT_DEVICE_ONLY  // defined for a device-only cubin, without the torch host code
+#ifndef RUAINFER_DEVICE_ONLY  // defined for a device-only cubin, without the torch host code
 #include <torch/extension.h>
 #include <ATen/cuda/CUDAContext.h>
 #include <c10/cuda/CUDAGuard.h>
@@ -649,7 +649,7 @@ __device__ __forceinline__ void silu_bf16_tile(const OpDesc& d, uint32_t mt, int
     const float own_sum = is_up ? v[2 * k + 1] : v[2 * k], other_sum = xchg[o * NT + 2 * k + (is_up ? 1 : 0)];
     const float g = bf16_round(alpha * (is_up ? other_sum : own_sum)),
                 u = bf16_round(alpha * (is_up ? own_sum : other_sum));
-#ifdef MK_NEG_ACT  // a numerical negative control (-DMK_NEG_ACT=n in RPENT_DEPLOY_EXTRA_CUDA_FLAGS): every MLP
+#ifdef MK_NEG_ACT  // a numerical negative control (-DMK_NEG_ACT=n in RUAINFER_DEPLOY_EXTRA_CUDA_FLAGS): every MLP
                    // activation scaled by 1 + 2^-n, deterministically, in the same dtypes
     const uint16_t hv = __bfloat16_as_ushort(__float2bfloat16(silu_f32(g) * u * (1.0f + exp2f(-(float)MK_NEG_ACT))));
 #else
@@ -3487,7 +3487,7 @@ __global__ void __cluster_dims__(2, 1, 1) __launch_bounds__(NTHREADS, 1) mk_main
 
 }  // namespace mk
 
-#ifndef RPENT_DEVICE_ONLY
+#ifndef RUAINFER_DEVICE_ONLY
 // ------------------------------------------------------------------------------------------------ host
 // One verify step: the schedule's launch over nsm CTAs.
 void mk_run(torch::Tensor instrs, torch::Tensor sm_off, torch::Tensor descs, torch::Tensor counters, torch::Tensor ctr_count,
@@ -3587,4 +3587,4 @@ TORCH_LIBRARY_IMPL(rpent_deploy_blackwell_bf16, CompositeExplicitAutograd, m) {
   m.impl("make_tmap", &mk_make_tmap);
   m.impl("wait_flag", &mk_wait_flag);
 }
-#endif  // RPENT_DEVICE_ONLY
+#endif  // RUAINFER_DEVICE_ONLY

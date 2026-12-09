@@ -37,13 +37,14 @@ from ruainfer.engines import (
     list_engines,
     register_engine,
 )
-from ruainfer.engines.kernels import sm90_hopper, sm103_blackwell
+from ruainfer.engines.kernels import sm90_hopper, sm103_blackwell, sm120_rtx
 
 
 def test_pure_cpu_lazy_imports() -> None:
     """Importing engine and kernel packages must not eagerly load GPU libraries."""
     assert hasattr(sm90_hopper, "__all__")
     assert hasattr(sm103_blackwell, "__all__")
+    assert hasattr(sm120_rtx, "__all__")
     assert VllmEngineBackend.name == "vllm"
     assert SGLangEngineBackend.name == "sglang"
     assert PyTorchEngineBackend.name == "pytorch"

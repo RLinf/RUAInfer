@@ -332,7 +332,7 @@ __global__ void __launch_bounds__(LP_THREADS) topk_logprobs_kernel(const T* logi
 
 }  // namespace mk
 
-#ifndef RPENT_DEVICE_ONLY  // the torch host code (left out of a device-only cubin)
+#ifndef RUAINFER_DEVICE_ONLY  // the torch host code (left out of a device-only cubin)
 // The op: logits [B, V] (bf16 or fp32, 16-byte aligned rows), the sampled token per row, the workspace (partials, row
 // counters at zero) and the CTAs per row asked for (raised to what a chunk's smem holds); its outputs ids and logprobs
 // [B, 1 + k], ranks [B]
@@ -362,4 +362,4 @@ inline void mk_topk_logprobs(torch::Tensor logits, torch::Tensor sampled, torch:
         ids.data_ptr<int64_t>(), logprobs.data_ptr<float>(), ranks.data_ptr<int64_t>());
   C10_CUDA_KERNEL_LAUNCH_CHECK();
 }
-#endif  // RPENT_DEVICE_ONLY
+#endif  // RUAINFER_DEVICE_ONLY

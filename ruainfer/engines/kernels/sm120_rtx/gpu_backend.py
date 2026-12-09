@@ -22,9 +22,14 @@ from typing import TYPE_CHECKING, ClassVar
 import vllm.envs
 from vllm.platforms import current_platform
 
-from ..cuda_extension import CudaExtension
-from ..gpu_backend import DeployGpuBackend, Fp8KvCacheMixin, Nvfp4CheckpointMixin
-from ..gpu_generation import GpuGeneration
+from ruainfer.engines.kernels.sm103_blackwell.cuda_extension import CudaExtension
+from ruainfer.engines.kernels.sm103_blackwell.gpu_backend import (
+    DeployGpuBackend,
+    Fp8KvCacheMixin,
+    Nvfp4CheckpointMixin,
+)
+from ruainfer.engines.kernels.sm103_blackwell.gpu_generation import GpuGeneration
+
 from .nvfp4.rtx5090.draft import DraftLaunch as Rtx5090DraftLaunch
 from .nvfp4.rtx5090.extension import Rtx5090Nvfp4Fp8KvExtension
 from .nvfp4.rtx5090.runner import DecodeLaunch as Rtx5090DecodeLaunch
@@ -81,7 +86,7 @@ class RtxBlackwellDeployGpuBackend(DeployGpuBackend):
 class RtxBlackwellNvfp4DeployGpuBackend(
     Nvfp4CheckpointMixin, RtxBlackwellDeployGpuBackend
 ):
-    """The megakernels of ModelOpt's NVFP4 / FP8 export (rtx_blackwell/nvfp4/): a subclass per GPU, with the megakernel
+    """The megakernels of ModelOpt's NVFP4 / FP8 export (sm120_rtx/nvfp4/): a subclass per GPU, with the megakernel
     of its package, and per KV cache dtype of that megakernel's builds."""
 
     # the compiled graphs' cache root under vLLM's, keyed by the GPUs' packages' sources: the draft's projections,
@@ -92,7 +97,7 @@ class RtxBlackwellNvfp4DeployGpuBackend(
     )
     # the cache root's name before the hash: the checkpoint format's, whichever GPU (the server configures before the
     # engine's config says which backend of the GPU's generation serves)
-    COMPILE_CACHE_NAME = "rpent_deploy_rtx_blackwell_nvfp4"
+    COMPILE_CACHE_NAME = "ruainfer_sm120_rtx_nvfp4"
 
     @classmethod
     def configure_compile_cache(cls) -> None:
@@ -110,7 +115,7 @@ class RtxBlackwellNvfp4DeployGpuBackend(
 class Rtx5090Nvfp4Fp8KvDeployGpuBackend(
     Fp8KvCacheMixin, RtxBlackwellNvfp4DeployGpuBackend
 ):
-    """The RTX 5090's megakernel (rtx_blackwell/nvfp4/rtx5090/), on an FP8 KV cache: its one build."""
+    """The RTX 5090's megakernel (sm120_rtx/nvfp4/rtx5090/), on an FP8 KV cache: its one build."""
 
     GPU_NAMES = ("NVIDIA GeForce RTX 5090",)
     extension = Rtx5090Nvfp4Fp8KvExtension
@@ -119,7 +124,7 @@ class Rtx5090Nvfp4Fp8KvDeployGpuBackend(
 
 
 class RtxPro6000Nvfp4DeployGpuBackend(RtxBlackwellNvfp4DeployGpuBackend):
-    """The RTX PRO 6000's megakernel (rtx_blackwell/nvfp4/rtxpro6000/): a subclass per KV cache dtype, each with its
+    """The RTX PRO 6000's megakernel (sm120_rtx/nvfp4/rtxpro6000/): a subclass per KV cache dtype, each with its
     build."""
 
     GPU_NAMES = ("NVIDIA RTX PRO 6000 Blackwell Server Edition",)

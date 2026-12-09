@@ -110,7 +110,7 @@ class GrounderClient(_BaseRoleClient):
         image: np.ndarray | bytes | str | None = None,
         query: str = "",
         *,
-        mode: str = "point",
+        mode: str = "manipulation",
         frame_ref: str | None = None,
         timeout_s: float | None = None,
         **kwargs: Any,
