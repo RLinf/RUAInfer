@@ -51,7 +51,7 @@
 - [2026/12] 🔥 **Low-Latency Perception Acceleration (`point_ngram` & CUDA-Graphed Pooling)**: Added `point_ngram` speculative decoding for `Molmo2-8B` (**60.5 ms** warm on B300, **91.6 ms** on H100, **145.6 ms** on A800, `0 px` drift) and CUDA-Graphed `FastSAM-x + SigLIP2` pooling (**17.7 ms** parity / **29.1 ms** RPC E2E on B300 — **5.43× / 3.22×** speedup; **9.26 ms** on H100; **21.9 ms** on A800). See [Benchmarks](https://rlinf.github.io/RUAInfer/en/rst_source/benchmarks/index.html).
 - [2026/12] 🔥 **8× H100 (SM90) Fused Hopper Kernels & 8× A800 (SM80) DFlash2**: Shipped SM90 custom CUDA kernels (GDN MTP / Split-V, MNNVL AR+Norm, fused QK-Norm/MRoPE/Gate) reaching **522.1 tok/s** FP8 / **430.1 tok/s** BF16 multimodal decode (`DP=2×TP=4` up to **14,323.2 tok/s** at `c=128`), plus 8× A800 BF16 DFlash2 (`K=7`) reaching **574.5 tok/s** (`0.344 s` tool-call p50). See [Hardware Profiles & Kernels](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html).
 - [2026/12] 🔥 **RUA-Native Closed-Loop Runtime Primitives**: Added ingress media offload (`ruainfer/media/`), cross-role `frame_ref` (`ruainfer://frame/<id>`) observation ring buffer, `supersede_group` stale-drop & active stream abort, episode KV cache eviction, and dual-codec `msgpack` + `/dev/shm` zero-copy Role RPC. See [Serving Interfaces & Role Contracts](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html).
-- [2026/12] 🔥 **RPent-Lento × RUAInfer Closed-Loop Evaluation**: Paired `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps on 1× B300) reaches **47.5% (19/40)** vs. **PEAR** (`Qwen3.8-27B-PEAR` + `DFlash2`) **10.0% (4/40)** (**+37.5 pp**, **80.0%** on `LIBERO-Object`, mean observer latency **0.179 s**), alongside real-world and simulation demos. See the [Leaderboard](#leaderboard--verified-benchmarks).
+- [2026/12] 🔥 **RPent-Lento × RUAInfer 3-Seed NVFP4 Closed-Loop Evaluation**: Full 3-seed `LIBERO-Dynamic` (`0.03 m/s`, L1, `max_steps=2000`, 120 eps per system on 1× B300) reaches **49.17% (59/120, ±5.77 pp)** for **Lento-Async** (`RUAInfer NVFP4+DFlash2`, `T=0.8`, mean obs latency **0.123 s**, **70.0%** on `LIBERO-Object`) vs. **36.67% (44/120, ±9.46 pp)** for **Native PEAR** (`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`) (**+12.50 pp**, **2.41×** faster per episode: `194.9 s` vs `468.8 s`). See the [Leaderboard](#leaderboard--verified-benchmarks).
 - [2026/12] 🔥 **Initial Open-Source Release & Bilingual Docs**: Released standalone CPU core + `RUAInferClient` SDK, `Lento` stack configs (A800/H100/B300), pluggable `vLLM` / `SGLang` / `Strata9` / `PyTorch` engine registry, and online docs: [English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/).
 
 ---
@@ -233,8 +233,8 @@ Source: [`benchmarks/results/e2e/libero_dynamic_b300_baseline_120_summary.json`]
 | Hardware | Benchmark Suite | Configuration | `SR@600` (Strict) | `SR@1000` | `SR@2000` (Extended) | Mean Observer Latency | Status |
 |---|---|---|---:|---:|---:|---:|---|
 | **1× B300** | `LIBERO-Dynamic` (40 tasks × L1 × traj00 × `{0.03, 0.06, 0.09 m/s}`, 120 eps) | `RPent Async @ 69a070b` Serial Baseline (`max_steps=2000`) | **7.50%** (9/120) | **15.83%** (19/120) | **30.83%** (37/120) | `0.1724 s` (`54,428` ok, `0` err) | **Verified** |
-| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps) | **`Lento`** (`RPent-Lento × RUAInfer`) | **17.5%** (7/40) | **32.5%** (13/40) | **47.5%** (19/40) | `0.1787 s` (`18,188` ok, `0` err) | **Verified** ([summary](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json)) |
-| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps) | **`PEAR`** (`mit-han-lab/Qwen3.8-27B-PEAR` + `DFlash2`) | **7.5%** (3/40) | **10.0%** (4/40) | **10.0%** (4/40) | — | **Verified** ([summary](benchmarks/results/e2e/libero_dynamic_b300_pear_003_summary.json)) |
+| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 3 seeds × 40 = 120 eps) | **`Lento-Async`** (`RPent-Lento × RUAInfer NVFP4+DFlash2`, `T=0.8`) | — | — | **49.17%** (59/120, ±5.77pp) | `0.123 s` (`60,879` ok, `0` err) | **Verified** ([summary](benchmarks/results/e2e/libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json)) |
+| **1× B300** | `LIBERO-Dynamic` (`0.03 m/s`, L1, 3 seeds × 40 = 120 eps) | **`PEAR-Native`** (`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`) | — | — | **36.67%** (44/120, ±9.46pp) | — | **Verified** ([summary](benchmarks/results/e2e/libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json)) |
 | **1× B300** | Standard `LIBERO` / `LIBERO-PRO` (40 tasks) | RUAInfer + RPent | — | — | `TBD` | `TBD` | **`TBD`** |
 | **8× A800** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
 | **8× H100** | `LIBERO` / `LIBERO-Dynamic` | RUAInfer + RPent | `TBD` | `TBD` | `TBD` | `TBD` | **`TBD`** |
@@ -242,17 +242,17 @@ Source: [`benchmarks/results/e2e/libero_dynamic_b300_baseline_120_summary.json`]
 
 
 
-#### Per-Suite `LIBERO-Dynamic` (`0.03 m/s`, L1, 40 eps): `Lento` vs. `PEAR`
+#### Per-Suite `LIBERO-Dynamic` (`0.03 m/s`, L1, 3 Seeds × 40 = 120 eps, NVFP4): `Lento` vs. `PEAR-Native`
 
-Sources: [`libero_dynamic_b300_opt_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_opt_003_summary.json) · [`libero_dynamic_b300_pear_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_pear_003_summary.json)
+Source: [`libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json)
 
-| Suite | `Lento` `SR@2000` (`SR@1000`, Wall) | `PEAR` `SR@2000` (`SR@1000`, Wall) | Delta (`Lento − PEAR`) |
+| Suite | `Lento` `SR@2000` (Mean Wall, Sim Lat) | `PEAR-Native` `SR@2000` (Mean Wall, Sim Lat) | Delta (`Lento − PEAR`) |
 |---|---:|---:|---:|
-| **`LIBERO-Spatial`** (10 eps) | **40.0%** (4/10 · `30.0%`, `260.4 s`) | **0.0%** (0/10 · `0.0%`, `361.6 s`) | **+40.0 pp** |
-| **`LIBERO-Object`** (10 eps) | **80.0%** (8/10 · `50.0%`, `196.2 s`) | **10.0%** (1/10 · `10.0%`, `295.6 s`) | **+70.0 pp** |
-| **`LIBERO-Goal`** (10 eps) | **60.0%** (6/10 · `50.0%`, `174.2 s`) | **30.0%** (3/10 · `30.0%`, `182.7 s`) | **+30.0 pp** |
-| **`LIBERO-10`** (10 eps) | **10.0%** (1/10 · `0.0%`, `304.9 s`) | **0.0%** (0/10 · `0.0%`, `243.1 s`) | **+10.0 pp** |
-| **`Overall (4 Suites)`** (40 eps) | **47.5%** (19/40 · `32.5%`, `233.9 s`) | **10.0%** (4/40 · `10.0%`, `270.7 s`) | **+37.5 pp** |
+| **`LIBERO-Spatial`** (30 eps) | **30.00%** (9/30 · `282.0 s`, `50.3 s`) | **40.00%** (12/30 · `547.8 s`, `199.8 s`) | **−10.00 pp** |
+| **`LIBERO-Object`** (30 eps) | **70.00%** (21/30 · `142.2 s`, `30.5 s`) | **46.67%** (14/30 · `402.0 s`, `186.3 s`) | **+23.33 pp** |
+| **`LIBERO-Goal`** (30 eps) | **63.33%** (19/30 · `137.0 s`, `34.1 s`) | **43.33%** (13/30 · `371.4 s`, `178.8 s`) | **+20.00 pp** |
+| **`LIBERO-10`** (30 eps) | **33.33%** (10/30 · `218.5 s`, `54.9 s`) | **16.67%** (5/30 · `554.0 s`, `256.1 s`) | **+16.67 pp** |
+| **`Overall (4 Suites)`** (120 eps) | **49.17%** (59/120, `±5.77pp` · `194.9 s`, `42.5 s`) | **36.67%** (44/120, `±9.46pp` · `468.8 s`, `205.2 s`) | **+12.50 pp** |
 
 <details>
 <summary>B300 LIBERO-Dynamic 120-Episode Baseline Breakdown (by Speed and Suite)</summary>
@@ -271,7 +271,7 @@ Sources: [`libero_dynamic_b300_opt_003_summary.json`](benchmarks/results/e2e/lib
 
 The following measurements are currently **`TBD`** and remain to be collected and archived under `benchmarks/results/`:
 
-- [ ] **B300 (1-GPU) `LIBERO-Dynamic` high-speed `0.06/0.09 m/s` debounced Async & L2–L3 sweeps** (0.03 m/s Lento 47.5% vs PEAR 10.0% verified)
+- [ ] **B300 (1-GPU) `LIBERO-Dynamic` high-speed `0.06/0.09 m/s` debounced Async & L2–L3 sweeps** (0.03 m/s 3-seed NVFP4 Lento 49.17% vs Native PEAR 36.67% verified)
 - [ ] **B300 (1-GPU) 40-task standard `LIBERO` / `LIBERO-PRO` full suite** (archived JSON + summary)
 - [ ] **H100 (8-GPU) real `DFlash2` checkpoint benchmark** (`incoai/Qwen3.8-27B-DFlash2` / `z-lab/Qwen3.8-27B-DFlash2`, replacing dummy draft weights)
 - [ ] **A800 (8-GPU) & H100 (8-GPU) E2E `LIBERO` / `LIBERO-Dynamic` sweeps** (plus A800 3-service colocated E2E latency benchmark)

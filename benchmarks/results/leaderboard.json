@@ -402,92 +402,92 @@
     {
       "id": "e2e_libero_dynamic",
       "direction": "higher",
-      "scale_max": 90,
+      "scale_max": 80,
       "title": {
-        "en": "LIBERO-Dynamic (0.03 m/s): Lento vs. PEAR",
-        "zh": "LIBERO-Dynamic (0.03 m/s)：Lento vs. PEAR"
+        "en": "LIBERO-Dynamic (0.03 m/s, 3 Seeds): Lento vs. PEAR",
+        "zh": "LIBERO-Dynamic (0.03 m/s, 3 Seeds)：Lento vs. PEAR"
       },
       "metric_label": {
         "en": "SR@2000 ↑ (Lento / PEAR)",
         "zh": "成功率 SR@2000 ↑ (Lento / PEAR)"
       },
       "note": {
-        "en": "40 eps (4 suites x L1 x 0.03 m/s) on 1x B300: Lento 47.5% (19/40, 233.9 s, obs 0.179 s) vs. PEAR (Qwen3.8-27B-PEAR + DFlash2) 10.0% (4/40, 270.7 s). Full LIBERO-PRO: TBD.",
-        "zh": "1x B300 上 40 局（4 套件 × L1 × 0.03 m/s）：Lento 47.5%（19/40，233.9 s，obs 0.179 s）vs. PEAR（Qwen3.8-27B-PEAR + DFlash2）10.0%（4/40，270.7 s）。完整 LIBERO-PRO：TBD。"
+        "en": "120 eps per system (3 seeds x 40 eps, L1, 0.03 m/s, NVFP4+DFlash2) on 1x B300: Lento (T=0.8) 49.2% (59/120, ±5.8 pp, 194.9 s, obs 0.123 s) vs. Native PEAR 36.7% (44/120, ±9.5 pp, 468.8 s).",
+        "zh": "1x B300 上各 120 局（3 seeds × 40 局，L1，0.03 m/s，NVFP4+DFlash2）：Lento (T=0.8) 49.2%（59/120，±5.8 pp，194.9 s，obs 0.123 s）vs. 原生 PEAR 36.7%（44/120，±9.5 pp，468.8 s）。"
       },
       "bars": [
         {
-          "label": "LIBERO-Spatial (10 eps)",
+          "label": "LIBERO-Spatial (30 eps)",
           "detail": {
-            "en": "Lento 4/10 (SR@1000 30%) · PEAR 0/10",
-            "zh": "Lento 4/10 (SR@1000 30%) · PEAR 0/10"
+            "en": "Lento 9/30 (282.0 s) · PEAR 12/30 (547.8 s)",
+            "zh": "Lento 9/30 (282.0 s) · PEAR 12/30 (547.8 s)"
           },
-          "value": 40.0,
-          "value_text": "Lento 40.0%",
+          "value": 30.0,
+          "value_text": "Lento 30.0%",
           "role": "ruainfer",
           "compare": {
-            "value": 0.0,
-            "value_text": "PEAR 0.0%",
+            "value": 40.0,
+            "value_text": "PEAR 40.0%",
             "role": "baseline"
           }
         },
         {
-          "label": "LIBERO-Object (10 eps)",
+          "label": "LIBERO-Object (30 eps)",
           "detail": {
-            "en": "Lento 8/10 (SR@1000 50%) · PEAR 1/10",
-            "zh": "Lento 8/10 (SR@1000 50%) · PEAR 1/10"
+            "en": "Lento 21/30 (142.2 s) · PEAR 14/30 (402.0 s)",
+            "zh": "Lento 21/30 (142.2 s) · PEAR 14/30 (402.0 s)"
           },
-          "value": 80.0,
-          "value_text": "Lento 80.0%",
+          "value": 70.0,
+          "value_text": "Lento 70.0%",
           "role": "best",
           "compare": {
-            "value": 10.0,
-            "value_text": "PEAR 10.0%",
+            "value": 46.7,
+            "value_text": "PEAR 46.7%",
             "role": "baseline"
           }
         },
         {
-          "label": "LIBERO-Goal (10 eps)",
+          "label": "LIBERO-Goal (30 eps)",
           "detail": {
-            "en": "Lento 6/10 (SR@1000 50%) · PEAR 3/10",
-            "zh": "Lento 6/10 (SR@1000 50%) · PEAR 3/10"
+            "en": "Lento 19/30 (137.0 s) · PEAR 13/30 (371.4 s)",
+            "zh": "Lento 19/30 (137.0 s) · PEAR 13/30 (371.4 s)"
           },
-          "value": 60.0,
-          "value_text": "Lento 60.0%",
+          "value": 63.3,
+          "value_text": "Lento 63.3%",
           "role": "ruainfer",
           "compare": {
-            "value": 30.0,
-            "value_text": "PEAR 30.0%",
+            "value": 43.3,
+            "value_text": "PEAR 43.3%",
             "role": "baseline"
           }
         },
         {
-          "label": "LIBERO-10 (10 eps)",
+          "label": "LIBERO-10 (30 eps)",
           "detail": {
-            "en": "Lento 1/10 · PEAR 0/10",
-            "zh": "Lento 1/10 · PEAR 0/10"
+            "en": "Lento 10/30 (218.5 s) · PEAR 5/30 (554.0 s)",
+            "zh": "Lento 10/30 (218.5 s) · PEAR 5/30 (554.0 s)"
           },
-          "value": 10.0,
-          "value_text": "Lento 10.0%",
+          "value": 33.3,
+          "value_text": "Lento 33.3%",
           "role": "ruainfer",
           "compare": {
-            "value": 0.0,
-            "value_text": "PEAR 0.0%",
+            "value": 16.7,
+            "value_text": "PEAR 16.7%",
             "role": "baseline"
           }
         },
         {
-          "label": "Overall 4 Suites (40 eps)",
+          "label": "Overall 4 Suites (120 eps)",
           "detail": {
-            "en": "Lento 19/40 (+37.5 pp) · PEAR 4/40",
-            "zh": "Lento 19/40 (+37.5 pp) · PEAR 4/40"
+            "en": "Lento 59/120 (+12.5 pp, 2.41× faster) · PEAR 44/120",
+            "zh": "Lento 59/120 (+12.5 pp, 快 2.41×) · PEAR 44/120"
           },
-          "value": 47.5,
-          "value_text": "Lento 47.5%",
+          "value": 49.2,
+          "value_text": "Lento 49.2%",
           "role": "best",
           "compare": {
-            "value": 10.0,
-            "value_text": "PEAR 10.0%",
+            "value": 36.7,
+            "value_text": "PEAR 36.7%",
             "role": "baseline"
           }
         }
