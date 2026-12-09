@@ -11,12 +11,13 @@
 2. 导出离线量化权重（可选，B300 NVFP4）
 -----------------------------------------
 
-在 B300 单卡部署前，可使用 ``ruainfer quantize`` （或 ``scripts/quantize/`` 脚本）导出 Four-Six NVFP4 + 静态 FP8 权重：
+在 B300 单卡部署前，可使用 ``scripts/quantize/`` 脚本导出 Four-Six NVFP4 + 静态 FP8 权重：
 
 .. code-block:: bash
 
-   ruainfer quantize --role planner --model /path/to/Qwen3.8-27B \
-     --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
+   python scripts/quantize/export_qwen38_nvfp4.py \
+     --src /path/to/Qwen3.8-27B \
+     --dst /path/to/Qwen3.8-27B-NVFP4
 
 3. 启动 ``Lento`` 推理栈
 --------------------------

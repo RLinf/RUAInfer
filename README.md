@@ -90,13 +90,13 @@ cd RUAInfer
 source .venv/bin/activate
 ```
 
-For GPU serving nodes, add `--extras vllm` (or `--extras sglang`), inspect hardware with `ruainfer doctor`, download your model weights locally, and export B300 NVFP4 checkpoints if needed via `ruainfer quantize`:
+For GPU serving nodes, add `--extras vllm` (or `--extras sglang`), inspect hardware with `ruainfer doctor`, download your model weights locally, and export B300 NVFP4 checkpoints if needed via `scripts/quantize/`:
 
 ```bash
 ruainfer doctor
 
 # Optional (1x B300): quantize Qwen3.8-27B / Molmo2-8B to local NVFP4 directories
-ruainfer quantize --role planner --model /path/to/models/Qwen3.8-27B-PEAR   --method nvfp4 --output /path/to/models/Qwen3.8-27B-PEAR-NVFP4
+python scripts/quantize/export_qwen38_nvfp4.py --src /path/to/models/Qwen3.8-27B-PEAR --dst /path/to/models/Qwen3.8-27B-PEAR-NVFP4
 ```
 
 Point all model & checkpoint paths explicitly inside your stack YAML (`configs/stacks/lento/*.yaml` — no hidden downloads at runtime).

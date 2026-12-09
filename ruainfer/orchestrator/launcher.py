@@ -20,11 +20,14 @@ import argparse
 import inspect
 import json
 import logging
+import os
 import signal
+import subprocess
 import sys
 import threading
+import time
 import urllib.parse
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -47,9 +50,18 @@ from ruainfer.models.registry import create_adapter
 from ruainfer.orchestrator.eviction import EvictionCoordinator
 from ruainfer.orchestrator.metrics import RequestMetrics
 from ruainfer.orchestrator.mps import CudaMpsManager
+from ruainfer.orchestrator.state import (
+    EndpointProcessState,
+    StackRuntimeState,
+    get_log_dir,
+    load_stack_state,
+    remove_stack_state,
+    write_stack_state,
+)
 from ruainfer.orchestrator.supervisor import (
     ProcessSpec,
     ProcessSupervisor,
+    process_identity,
     watch_parent_death,
 )
 from ruainfer.session.control import SessionControlManager
@@ -243,6 +255,11 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
             self._send_json(200, res)
             return
 
+        if path == "/v1/admin/shutdown":
+            res = srv.handle_admin_shutdown(body)
+            self._send_json(200, res)
+            return
+
         self._send_json(
             404,
             {"error": {"code": "not_found", "message": f"unknown path {path!r}"}},
@@ -272,6 +289,8 @@ class ManifestHttpServer:
         observation_store: ObservationStore | None = None,
         session_control: SessionControlManager | None = None,
         role_gateways: Mapping[str, Any] | None = None,
+        on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+        auto_stop_on_shutdown: bool = True,
     ) -> None:
         self.manifest = manifest
         self.manifest.extra.setdefault(
@@ -290,6 +309,7 @@ class ManifestHttpServer:
             {
                 "observations_path": "/v1/ruainfer/observations",
                 "sessions_path": "/v1/ruainfer/sessions",
+                "admin_shutdown_path": "/v1/admin/shutdown",
             },
         )
         self.host = host
@@ -299,9 +319,42 @@ class ManifestHttpServer:
         self.observation_store = observation_store or ObservationStore()
         self.session_control = session_control or SessionControlManager()
         self.role_gateways: dict[str, Any] = dict(role_gateways or {})
+        self.on_shutdown = on_shutdown
+        self.auto_stop_on_shutdown = auto_stop_on_shutdown
         self.shm_reader = ShmReaderCache()
         self._httpd: _ManifestThreadingServer | None = None
         self._thread: threading.Thread | None = None
+        self._shutdown_requested = False
+
+    def handle_admin_shutdown(
+        self, payload: Mapping[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Trigger clean stack shutdown via ``POST /v1/admin/shutdown``."""
+        req = dict(payload or {})
+        result: dict[str, Any] = {
+            "ok": True,
+            "shutting_down": True,
+            "stack": self.manifest.stack,
+        }
+        if self._shutdown_requested:
+            return result
+        self._shutdown_requested = True
+        if self.on_shutdown is not None:
+            extra = self.on_shutdown(req)
+            if isinstance(extra, Mapping):
+                result.update(extra)
+        if self.auto_stop_on_shutdown:
+
+            def _stop_async() -> None:
+                time.sleep(0.05)
+                self.stop()
+
+            threading.Thread(
+                target=_stop_async,
+                name="ruainfer-admin-shutdown",
+                daemon=True,
+            ).start()
+        return result
 
     def handle_session_abort(
         self,
@@ -458,12 +511,20 @@ class StackLauncher:
         roles: Iterable[str] | None = None,
         python_executable: str | None = None,
         output_dir: str | Path | None = None,
+        state_dir: str | Path | None = None,
+        persist_state: bool = True,
+        on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+        auto_stop_on_shutdown: bool = True,
     ) -> None:
         self.config = config
         self.stack_name = stack_name
         self.roles = list(roles) if roles is not None else None
         self.python_executable = python_executable
         self.output_dir = Path(output_dir) if output_dir is not None else None
+        self.state_dir = Path(state_dir) if state_dir is not None else None
+        self.persist_state = persist_state
+        self.on_shutdown = on_shutdown
+        self.auto_stop_on_shutdown = auto_stop_on_shutdown
         self.stack = create_stack(config, name=stack_name)
         self.mps = CudaMpsManager.from_hardware(config.hardware)
         self.metrics = RequestMetrics(output_dir=self.output_dir)
@@ -473,6 +534,8 @@ class StackLauncher:
         self.supervisor = ProcessSupervisor(use_short_ipc=True)
         self._manifest_server: ManifestHttpServer | None = None
         self._manifest: StackManifest | None = None
+        self._state_path: Path | None = None
+        self._stop_lock = threading.Lock()
 
     @property
     def manifest(self) -> StackManifest:
@@ -485,6 +548,11 @@ class StackLauncher:
     def manifest_server(self) -> ManifestHttpServer | None:
         """Return the active ``ManifestHttpServer`` if started."""
         return self._manifest_server
+
+    @property
+    def state_path(self) -> Path | None:
+        """Return path to the persisted runtime state file, if written."""
+        return self._state_path
 
     def build_plan(self) -> dict[str, Any]:
         """Resolve engine commands, MPS env, and ``StackManifest`` without launching."""
@@ -523,8 +591,13 @@ class StackLauncher:
             "warnings": warnings,
         }
 
-    def start_manifest_only(self) -> ManifestHttpServer:
-        """Start only the discovery manifest HTTP server (used by tests or external services)."""
+    def start_manifest_only(
+        self,
+        *,
+        on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
+        auto_stop_on_shutdown: bool = True,
+    ) -> ManifestHttpServer:
+        """Start only the discovery manifest HTTP server."""
         if self._manifest_server is not None:
             return self._manifest_server
         manifest = self.stack.build_manifest(subset=self.roles)
@@ -537,8 +610,71 @@ class StackLauncher:
             eviction=self.eviction,
             observation_store=self.observation_store,
             session_control=self.session_control,
+            on_shutdown=on_shutdown,
+            auto_stop_on_shutdown=auto_stop_on_shutdown,
         ).start()
         return self._manifest_server
+
+    def _build_runtime_state(self) -> StackRuntimeState:
+        assert self._manifest_server is not None
+        manifest = self.manifest
+        gw_pid = os.getpid()
+        gw_ident = process_identity(gw_pid) or {}
+        gw_markers = (
+            [Path(sys.argv[0]).name]
+            if sys.argv and sys.argv[0] and Path(sys.argv[0]).name
+            else []
+        )
+        endpoints: list[EndpointProcessState] = []
+        for proc in self.supervisor.processes:
+            ident = proc.identity or {}
+            pid = int(ident.get("pid") or proc.pid or 0)
+            pgid = int(ident.get("pgid") or proc.pgid or pid)
+            markers = list(ident.get("cmdline_markers") or proc.spec.cmdline_markers)
+            if not markers and proc.spec.match_token:
+                markers = [proc.spec.match_token]
+            role_ep = manifest.roles.get(proc.spec.name)
+            endpoints.append(
+                EndpointProcessState(
+                    name=proc.spec.name,
+                    pid=pid,
+                    pgid=pgid,
+                    start_ticks=str(ident.get("start_ticks", "")),
+                    cmdline_markers=markers,
+                    port=proc.spec.port,
+                    url=role_ep.url if role_ep is not None else None,
+                    healthcheck_url=proc.spec.healthcheck_url or None,
+                    log_path=proc.spec.log_path,
+                    match_token=proc.spec.match_token,
+                )
+            )
+        mps_meta = (
+            {
+                "enabled": True,
+                "pipe_directory": str(self.mps.pipe_dir),
+                "log_directory": str(self.mps.log_dir),
+                "cuda_visible_devices": self.mps.cuda_visible_devices,
+            }
+            if self.config.hardware.mps.enabled
+            else {"enabled": False}
+        )
+        return StackRuntimeState(
+            name=self.stack_name or self.config.name,
+            gateway_url=self._manifest_server.url,
+            gateway_pid=gw_pid,
+            gateway_pgid=int(gw_ident.get("pgid") or os.getpgrp()),
+            gateway_start_ticks=str(gw_ident.get("start_ticks", "")),
+            gateway_cmdline_markers=gw_markers,
+            endpoints=endpoints,
+            log_dir=str(self.output_dir) if self.output_dir is not None else None,
+            mps=mps_meta,
+            shm={"root": "/dev/shm/ruainfer"},
+            config_path=(
+                str(self.config.source_path)
+                if self.config.source_path is not None
+                else None
+            ),
+        )
 
     def start(
         self, *, wait_ready: bool = True, timeout_s: float = 180.0
@@ -557,33 +693,83 @@ class StackLauncher:
             )
             if log_path is not None:
                 Path(log_path).parent.mkdir(parents=True, exist_ok=True)
+            cmd = list(proc_dict["command"])
+            is_serve_role = "--serve-role" in cmd
+            markers: list[str] = []
+            if is_serve_role:
+                markers.append("ruainfer.orchestrator.launcher")
+                role_idx = cmd.index("--serve-role")
+                if role_idx + 1 < len(cmd):
+                    markers.append(f"--serve-role {cmd[role_idx + 1]}")
+                match_token = None
+            else:
+                match_token = str(proc_dict["model_id"])
+                markers.append(match_token)
+                if "--port" in cmd:
+                    markers.append(f"--port {proc_dict['port']}")
             self.supervisor.add(
                 ProcessSpec(
                     name=str(proc_dict["role"]),
-                    command=list(proc_dict["command"]),
+                    command=cmd,
                     env=dict(proc_dict["env"]),
                     healthcheck_url=str(proc_dict["healthcheck_url"]),
                     log_path=log_path,
-                    match_token=str(proc_dict["model_id"]),
+                    match_token=match_token,
                     port=int(proc_dict["port"]),
+                    cmdline_markers=markers,
                 )
             )
         try:
             self.supervisor.start_all(wait_ready=wait_ready, timeout_s=timeout_s)
-            self.start_manifest_only()
+
+            def _default_shutdown(req: dict[str, Any]) -> dict[str, Any] | None:
+                if self.on_shutdown is not None:
+                    return self.on_shutdown(req)
+                threading.Thread(
+                    target=self._stop_after_http_flush,
+                    name="ruainfer-stack-shutdown",
+                    daemon=True,
+                ).start()
+                return None
+
+            self.start_manifest_only(
+                on_shutdown=_default_shutdown,
+                auto_stop_on_shutdown=(
+                    self.auto_stop_on_shutdown
+                    if self.on_shutdown is not None
+                    else False
+                ),
+            )
+            if self.persist_state:
+                self._state_path = write_stack_state(
+                    self._build_runtime_state(),
+                    state_dir=self.state_dir,
+                )
         except Exception:
             self.stop()
             raise
         return self.manifest
 
+    def _stop_after_http_flush(self) -> None:
+        time.sleep(0.05)
+        self.stop()
+
     def stop(self) -> None:
-        """Shut down manifest server, child processes, MPS daemon, and metrics."""
-        if self._manifest_server is not None:
-            self._manifest_server.stop()
-            self._manifest_server = None
-        self.supervisor.stop_all()
-        self.mps.stop()
-        self.metrics.close()
+        """Shut down manifest server, child processes, MPS daemon, metrics, and state."""
+        with self._stop_lock:
+            if self._manifest_server is not None:
+                self._manifest_server.stop()
+                self._manifest_server = None
+            self.supervisor.stop_all()
+            self.mps.stop()
+            self.metrics.close()
+            if self.persist_state:
+                remove_stack_state(
+                    self.stack_name or self.config.name,
+                    state_dir=self.state_dir,
+                    path=self._state_path,
+                )
+            self._state_path = None
 
     def __enter__(self) -> StackLauncher:
         return self
@@ -596,6 +782,7 @@ def _resolve_stack_config(
     cfg: StackConfig | None,
     *,
     stack: str = "lento",
+    name: str | None = None,
     hardware: str = "auto",
     host: str | None = None,
     port: int | None = None,
@@ -617,6 +804,8 @@ def _resolve_stack_config(
             else:
                 cfg = LentoStack.default_config(hw_profile)
                 cfg.name = stack
+    if name is not None:
+        cfg.name = name
     if host is not None:
         cfg.gateway_host = host
     if port is not None:
@@ -626,39 +815,169 @@ def _resolve_stack_config(
     return cfg
 
 
+def _launch_detached(
+    resolved: StackConfig,
+    *,
+    config_path: Path | None,
+    stack: str,
+    name: str | None,
+    hardware: str,
+    host: str | None,
+    port: int | None,
+    roles: list[str] | None,
+    log_dir: str | Path | None,
+    timeout_s: float,
+    state_dir: str | Path | None,
+) -> int:
+    resolved_name = name or resolved.name
+    resolved_log_dir = get_log_dir(resolved_name, log_dir)
+    resolved_log_dir.mkdir(parents=True, exist_ok=True)
+    gateway_log = resolved_log_dir / "gateway.log"
+    cmd = [
+        sys.executable,
+        "-m",
+        "ruainfer.orchestrator.launcher",
+        "--stack",
+        stack,
+        "--name",
+        resolved_name,
+        "--hardware",
+        hardware,
+        "--log-dir",
+        str(resolved_log_dir),
+        "--timeout",
+        str(timeout_s),
+    ]
+    if config_path is not None:
+        cmd.extend(["--config", str(config_path)])
+    if host is not None:
+        cmd.extend(["--host", host])
+    if port is not None:
+        cmd.extend(["--port", str(port)])
+    if roles:
+        cmd.extend(["--roles", ",".join(roles)])
+    if state_dir is not None:
+        cmd.extend(["--state-dir", str(state_dir)])
+
+    with open(gateway_log, "ab") as log_handle:
+        proc = subprocess.Popen(
+            cmd,
+            stdin=subprocess.DEVNULL,
+            stdout=log_handle,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        exit_code = proc.poll()
+        if exit_code is not None:
+            print(
+                f"error: detached stack {resolved_name!r} exited early with code "
+                f"{exit_code}; check {gateway_log}",
+                file=sys.stderr,
+            )
+            return int(exit_code) or 1
+        state = load_stack_state(resolved_name, state_dir=state_dir)
+        if state is not None and state.gateway_url:
+            try:
+                with httpx.Client(timeout=2.0, trust_env=False) as client:
+                    resp = client.get(f"{state.gateway_url.rstrip('/')}/health")
+                    if 200 <= resp.status_code < 300:
+                        print(
+                            f"RUAInfer stack {resolved_name!r} detached at "
+                            f"{state.gateway_url} (logs: {resolved_log_dir})",
+                            flush=True,
+                        )
+                        return 0
+            except httpx.HTTPError:
+                pass
+        time.sleep(0.2)
+
+    print(
+        f"error: detached stack {resolved_name!r} did not become healthy within "
+        f"{timeout_s:.1f}s; check {gateway_log}",
+        file=sys.stderr,
+    )
+    return 1
+
+
 def launch_stack(
     cfg: StackConfig | None,
     *,
     stack: str = "lento",
+    name: str | None = None,
     hardware: str = "auto",
     host: str | None = None,
     port: int | None = None,
     roles: list[str] | None = None,
+    log_dir: str | Path | None = None,
+    timeout_s: float = 120.0,
+    detach: bool = False,
     dry_run: bool = False,
     wait_ready: bool = True,
+    state_dir: str | Path | None = None,
 ) -> int:
     """Launch (or dry-run) a full RUAInfer stack until interrupted."""
     resolved = _resolve_stack_config(
-        cfg, stack=stack, hardware=hardware, host=host, port=port
+        cfg, stack=stack, name=name, hardware=hardware, host=host, port=port
     )
-    launcher = StackLauncher(resolved, stack_name=stack, roles=roles)
+    resolved_name = name or resolved.name
     if dry_run:
+        launcher = StackLauncher(
+            resolved,
+            stack_name=resolved_name,
+            roles=roles,
+            output_dir=log_dir,
+            state_dir=state_dir,
+            persist_state=False,
+        )
         plan = launcher.build_plan()
         print(json.dumps(plan, indent=2))
         return 0
 
+    if detach:
+        return _launch_detached(
+            resolved,
+            config_path=cfg.source_path if cfg is not None else None,
+            stack=stack,
+            name=resolved_name,
+            hardware=hardware,
+            host=host,
+            port=port,
+            roles=roles,
+            log_dir=log_dir,
+            timeout_s=timeout_s,
+            state_dir=state_dir,
+        )
+
+    resolved_log_dir = get_log_dir(resolved_name, log_dir)
     stop_event = threading.Event()
 
     def _on_sig(signum: int, frame: Any) -> None:  # noqa: ARG001
         stop_event.set()
 
+    def _on_admin_shutdown(req: dict[str, Any]) -> dict[str, Any] | None:
+        del req
+        stop_event.set()
+        return None
+
     signal.signal(signal.SIGINT, _on_sig)
     signal.signal(signal.SIGTERM, _on_sig)
+    launcher = StackLauncher(
+        resolved,
+        stack_name=resolved_name,
+        roles=roles,
+        output_dir=resolved_log_dir,
+        state_dir=state_dir,
+        on_shutdown=_on_admin_shutdown,
+        auto_stop_on_shutdown=False,
+    )
     with launcher:
-        launcher.start(wait_ready=wait_ready)
+        launcher.start(wait_ready=wait_ready, timeout_s=timeout_s)
         assert launcher.manifest_server is not None
         print(
-            f"RUAInfer stack {resolved.name!r} serving manifest at "
+            f"RUAInfer stack {resolved_name!r} serving manifest at "
             f"{launcher.manifest_server.manifest_url}",
             flush=True,
         )
@@ -678,11 +997,16 @@ def serve_from_args(args: argparse.Namespace) -> int:
     return launch_stack(
         cfg,
         stack=getattr(args, "stack", "lento"),
+        name=getattr(args, "name", None),
         hardware=getattr(args, "hardware", "auto"),
         host=getattr(args, "host", None),
         port=getattr(args, "port", None),
         roles=roles,
+        log_dir=getattr(args, "log_dir", None),
+        timeout_s=float(getattr(args, "timeout", 120.0)),
+        detach=bool(getattr(args, "detach", False)),
         dry_run=bool(getattr(args, "dry_run", False)),
+        state_dir=getattr(args, "state_dir", None),
     )
 
 
@@ -744,10 +1068,15 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--stack", type=str, default="lento")
+    parser.add_argument("--name", type=str, default=None)
     parser.add_argument("--hardware", type=str, default="auto")
-    parser.add_argument("--host", type=str, default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--host", type=str, default=None)
+    parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--roles", type=str, default=None)
+    parser.add_argument("--log-dir", type=Path, default=None)
+    parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument("--state-dir", type=Path, default=None)
+    parser.add_argument("--detach", "-d", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--serve-role", type=str, default=None)
     parser.add_argument("--role-config", type=str, default=None)

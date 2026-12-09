@@ -90,13 +90,13 @@ cd RUAInfer
 source .venv/bin/activate
 ```
 
-在 GPU 服务节点安装 `--extras vllm`（或 `--extras sglang`），用 `ruainfer doctor` 检测硬件，并将模型权重下载到本地目录（若部署 1× B300 NVFP4，可用 `ruainfer quantize` 导出）：
+在 GPU 服务节点安装 `--extras vllm`（或 `--extras sglang`），用 `ruainfer doctor` 检测硬件，并将模型权重下载到本地目录（若部署 1× B300 NVFP4，可用 `scripts/quantize/` 脚本导出）：
 
 ```bash
 ruainfer doctor
 
 # 可选（1× B300）：导出本地 NVFP4 权重目录
-ruainfer quantize --role planner --model /path/to/models/Qwen3.8-27B-PEAR   --method nvfp4 --output /path/to/models/Qwen3.8-27B-PEAR-NVFP4
+python scripts/quantize/export_qwen38_nvfp4.py --src /path/to/models/Qwen3.8-27B-PEAR --dst /path/to/models/Qwen3.8-27B-PEAR-NVFP4
 ```
 
 请在对应栈配置文件（`configs/stacks/lento/*.yaml`）中直接写清所有本地权重路径（默认严格本地加载，不做静默自动下载）。

@@ -17,17 +17,38 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from ruainfer.cli import doctor, quantize, serve
+from ruainfer.cli import doctor, serve, status, stop
 from ruainfer.cli import main as cli_main
+from ruainfer.core.manifest import RoleEndpoint, StackManifest
+from ruainfer.orchestrator.launcher import ManifestHttpServer
+from ruainfer.orchestrator.state import (
+    EndpointProcessState,
+    StackRuntimeState,
+    load_stack_state,
+    write_stack_state,
+)
+from ruainfer.orchestrator.supervisor import process_identity
 
 
-def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli_main.main(["version"]) == 0
+def test_cli_version_and_subcommands(capsys: pytest.CaptureFixture[str]) -> None:
+    parser = cli_main.build_parser()
+    subparsers_action = next(
+        a for a in parser._actions if getattr(a, "choices", None) is not None
+    )
+    assert set(subparsers_action.choices) == {"serve", "stop", "status", "doctor"}
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main(["--version"])
+    assert exc_info.value.code == 0
     assert "ruainfer 0.1.0" in capsys.readouterr().out
 
 
@@ -40,23 +61,9 @@ def test_cli_doctor_json(capsys: pytest.CaptureFixture[str]) -> None:
     assert all(payload["core_dependencies"].values())
 
 
-def test_cli_quantize_dry_run(capsys: pytest.CaptureFixture[str]) -> None:
-    rc = quantize.main(
-        [
-            "--role",
-            "planner",
-            "--model",
-            "Qwen/Qwen3.8-27B",
-            "--output",
-            "/tmp/out",
-            "--dry-run",
-        ]
-    )
-    assert rc == 0
-    assert "[dry-run] role=planner" in capsys.readouterr().out
-
-
-def test_cli_serve_delegates_to_launcher(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_serve_flags_and_delegation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     called: dict[str, object] = {}
 
     fake_launcher = SimpleNamespace(
@@ -64,7 +71,13 @@ def test_cli_serve_delegates_to_launcher(monkeypatch: pytest.MonkeyPatch) -> Non
             called.update(
                 {
                     "stack": args.stack,
+                    "name": args.name,
                     "hardware": args.hardware,
+                    "host": args.host,
+                    "port": args.port,
+                    "log_dir": args.log_dir,
+                    "timeout": args.timeout,
+                    "detach": args.detach,
                     "dry_run": args.dry_run,
                 }
             )
@@ -72,6 +85,137 @@ def test_cli_serve_delegates_to_launcher(monkeypatch: pytest.MonkeyPatch) -> Non
         )
     )
     monkeypatch.setitem(sys.modules, "ruainfer.orchestrator.launcher", fake_launcher)
-    rc = serve.main(["--stack", "lento", "--hardware", "b300", "--dry-run"])
+    rc = serve.main(
+        [
+            "--stack",
+            "lento",
+            "--name",
+            "demo",
+            "--hardware",
+            "b300",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "18080",
+            "--log-dir",
+            str(tmp_path / "logs"),
+            "--timeout",
+            "45.0",
+            "-d",
+            "--dry-run",
+        ]
+    )
     assert rc == 0
-    assert called == {"stack": "lento", "hardware": "b300", "dry_run": True}
+    assert called == {
+        "stack": "lento",
+        "name": "demo",
+        "hardware": "b300",
+        "host": "127.0.0.1",
+        "port": 18080,
+        "log_dir": tmp_path / "logs",
+        "timeout": 45.0,
+        "detach": True,
+        "dry_run": True,
+    }
+
+
+def test_cli_status_and_stop_lifecycle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    state_dir = tmp_path / "stacks"
+    proc = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        start_new_session=True,
+    )
+    try:
+        ident = process_identity(proc.pid)
+        assert ident is not None
+
+        shutdown_calls: list[dict[str, object]] = []
+        manifest = StackManifest(
+            stack="test-stack",
+            hardware="b300",
+            roles={
+                "planner": RoleEndpoint(
+                    url="http://127.0.0.1:26793/v1",
+                    protocol="openai_http",
+                    model_id="qwen",
+                )
+            },
+        )
+        with ManifestHttpServer(
+            manifest,
+            port=0,
+            on_shutdown=lambda req: (
+                shutdown_calls.append(req) or {"acknowledged": True}
+            ),
+            auto_stop_on_shutdown=False,
+        ) as srv:
+            state = StackRuntimeState(
+                name="test-stack",
+                gateway_url=srv.url,
+                endpoints=[
+                    EndpointProcessState(
+                        name="planner",
+                        pid=proc.pid,
+                        pgid=int(ident["pgid"]),
+                        start_ticks=str(ident["start_ticks"]),
+                        cmdline_markers=["time.sleep(60)"],
+                        port=26793,
+                    )
+                ],
+                log_dir=str(tmp_path / "logs"),
+                mps={"enabled": False},
+            )
+            write_stack_state(state, state_dir=state_dir)
+
+            rc = status.main(
+                ["--name", "test-stack", "--json", "--state-dir", str(state_dir)]
+            )
+            assert rc == 0
+            st_payload = json.loads(capsys.readouterr().out)
+            assert len(st_payload["stacks"]) == 1
+            stack_entry = st_payload["stacks"][0]
+            assert stack_entry["gateway_healthy"] is True
+            assert stack_entry["endpoints"][0]["alive"] is True
+            assert stack_entry["endpoints"][0]["owned"] is True
+
+            # Direct --gateway status probe
+            rc = status.main(
+                ["--gateway", srv.url, "--json", "--state-dir", str(state_dir)]
+            )
+            assert rc == 0
+            gw_payload = json.loads(capsys.readouterr().out)
+            assert gw_payload["stacks"][0]["gateway_healthy"] is True
+
+            # Stop triggers HTTP shutdown AND ensures pgid cleanup + state removal
+            rc = stop.main(
+                [
+                    "--name",
+                    "test-stack",
+                    "--timeout",
+                    "2.0",
+                    "--state-dir",
+                    str(state_dir),
+                ]
+            )
+            assert rc == 0
+            stop_out = json.loads(capsys.readouterr().out)
+            assert stop_out["stopped"][0]["http_shutdown_ok"] is True
+            assert stop_out["stopped"][0]["state_removed"] is True
+            assert len(shutdown_calls) == 1
+            assert load_stack_state("test-stack", state_dir=state_dir) is None
+            deadline = time.monotonic() + 5.0
+            while proc.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.05)
+            assert proc.poll() is not None
+    finally:
+        if proc.poll() is None:
+            os.killpg(proc.pid, 9)
+            proc.wait(timeout=5.0)
+
+
+def test_cli_stop_requires_target(capsys: pytest.CaptureFixture[str]) -> None:
+    rc = stop.main([])
+    assert rc == 2
+    assert "specify --name" in capsys.readouterr().err

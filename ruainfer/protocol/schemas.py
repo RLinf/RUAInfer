@@ -152,14 +152,11 @@ class PerceiveFrame:
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize to a wire-compatible dictionary."""
+        """Serialize to a wire-compatible dictionary without duplicating arrays."""
         return {
             "camera_id": self.camera_id,
-            "camera": self.camera_id,
             "image": self.image,
-            "rgb": self.image,
             "depth": self.depth,
-            "valid_depth": self.depth,
             "intrinsics": dict(self.intrinsics)
             if self.intrinsics is not None
             else None,

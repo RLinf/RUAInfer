@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""``ruainfer doctor`` / ``ruainfer-doctor`` diagnostic CLI."""
+"""``ruainfer doctor`` diagnostic CLI."""
 
 from __future__ import annotations
 
@@ -50,9 +50,9 @@ def add_doctor_arguments(parser: argparse.ArgumentParser) -> argparse.ArgumentPa
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build standalone parser for ``ruainfer-doctor``."""
+    """Build parser for ``ruainfer doctor``."""
     parser = argparse.ArgumentParser(
-        prog="ruainfer-doctor",
+        prog="ruainfer doctor",
         description="Inspect host GPU, protocol, and optional serving dependencies.",
     )
     return add_doctor_arguments(parser)
@@ -143,7 +143,7 @@ def run_doctor(args: argparse.Namespace) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run ``ruainfer-doctor``."""
+    """Run ``ruainfer doctor``."""
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     return run_doctor(args)

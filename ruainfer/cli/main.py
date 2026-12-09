@@ -21,10 +21,10 @@ import sys
 from collections.abc import Sequence
 
 from ruainfer import __version__
-from ruainfer.cli.bench import add_bench_arguments, run_bench
 from ruainfer.cli.doctor import add_doctor_arguments, run_doctor
-from ruainfer.cli.quantize import add_quantize_arguments, run_quantize
 from ruainfer.cli.serve import add_serve_arguments, run_serve
+from ruainfer.cli.status import add_status_arguments, run_status
+from ruainfer.cli.stop import add_stop_arguments, run_stop
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -42,15 +42,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     serve_parser = subparsers.add_parser(
         "serve",
-        help="Launch a RUAInfer stack or single-role service.",
+        help="Launch a RUAInfer stack.",
     )
     add_serve_arguments(serve_parser)
 
-    bench_parser = subparsers.add_parser(
-        "bench",
-        help="Run inference or E2E benchmarks.",
+    stop_parser = subparsers.add_parser(
+        "stop",
+        help="Stop a running RUAInfer stack and clean up process groups.",
     )
-    add_bench_arguments(bench_parser)
+    add_stop_arguments(stop_parser)
+
+    status_parser = subparsers.add_parser(
+        "status",
+        help="Inspect persisted RUAInfer stacks and endpoint health.",
+    )
+    add_status_arguments(status_parser)
 
     doctor_parser = subparsers.add_parser(
         "doctor",
@@ -58,13 +64,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_doctor_arguments(doctor_parser)
 
-    quantize_parser = subparsers.add_parser(
-        "quantize",
-        help="Export quantized model checkpoints (NVFP4 / FP8).",
-    )
-    add_quantize_arguments(quantize_parser)
-
-    subparsers.add_parser("version", help="Print RUAInfer version and exit.")
     return parser
 
 
@@ -77,15 +76,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "serve":
         sub_argv = raw[1:] if raw is not None else sys.argv[2:]
         return run_serve(args, sub_argv)
-    if args.command == "bench":
-        return run_bench(args)
+    if args.command == "stop":
+        return run_stop(args)
+    if args.command == "status":
+        return run_status(args)
     if args.command == "doctor":
         return run_doctor(args)
-    if args.command == "quantize":
-        return run_quantize(args)
-    if args.command == "version":
-        print(f"ruainfer {__version__}")
-        return 0
 
     parser.print_help()
     return 0
