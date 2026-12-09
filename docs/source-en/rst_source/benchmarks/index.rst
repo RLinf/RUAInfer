@@ -188,8 +188,8 @@ Per-Suite ``LIBERO-Dynamic`` (``0.03 m/s``, L1, 3 Seeds x 40 = 120 eps, NVFP4): 
    :header-rows: 1
 
    * - Suite
-     - ``Lento`` ``SR@2000`` (Mean Wall, Sim Lat)
-     - ``PEAR-Native`` ``SR@2000`` (Mean Wall, Sim Lat)
+     - ``Lento`` SR (Mean Wall, Sim Lat)
+     - ``PEAR-Native`` SR (Mean Wall, Sim Lat)
      - Delta (``Lento - PEAR``)
    * - ``LIBERO-Spatial`` (30 eps)
      - **30.00%** (9/30, ``282.0 s``, ``50.3 s``)

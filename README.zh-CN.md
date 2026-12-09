@@ -51,7 +51,7 @@
 - [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
 - [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
 - [2026/12] 🔥 **RUA 原生实时物理闭环运行时原语**：内置入口媒体流处理（`ruainfer/media/`）、跨角色 `frame_ref`（`ruainfer://frame/<id>`）观测环形缓冲、`supersede_group` 陈旧请求丢弃与在途流主动中止、Episode 级 KV Cache 驱逐，以及 `msgpack` + `/dev/shm` 零拷贝 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
-- [2026/12] 🔥 **RPent-Lento × RUAInfer 3-Seed NVFP4 闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, `max_steps=2000`, 每系统 3 seeds × 40 = 120 局）对比评测中，**Lento-Async**（`RUAInfer NVFP4+DFlash2`, `T=0.8`）`SR@2000` 达 **49.17% (59/120, ±5.77 pp)**（`LIBERO-Object` **70.0%**，Observer 均延 **0.123 s**），显著领先 **原生 PEAR**（`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`）**36.67% (44/120, ±9.46 pp)** 达 **+12.50 pp**，单局平均耗时提速 **2.41×**（`194.9 s` vs `468.8 s`）。详见[性能榜单与实测基准](#性能榜单与实测基准)。
+- [2026/12] 🔥 **RPent-Lento × RUAInfer 3-Seed NVFP4 闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, `max_steps=2000`, 每系统 3 seeds × 40 = 120 局）对比评测中，**Lento-Async**（`RUAInfer NVFP4+DFlash2`, `T=0.8`）成功率达 **49.17% (59/120, ±5.77 pp)**（`LIBERO-Object` **70.0%**，Observer 均延 **0.123 s**），显著领先 **原生 PEAR**（`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`）**36.67% (44/120, ±9.46 pp)** 达 **+12.50 pp**，单局平均耗时提速 **2.41×**（`194.9 s` vs `468.8 s`）。详见[性能榜单与实测基准](#性能榜单与实测基准)。
 - [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`Lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
 
 ---
@@ -246,7 +246,7 @@ python examples/minimal_rua_agent.py --sim-only
 
 数据来源：[`libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json)
 
-| 任务套件 (Suite) | `Lento` `SR@2000` (平均 Wall, Sim Lat) | `PEAR-Native` `SR@2000` (平均 Wall, Sim Lat) | 差值 (`Lento − PEAR`) |
+| 任务套件 (Suite) | `Lento` 成功率 (平均 Wall, Sim Lat) | `PEAR-Native` 成功率 (平均 Wall, Sim Lat) | 差值 (`Lento − PEAR`) |
 |---|---:|---:|---:|
 | **`LIBERO-Spatial`** (30 局) | **30.00%** (9/30 · `282.0 s`, `50.3 s`) | **40.00%** (12/30 · `547.8 s`, `199.8 s`) | **−10.00 pp** |
 | **`LIBERO-Object`** (30 局) | **70.00%** (21/30 · `142.2 s`, `30.5 s`) | **46.67%** (14/30 · `402.0 s`, `186.3 s`) | **+23.33 pp** |

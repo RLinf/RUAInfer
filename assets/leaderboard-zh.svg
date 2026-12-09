@@ -270,8 +270,8 @@
   <g transform="translate(670,960)">
     <rect width="620" height="375" rx="10" fill="#ffffff" stroke="#ece6f3" stroke-width="1"/>
     <rect width="620" height="4" rx="2" fill="#9464bf"/>
-    <text x="16" y="36" font-size="21">LIBERO-Dynamic (0.03 m/s, 3 Seeds)：Lento vs. PEAR</text>
-    <text x="602" y="34" text-anchor="end" class="metric-hdr">成功率 SR@2000 ↑ (Lento / PEAR)</text>
+    <text x="16" y="36" font-size="21">LIBERO-Dynamic (0.03 m/s)：Lento vs. PEAR</text>
+    <text x="602" y="34" text-anchor="end" class="metric-hdr">成功率 ↑ (Lento / PEAR)</text>
     <g transform="translate(16,68)">
       <text y="0" font-size="14">LIBERO-Spatial (30 eps)</text>
       <text y="17" class="detail">Lento 9/30 (282.0 s) · PEAR 12/30 (547.8 s)</text>

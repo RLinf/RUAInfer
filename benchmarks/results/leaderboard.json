@@ -404,12 +404,12 @@
       "direction": "higher",
       "scale_max": 80,
       "title": {
-        "en": "LIBERO-Dynamic (0.03 m/s, 3 Seeds): Lento vs. PEAR",
-        "zh": "LIBERO-Dynamic (0.03 m/s, 3 Seeds)：Lento vs. PEAR"
+        "en": "LIBERO-Dynamic (0.03 m/s): Lento vs. PEAR",
+        "zh": "LIBERO-Dynamic (0.03 m/s)：Lento vs. PEAR"
       },
       "metric_label": {
-        "en": "SR@2000 ↑ (Lento / PEAR)",
-        "zh": "成功率 SR@2000 ↑ (Lento / PEAR)"
+        "en": "SR ↑ (Lento / PEAR)",
+        "zh": "成功率 ↑ (Lento / PEAR)"
       },
       "note": {
         "en": "120 eps per system (3 seeds x 40 eps, L1, 0.03 m/s, NVFP4+DFlash2) on 1x B300: Lento (T=0.8) 49.2% (59/120, ±5.8 pp, 194.9 s, obs 0.123 s) vs. Native PEAR 36.7% (44/120, ±9.5 pp, 468.8 s).",

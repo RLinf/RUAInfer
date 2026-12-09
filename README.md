@@ -246,7 +246,7 @@ Source: [`benchmarks/results/e2e/libero_dynamic_b300_baseline_120_summary.json`]
 
 Source: [`libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json`](benchmarks/results/e2e/libero_dynamic_b300_lento_vs_pear_nvfp4_3seeds_003_summary.json)
 
-| Suite | `Lento` `SR@2000` (Mean Wall, Sim Lat) | `PEAR-Native` `SR@2000` (Mean Wall, Sim Lat) | Delta (`Lento − PEAR`) |
+| Suite | `Lento` SR (Mean Wall, Sim Lat) | `PEAR-Native` SR (Mean Wall, Sim Lat) | Delta (`Lento − PEAR`) |
 |---|---:|---:|---:|
 | **`LIBERO-Spatial`** (30 eps) | **30.00%** (9/30 · `282.0 s`, `50.3 s`) | **40.00%** (12/30 · `547.8 s`, `199.8 s`) | **−10.00 pp** |
 | **`LIBERO-Object`** (30 eps) | **70.00%** (21/30 · `142.2 s`, `30.5 s`) | **46.67%** (14/30 · `402.0 s`, `186.3 s`) | **+23.33 pp** |

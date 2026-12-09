@@ -188,8 +188,8 @@
    :header-rows: 1
 
    * - 任务套件 (Suite)
-     - ``Lento`` ``SR@2000`` (平均 Wall, Sim Lat)
-     - ``PEAR-Native`` ``SR@2000`` (平均 Wall, Sim Lat)
+     - ``Lento`` 成功率 (平均 Wall, Sim Lat)
+     - ``PEAR-Native`` 成功率 (平均 Wall, Sim Lat)
      - 差值 (``Lento - PEAR``)
    * - ``LIBERO-Spatial`` (30 局)
      - **30.00%** (9/30, ``282.0 s``, ``50.3 s``)
