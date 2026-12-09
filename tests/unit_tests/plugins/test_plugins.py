@@ -376,3 +376,40 @@ def test_top_level_plugins_dispatch_and_no_hardware_profile() -> None:
             content = py_file.read_text(encoding="utf-8")
             assert "HardwareProfile" not in content
             assert "_arch_family" not in content
+
+
+def test_runtime_probe_custom_python_exe_and_cuda_visible_devices(
+    tmp_path: Path,
+) -> None:
+    """RuntimeProbe inspects custom endpoint.python and CUDA_VISIBLE_DEVICES."""
+    import sys
+
+    wrapper = tmp_path / "fake_python.sh"
+    wrapper.write_text(
+        f'#!/usr/bin/env sh\nexec {sys.executable} "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o755)
+
+    probe = RuntimeProbe()
+    assert probe.is_python_available(str(wrapper)) is True
+    assert probe.is_module_available("json", python_exe=str(wrapper)) is True
+    assert (
+        probe.is_module_available("definitely_missing_pkg_xyz", python_exe=str(wrapper))
+        is False
+    )
+    assert probe.is_python_available(str(tmp_path / "no_such_python")) is False
+
+    # CUDA_VISIBLE_DEVICES remapping: physical GPU 2 is SM103 while GPU 0 is SM80
+    gpu_probe = RuntimeProbe(
+        available_modules=set(BLACKWELL_REQUIRED_MODULES),
+        gpu_capabilities=[(8, 0), (8, 0), (10, 3)],
+    )
+    assert gpu_probe.get_gpu_capabilities([0], cuda_visible_devices="2") == [(10, 3)]
+    assert gpu_probe.get_gpu_capabilities([2], cuda_visible_devices="2") == [(10, 3)]
+
+    ep_gpu2 = _blackwell_endpoint(
+        gpus=[0],
+        env={"CUDA_VISIBLE_DEVICES": "2"},
+    )
+    get_plugin("blackwell_megakernel").preflight_check(ep_gpu2, probe=gpu_probe)

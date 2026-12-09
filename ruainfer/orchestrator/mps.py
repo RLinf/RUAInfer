@@ -24,15 +24,12 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from ruainfer.core.config import HardwareConfig, MpsConfig
+from ruainfer.config.plan_models import MpsPlan
+from ruainfer.config.schema import MpsConfig
 
 
 class CudaMpsManager:
-    """Manage an isolated ``nvidia-cuda-mps-control`` daemon for co-located roles.
-
-    Supports any NVIDIA GPU architecture (Ampere A800, Hopper H100, Blackwell
-    B300, Ada RTX 4090, etc.) when ``hardware.mps.enabled`` is true.
-    """
+    """Manage an isolated ``nvidia-cuda-mps-control`` daemon for co-located endpoints."""
 
     def __init__(
         self,
@@ -40,19 +37,32 @@ class CudaMpsManager:
         *,
         cuda_visible_devices: str | int = "0",
     ) -> None:
-        self.config = config or MpsConfig()
+        self.config = config or MpsConfig(enabled=False)
         self.cuda_visible_devices = str(cuda_visible_devices)
         self.pipe_dir = Path(self.config.pipe_directory)
         self.log_dir = Path(self.config.log_directory)
         self._running = False
 
     @classmethod
-    def from_hardware(cls, hardware: HardwareConfig) -> CudaMpsManager:
-        """Construct a manager from a ``HardwareConfig``."""
-        gpu_spec = (
-            ",".join(str(g) for g in hardware.gpu_ids) if hardware.gpu_ids else "0"
+    def from_plan(
+        cls,
+        mps_plan: MpsPlan | None,
+        *,
+        cuda_visible_devices: str = "0",
+    ) -> CudaMpsManager:
+        """Construct a manager from a v3 ``MpsPlan`` (or disabled when ``None``)."""
+        if mps_plan is None or not mps_plan.enabled:
+            return cls(
+                MpsConfig(enabled=False), cuda_visible_devices=cuda_visible_devices
+            )
+        return cls(
+            MpsConfig(
+                enabled=True,
+                pipe_directory=mps_plan.pipe_directory,
+                log_directory=mps_plan.log_directory,
+            ),
+            cuda_visible_devices=cuda_visible_devices,
         )
-        return cls(hardware.mps, cuda_visible_devices=gpu_spec)
 
     @property
     def is_running(self) -> bool:
@@ -89,18 +99,18 @@ class CudaMpsManager:
         base_env: Mapping[str, str] | None = None,
         cuda_visible_devices: str | None = None,
     ) -> dict[str, str]:
-        """Build child-process environment for a co-located role under MPS.
+        """Build child-process environment for a co-located endpoint under MPS.
 
         Args:
-            active_thread_percentage: Optional per-role SM quota (1-100). If
-                ``None``, falls back to ``self.config.active_thread_percentage``;
-                if 100 or unset, omits ``CUDA_MPS_ACTIVE_THREAD_PERCENTAGE`` when
-                explicitly cleared, or sets it when configured < 100.
+            active_thread_percentage: Optional per-endpoint SM quota (1-100).
             base_env: Optional base environment mapping.
             cuda_visible_devices: Optional ``CUDA_VISIBLE_DEVICES`` override.
 
         Returns:
             Environment dict ready for ``subprocess.Popen``.
+
+        Raises:
+            ValueError: If ``active_thread_percentage`` is outside ``1..100``.
         """
         env = self.base_env(base_env)
         if cuda_visible_devices is not None:

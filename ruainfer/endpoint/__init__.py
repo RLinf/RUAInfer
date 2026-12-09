@@ -11,3 +11,11 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+
+"""RUAInfer v3 endpoint runtime entrypoints."""
+
+from __future__ import annotations
+
+from ruainfer.endpoint.role_worker import endpoint_to_model_config
+
+__all__ = ["endpoint_to_model_config"]

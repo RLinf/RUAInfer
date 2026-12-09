@@ -12,17 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Core roles, configuration, manifest, and exception primitives."""
+"""Core roles, model/manifest schemas, and exception primitives."""
 
 from ruainfer.core.config import (
-    HardwareConfig,
     ModelConfig,
     MpsConfig,
     QuantizationConfig,
-    RUAInferConfig,
     SpeculativeConfig,
-    StackConfig,
-    load_stack_config,
     load_yaml,
 )
 from ruainfer.core.errors import (
@@ -50,7 +46,9 @@ from ruainfer.core.roles import (
     ModelRole,
     RoleProtocol,
     default_protocol_for_role,
+    normalize_role_name,
     parse_role,
+    split_role_name,
 )
 
 __all__ = [
@@ -58,7 +56,6 @@ __all__ = [
     "BackendNotInstalledError",
     "CodecError",
     "ConfigError",
-    "HardwareConfig",
     "HardwareError",
     "MANIFEST_PATH",
     "ManifestError",
@@ -71,17 +68,16 @@ __all__ = [
     "QuantizationConfig",
     "RESERVED_ROLES",
     "ROLE_RPC_ROLES",
-    "RUAInferConfig",
     "RUAInferError",
     "RoleEndpoint",
     "RoleNotFoundError",
     "RoleProtocol",
     "RpcError",
     "SpeculativeConfig",
-    "StackConfig",
     "StackManifest",
     "default_protocol_for_role",
-    "load_stack_config",
     "load_yaml",
+    "normalize_role_name",
     "parse_role",
+    "split_role_name",
 ]

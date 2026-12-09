@@ -115,14 +115,24 @@ class MolmoPointNgramPlugin(EndpointPlugin):
         active_probe = probe or RuntimeProbe()
 
         failures: list[str] = []
-        required_mods = ("vllm", _molmo_module_name())
-        missing_mods = [
-            mod for mod in required_mods if not active_probe.is_module_available(mod)
-        ]
-        if missing_mods:
-            failures.append("missing required modules: " + ", ".join(missing_mods))
+        if not active_probe.is_python_available(endpoint.python):
+            failures.append(
+                f"configured python interpreter not found: {endpoint.python!r}"
+            )
+        else:
+            required_mods = ("vllm", _molmo_module_name())
+            missing_mods = [
+                mod
+                for mod in required_mods
+                if not active_probe.is_module_available(mod, python_exe=endpoint.python)
+            ]
+            if missing_mods:
+                failures.append("missing required modules: " + ", ".join(missing_mods))
 
-        caps = active_probe.get_gpu_capabilities(endpoint.gpus or None)
+        caps = active_probe.get_gpu_capabilities(
+            endpoint.gpus or None,
+            cuda_visible_devices=endpoint.env.get("CUDA_VISIBLE_DEVICES"),
+        )
         if not caps:
             failures.append("no CUDA GPU detected for vLLM Molmo point_ngram serving")
 

@@ -12,25 +12,21 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for YAML configs and A800/H100/B300 engine launch command builders."""
+"""Unit tests for engine launch specs, v3 lento presets, and Four-Six/benchmark readers."""
 
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 from benchmarks.e2e.summarize_e2e import summarize_e2e_dir
 from benchmarks.inference.summarize_results import collect_inference_summaries
-from ruainfer.core.config import (
-    HardwareConfig,
-    ModelConfig,
-    QuantizationConfig,
-    RUAInferConfig,
-    SpeculativeConfig,
-    load_yaml,
-)
+from ruainfer.config import build_deployment_plan, load_config
+from ruainfer.core.config import ModelConfig, SpeculativeConfig
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.roles import ModelRole
 from ruainfer.engines import get_engine
@@ -40,115 +36,22 @@ from ruainfer.engines.kernels.sm103_blackwell import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-CONFIGS_DIR = REPO_ROOT / "configs"
+LENTO_DIR = REPO_ROOT / "configs" / "lento"
 
 
-def test_all_yaml_configs_load_and_validate() -> None:
-    """Every hardware, model, and stack YAML under configs/ parses cleanly."""
-    hw_files = sorted((CONFIGS_DIR / "hardware").glob("*.yaml"))
-    assert {p.name for p in hw_files} == {
-        "a800.yaml",
-        "b300.yaml",
-        "domestic.yaml",
-        "h100.yaml",
-        "rtx4090.yaml",
-    }
-    for hw_path in hw_files:
-        hw = HardwareConfig.from_dict(load_yaml(hw_path))
-        if hw_path.name == "b300.yaml":
-            assert hw.max_gpus == 1
-            assert hw.mps.enabled is True
-        elif hw_path.name in ("rtx4090.yaml", "domestic.yaml"):
-            assert hw.extra.get("status") == "TBD"
-
-    model_files = sorted((CONFIGS_DIR / "models").rglob("*.yaml"))
-    assert len(model_files) == 5
-    for m_path in model_files:
-        mc = ModelConfig.from_dict(load_yaml(m_path))
-        assert mc.model_id
-
-    stack_files = sorted((CONFIGS_DIR / "stacks").rglob("*.yaml"))
-    assert len(stack_files) == 4
-    for s_path in stack_files:
-        sc = RUAInferConfig.from_yaml(s_path).stack
-        assert sc.models
-
-
-def test_a800_launch_specs_and_guards() -> None:
-    """A800 stack emits DFlash2 TP=8 planner, isolated grounder, and blocks FP8."""
-    sc = RUAInferConfig.from_yaml(
-        CONFIGS_DIR / "stacks" / "lento" / "a800_8gpu.yaml"
-    ).stack
-    vllm = get_engine("vllm")
-
-    planner_spec = vllm.build_launch_spec(sc.models["planner"], sc.hardware)
-    assert "--tensor-parallel-size" in planner_spec.command
-    tp_idx = planner_spec.command.index("--tensor-parallel-size")
-    assert planner_spec.command[tp_idx + 1] == "8"
-    assert planner_spec.env["VLLM_USE_V2_MODEL_RUNNER"] == "1"
-    assert planner_spec.metadata["use_megakernel"] is False
-    assert planner_spec.metadata["use_hopper_ext"] is False
-    spec_idx = planner_spec.command.index("--speculative-config")
-    assert json.loads(planner_spec.command[spec_idx + 1])["method"] == "dflash"
-
-    grounder_spec = vllm.build_launch_spec(sc.models["grounder"], sc.hardware)
-    assert grounder_spec.env["VLLM_USE_V2_MODEL_RUNNER"] == "0"
-    assert grounder_spec.env["CUDA_VISIBLE_DEVICES"] == "6"
-
-    seg_spec = vllm.build_launch_spec(sc.models["segmenter"], sc.hardware)
-    assert "--role-config" in seg_spec.command
-    assert seg_spec.metadata["runner"] == "pooling"
-    assert seg_spec.env["CUDA_VISIBLE_DEVICES"] == "7"
-
-    bad_fp8 = ModelConfig(
-        role=ModelRole.PLANNER,
-        model_id="Qwen/Qwen3.8-27B",
-        quantization=QuantizationConfig(method="fp8"),
-    )
-    with pytest.raises(ConfigError, match="SM80"):
-        vllm.validate_config(bad_fp8, sc.hardware)
-
-
-def test_h100_launch_specs_enable_hopper_ext() -> None:
-    """H100 stack enables SM90a HopperWorkerExtension and MTP5 flags."""
-    sc = RUAInferConfig.from_yaml(
-        CONFIGS_DIR / "stacks" / "lento" / "h100_8gpu.yaml"
-    ).stack
-    vllm = get_engine("vllm")
-
-    planner_spec = vllm.build_launch_spec(sc.models["planner"], sc.hardware)
-    assert planner_spec.metadata["use_hopper_ext"] is True
-    assert planner_spec.env["VLLM_H100_FUSED_GDN_MTP"] == "1"
-    assert planner_spec.env["VLLM_H100_GDN_SPLITV"] == "1"
-    ext_idx = planner_spec.command.index("--worker-extension-cls")
-    assert "sm90_hopper" in planner_spec.command[ext_idx + 1]
-
-
-def test_b300_single_gpu_mps_and_megakernel() -> None:
-    """B300 stack enforces single-GPU, enables MPS, and activates SM103a megakernel."""
-    sc = RUAInferConfig.from_yaml(
-        CONFIGS_DIR / "stacks" / "lento" / "b300_1gpu.yaml"
-    ).stack
-    vllm = get_engine("vllm")
-
-    planner_spec = vllm.build_launch_spec(sc.models["planner"], sc.hardware)
-    assert planner_spec.metadata["use_megakernel"] is True
-    assert "RUAINFER_BLACKWELL_KERNELS" in planner_spec.env
-    assert planner_spec.env["CUDA_MPS_PIPE_DIRECTORY"] == "/tmp/nvidia-mps"
-    assert planner_spec.env["CUDA_VISIBLE_DEVICES"] == "0"
-
-    grounder_spec = vllm.build_launch_spec(sc.models["grounder"], sc.hardware)
-    assert grounder_spec.env["VLLM_USE_V2_MODEL_RUNNER"] == "0"
-    assert grounder_spec.env["CUDA_MPS_PIPE_DIRECTORY"] == "/tmp/nvidia-mps"
-
-    bad_multi_gpu = ModelConfig(
-        role=ModelRole.PLANNER,
-        model_id="Qwen/Qwen3.8-27B",
-        gpus=[0, 1],
-        tensor_parallel_size=2,
-    )
-    with pytest.raises(ConfigError, match="single-GPU"):
-        vllm.validate_config(bad_multi_gpu, sc.hardware)
+def test_lento_yaml_presets_and_deployment_plans() -> None:
+    """All official configs/lento/*.yaml presets parse and plan for A800/H100/B300."""
+    for name in ("a800_8gpu.yaml", "h100_8gpu.yaml", "b300_1gpu.yaml"):
+        cfg_path = LENTO_DIR / name
+        assert cfg_path.is_file()
+        cfg = load_config(cfg_path)
+        plan = build_deployment_plan(cfg, config_path=cfg_path)
+        assert plan.stack_name == "lento"
+        assert set(plan.endpoints) == {"qwen27b", "molmo", "fastseg"}
+        assert set(plan.roles) == {"planner", "observer", "grounder", "segmenter"}
+        assert "vllm.entrypoints.openai.api_server" in plan.endpoints["qwen27b"].argv
+        assert "ruainfer.endpoint.role_worker" in plan.endpoints["molmo"].argv
+        assert "ruainfer.endpoint.role_worker" in plan.endpoints["fastseg"].argv
 
 
 def test_sglang_and_pytorch_backends() -> None:
@@ -176,10 +79,14 @@ def test_sglang_and_pytorch_backends() -> None:
         )
 
     pytorch = get_engine("pytorch")
-    sc_tpl = RUAInferConfig.from_yaml(
-        CONFIGS_DIR / "stacks" / "_template" / "stack.yaml"
-    ).stack
-    am_spec = pytorch.build_launch_spec(sc_tpl.models["am_actor"], sc_tpl.hardware)
+    am_actor = ModelConfig(
+        role=ModelRole.AM_ACTOR,
+        model_id="custom/am_actor",
+        adapter="template",
+        engine="pytorch",
+        port=29999,
+    )
+    am_spec = pytorch.build_launch_spec(am_actor)
     assert "--serve-role" in am_spec.command
     assert "am_actor" in am_spec.command
 
@@ -206,56 +113,8 @@ def test_foursix_metadata_and_archived_result_summarizers() -> None:
     assert e2e_summary[0]["total"] == 120
 
 
-def test_lento_role_rpc_commands_parse_in_launcher() -> None:
-    """Role-RPC commands emitted from stack configs stay minimal and config-driven."""
-    import subprocess
-    import sys
-
-    from ruainfer.orchestrator.launcher import (
-        StackLauncher,
-        _build_parser,
-        _resolve_single_role_config,
-    )
-
-    parser = _build_parser()
-    for cfg_name in ("a800_8gpu.yaml", "h100_8gpu.yaml", "b300_1gpu.yaml"):
-        cfg_path = CONFIGS_DIR / "stacks" / "lento" / cfg_name
-        sc = RUAInferConfig.from_yaml(cfg_path).stack
-        assert sc.source_path == str(cfg_path.resolve())
-        plan = StackLauncher(sc).build_plan()
-        for proc in plan["processes"]:
-            if proc["role"] not in ("grounder", "segmenter"):
-                continue
-            cmd = proc["command"]
-            assert cmd[:3] == [cmd[0], "-m", "ruainfer.orchestrator.launcher"]
-            assert "--config" in cmd
-            assert "--role-config" not in cmd
-            parsed = parser.parse_args(cmd[3:])
-            resolved = _resolve_single_role_config(parsed)
-            assert resolved.role.value == proc["role"]
-            assert resolved.port == proc["port"]
-            if proc["role"] == "segmenter":
-                assert resolved.engine_args["runner"] == "pooling"
-                assert "detector_checkpoint" in resolved.engine_args
-                assert "matcher_checkpoint" in resolved.engine_args
-
-    # Also verify inline --role-config works without a backing stack YAML
-    vllm = get_engine("vllm")
-    inline_cfg = ModelConfig(
-        role=ModelRole.SEGMENTER,
-        model_id="FastSAM-x+SigLIP2",
-        port=29324,
-        engine_args={
-            "runner": "pooling",
-            "detector_checkpoint": "/weights/FastSAM-x.pt",
-            "matcher_checkpoint": "/weights/siglip2",
-        },
-    )
-    inline_spec = vllm.build_launch_spec(inline_cfg)
-    inline_parsed = parser.parse_args(inline_spec.command[3:])
-    inline_resolved = _resolve_single_role_config(inline_parsed)
-    assert inline_resolved.engine_args["detector_checkpoint"] == "/weights/FastSAM-x.pt"
-
+def test_minimal_rua_agent_sim_only() -> None:
+    """Minimal Robot-Use-Agent simulation loop passes cleanly on CPU."""
     proc = subprocess.run(
         [
             sys.executable,

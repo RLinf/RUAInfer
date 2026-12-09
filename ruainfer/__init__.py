@@ -20,18 +20,15 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ruainfer.client.discovery import RUAInferClient as RUAInferClient
-    from ruainfer.core.config import (
-        HardwareConfig as HardwareConfig,
+    from ruainfer.config.plan import build_deployment_plan as build_deployment_plan
+    from ruainfer.config.plan_models import DeploymentPlan as DeploymentPlan
+    from ruainfer.config.schema import (
+        EndpointConfig as EndpointConfig,
     )
-    from ruainfer.core.config import (
-        ModelConfig as ModelConfig,
-    )
-    from ruainfer.core.config import (
+    from ruainfer.config.schema import (
         RUAInferConfig as RUAInferConfig,
     )
-    from ruainfer.core.config import (
-        StackConfig as StackConfig,
-    )
+    from ruainfer.core.config import ModelConfig as ModelConfig
     from ruainfer.core.manifest import (
         RoleEndpoint as RoleEndpoint,
     )
@@ -43,17 +40,19 @@ if TYPE_CHECKING:
 __version__ = "0.1.0"
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
-    "HardwareConfig": ("ruainfer.core.config", "HardwareConfig"),
-    "ModelConfig": ("ruainfer.core.config", "ModelConfig"),
+    "DeploymentPlan": ("ruainfer.config.plan_models", "DeploymentPlan"),
+    "EndpointConfig": ("ruainfer.config.schema", "EndpointConfig"),
     "IngressMediaPipeline": ("ruainfer.media.pipeline", "IngressMediaPipeline"),
+    "ModelConfig": ("ruainfer.core.config", "ModelConfig"),
     "ModelRole": ("ruainfer.core.roles", "ModelRole"),
     "ObservationStore": ("ruainfer.session.observation_store", "ObservationStore"),
-    "SessionControlManager": ("ruainfer.session.control", "SessionControlManager"),
     "RUAInferClient": ("ruainfer.client.discovery", "RUAInferClient"),
-    "RUAInferConfig": ("ruainfer.core.config", "RUAInferConfig"),
+    "RUAInferConfig": ("ruainfer.config.schema", "RUAInferConfig"),
     "RoleEndpoint": ("ruainfer.core.manifest", "RoleEndpoint"),
-    "StackConfig": ("ruainfer.core.config", "StackConfig"),
+    "SessionControlManager": ("ruainfer.session.control", "SessionControlManager"),
     "StackManifest": ("ruainfer.core.manifest", "StackManifest"),
+    "build_deployment_plan": ("ruainfer.config.plan", "build_deployment_plan"),
+    "load_config": ("ruainfer.config.loader", "load_config"),
 }
 
 __all__ = ["__version__", *sorted(_LAZY_EXPORTS)]

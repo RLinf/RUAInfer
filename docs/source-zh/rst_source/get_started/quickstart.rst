@@ -27,13 +27,13 @@
 .. code-block:: bash
 
    # 1× B300（默认开启通用 CUDA MPS）
-   ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
+   ruainfer serve --config configs/lento/b300_1gpu.yaml
 
    # 8× H100
-   ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
+   ruainfer serve --config configs/lento/h100_8gpu.yaml
 
    # 8× A800
-   ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
+   ruainfer serve --config configs/lento/a800_8gpu.yaml
 
 4. 从 RPent 或独立 Python SDK 接入
 ------------------------------------

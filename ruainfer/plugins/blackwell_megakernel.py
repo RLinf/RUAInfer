@@ -71,13 +71,14 @@ class BlackwellMegakernelPlugin(EndpointPlugin):
             errors.append(f"requires backend='vllm', got backend={endpoint.backend!r}")
         if endpoint.enforce_eager or not endpoint.enable_cuda_graph:
             errors.append(
-                "requires CUDA graphs enabled (enable_cuda_graph=True, enforce_eager=False)"
+                "requires CUDA graphs enabled "
+                "(enable_cuda_graph=True, enforce_eager=False)"
             )
         if endpoint.tp != 1:
             errors.append(f"requires tp=1, got tp={endpoint.tp}")
         if endpoint.max_num_seqs != 1:
             errors.append(
-                f"requires max_num_seqs=1 for single-session megakernel decode, "
+                "requires max_num_seqs=1 for single-session megakernel decode, "
                 f"got max_num_seqs={endpoint.max_num_seqs!r}"
             )
         spec = endpoint.speculative
@@ -131,18 +132,31 @@ class BlackwellMegakernelPlugin(EndpointPlugin):
         active_probe = probe or RuntimeProbe()
 
         failures: list[str] = []
-        missing_mods = [
-            mod
-            for mod in BLACKWELL_REQUIRED_MODULES
-            if not active_probe.is_module_available(mod)
-        ]
-        if missing_mods:
-            failures.append("missing required modules: " + ", ".join(missing_mods))
+        if not active_probe.is_python_available(endpoint.python):
+            failures.append(
+                f"configured python interpreter not found: {endpoint.python!r}"
+            )
+        else:
+            missing_mods = [
+                mod
+                for mod in BLACKWELL_REQUIRED_MODULES
+                if not active_probe.is_module_available(mod, python_exe=endpoint.python)
+            ]
+            if missing_mods:
+                failures.append("missing required modules: " + ", ".join(missing_mods))
 
-        caps = active_probe.get_gpu_capabilities(endpoint.gpus or None)
+        caps = active_probe.get_gpu_capabilities(
+            endpoint.gpus or None,
+            cuda_visible_devices=endpoint.env.get("CUDA_VISIBLE_DEVICES"),
+        )
         if not caps:
             failures.append(
                 "no CUDA GPU detected (requires Blackwell SM100/SM103 compute capability 10.0 or 10.3)"
+            )
+        elif endpoint.gpus and len(caps) < len(endpoint.gpus):
+            failures.append(
+                f"requested GPUs {endpoint.gpus} not all visible/present "
+                f"(resolved {len(caps)} GPU(s))"
             )
         else:
             unsupported = [

@@ -12,11 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Unit tests for ``ruainfer.core`` and lazy top-level exports."""
+"""Pure-CPU unit tests for ``ruainfer.core`` roles, manifest, and errors."""
 
 from __future__ import annotations
-
-from pathlib import Path
 
 import pytest
 
@@ -26,19 +24,16 @@ from ruainfer.core import (
     MANIFEST_PATH,
     PROTOCOL_VERSION,
     RESERVED_ROLES,
-    ConfigError,
     ManifestError,
-    ModelConfig,
     ModelRole,
     RoleEndpoint,
     RoleNotFoundError,
     RoleProtocol,
-    RUAInferConfig,
-    StackConfig,
     StackManifest,
     default_protocol_for_role,
-    load_stack_config,
+    normalize_role_name,
     parse_role,
+    split_role_name,
 )
 
 
@@ -46,11 +41,13 @@ def test_lazy_top_level_exports() -> None:
     assert ruainfer.__version__ == "0.1.0"
     assert ruainfer.ModelRole is ModelRole
     assert ruainfer.StackManifest is StackManifest
+    assert ruainfer.RUAInferConfig.__name__ == "RUAInferConfig"
+    assert ruainfer.DeploymentPlan.__name__ == "DeploymentPlan"
     with pytest.raises(AttributeError):
         _ = ruainfer.does_not_exist  # type: ignore[attr-defined]
 
 
-def test_model_role_exact_six_members() -> None:
+def test_model_role_exact_six_members_and_variants() -> None:
     expected = {"planner", "observer", "grounder", "segmenter", "am_actor", "custom"}
     assert {role.value for role in ModelRole} == expected
     assert len(ModelRole) == 6
@@ -62,30 +59,45 @@ def test_model_role_exact_six_members() -> None:
     }
     assert {r.value for r in RESERVED_ROLES} == {"am_actor", "custom"}
     assert parse_role("PLANNER") is ModelRole.PLANNER
+    assert parse_role("segmenter.sam3") is ModelRole.SEGMENTER
+    assert split_role_name("grounder.molmo") == (ModelRole.GROUNDER, "molmo")
+    assert normalize_role_name("SEGMENTER.SAM3") == "segmenter.sam3"
     assert default_protocol_for_role(ModelRole.PLANNER) is RoleProtocol.OPENAI_HTTP
     assert default_protocol_for_role(ModelRole.OBSERVER) is RoleProtocol.OPENAI_HTTP
     assert default_protocol_for_role(ModelRole.GROUNDER) is RoleProtocol.ROLE_RPC
-    assert default_protocol_for_role(ModelRole.SEGMENTER) is RoleProtocol.ROLE_RPC
+    assert default_protocol_for_role("segmenter.sam3") is RoleProtocol.ROLE_RPC
     assert default_protocol_for_role(ModelRole.AM_ACTOR) is RoleProtocol.ROLE_RPC
     assert default_protocol_for_role(ModelRole.CUSTOM) is RoleProtocol.ROLE_RPC
 
 
-def test_stack_manifest_roundtrip() -> None:
+def test_stack_manifest_roundtrip_and_variant_roles() -> None:
     manifest = StackManifest(
         stack="lento",
-        hardware="b300",
+        hardware="v3",
         roles={
             "planner": RoleEndpoint(
                 url="http://127.0.0.1:8000/v1",
                 protocol="openai_http",
                 model_id="Qwen/Qwen3.8-27B",
                 capabilities=("chat", "prefix_caching"),
+                endpoint_id="qwen27b",
+                api="openai",
             ),
             "grounder": RoleEndpoint(
                 url="http://127.0.0.1:8002",
                 protocol="role_rpc",
                 model_id="allenai/Molmo2-8B",
                 capabilities=("point", "verify"),
+                endpoint_id="molmo",
+                api="grounder",
+            ),
+            "segmenter.sam3": RoleEndpoint(
+                url="http://127.0.0.1:8003",
+                protocol="role_rpc",
+                model_id="facebook/sam3",
+                capabilities=("segment", "point_prompt"),
+                endpoint_id="sam3",
+                api="segmenter",
             ),
         },
         extra={"mps": True},
@@ -97,6 +109,9 @@ def test_stack_manifest_roundtrip() -> None:
     restored = StackManifest.from_json(raw_json)
     assert restored == manifest
     assert restored.require_role(ModelRole.GROUNDER).model_id == "allenai/Molmo2-8B"
+    sam3_ep = restored.require_role("segmenter.sam3")
+    assert sam3_ep.endpoint_id == "sam3"
+    assert sam3_ep.api == "segmenter"
     with pytest.raises(RoleNotFoundError):
         restored.require_role(ModelRole.SEGMENTER)
 
@@ -118,62 +133,3 @@ def test_stack_manifest_validation_errors() -> None:
                 },
             }
         )
-
-
-def test_stack_config_yaml_loading(tmp_path: Path) -> None:
-    yaml_path = tmp_path / "stack.yaml"
-    yaml_path.write_text(
-        """
-stack:
-  name: lento
-  gateway_host: 127.0.0.1
-  gateway_port: 8090
-  hardware:
-    profile: b300
-    max_gpus: 1
-    precision: nvfp4
-    mps:
-      enabled: true
-      active_thread_percentage: 60
-  models:
-    planner:
-      model_id: Qwen/Qwen3.8-27B-NVFP4
-      engine: vllm
-      port: 8000
-      gpus: [0]
-      gpu_memory_utilization: 0.55
-      speculative:
-        method: dflash2
-        num_speculative_tokens: 7
-      quantization:
-        method: nvfp4
-        kv_cache_dtype: fp8
-    grounder:
-      model_id: allenai/Molmo2-8B-NVFP4
-      port: 8002
-      gpus: [0]
-      mps_thread_percentage: 25
-""",
-        encoding="utf-8",
-    )
-    cfg = load_stack_config(yaml_path)
-    assert isinstance(cfg, StackConfig)
-    assert cfg.name == "lento"
-    assert cfg.gateway_port == 8090
-    assert cfg.hardware.profile == "b300"
-    assert cfg.hardware.mps.enabled is True
-    assert cfg.hardware.mps.active_thread_percentage == 60
-    planner = cfg.models["planner"]
-    assert isinstance(planner, ModelConfig)
-    assert planner.speculative.method == "dflash2"
-    assert planner.speculative.num_speculative_tokens == 7
-    assert planner.quantization.method == "nvfp4"
-    assert cfg.models["grounder"].mps_thread_percentage == 25
-
-    top = RUAInferConfig.from_yaml(yaml_path)
-    assert top.to_dict()["name"] == "lento"
-
-
-def test_missing_yaml_raises_config_error(tmp_path: Path) -> None:
-    with pytest.raises(ConfigError):
-        load_stack_config(tmp_path / "nonexistent.yaml")

@@ -22,7 +22,7 @@ RUAInfer 简介
 
    - 支持多推理引擎插拔： ``vllm`` （默认数据中心引擎）、``sglang`` （插件槽位）、``strata9`` （端侧推理引擎）与 ``pytorch`` （直接推理）。
    - 为 **A800（SM80 BF16） **、**H100（SM90 BF16/FP8 + Hopper CUDA 算子） ** 与**B300（集成上游 PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2）** 提供开箱即用配置，并为**RTX 4090** 与 ** 国产加速卡 ** 预留配置模板（ ``TBD`` ）。
-   - 通用 CUDA MPS 管理器（ ``ruainfer/orchestrator/mps.py`` ）支持按硬件 YAML 配置开关，并在 B300 单卡上默认开启。
+   - 通用 CUDA MPS 管理器（ ``ruainfer/orchestrator/mps.py`` ）支持按端点 YAML 配置开关，并在 B300 单卡上默认开启。
 
 RUA 专属推理基建能力与演进路线
 ------------------------------

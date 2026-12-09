@@ -338,7 +338,7 @@ def _build_role_worker_argv(
     return argv
 
 
-def _resolve_endpoint_plugins(
+def resolve_endpoint_plugins(
     config: RUAInferConfig,
 ) -> dict[str, list[tuple[EndpointPlugin, PluginConfig]]]:
     """Resolve top-level and per-endpoint plugins in deterministic order."""
@@ -466,7 +466,7 @@ def build_deployment_plan(
         str(Path(log_dir)) if log_dir is not None else f"logs/{config.name}"
     )
     ports = _assign_ports(config, gateway_host=gw_host, gateway_port=gw_port)
-    ep_plugins = _resolve_endpoint_plugins(config)
+    ep_plugins = resolve_endpoint_plugins(config)
 
     gw_base = f"http://{gw_host}:{gw_port}"
     gateway_plan = GatewayPlan(

@@ -27,13 +27,13 @@ Launch all four built-in roles (``planner``, ``observer``, ``grounder``, ``segme
 .. code-block:: bash
 
    # 1x B300 (CUDA MPS enabled by default)
-   ruainfer serve --config configs/stacks/lento/b300_1gpu.yaml
+   ruainfer serve --config configs/lento/b300_1gpu.yaml
 
    # 8x H100
-   ruainfer serve --config configs/stacks/lento/h100_8gpu.yaml
+   ruainfer serve --config configs/lento/h100_8gpu.yaml
 
    # 8x A800
-   ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
+   ruainfer serve --config configs/lento/a800_8gpu.yaml
 
 4. Connect from RPent or Standalone Python
 --------------------------------------------

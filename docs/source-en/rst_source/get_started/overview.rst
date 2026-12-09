@@ -22,7 +22,7 @@ Design Goals
 
    - Pluggable serving engines: ``vllm`` (default datacenter serving), ``sglang`` (plugin slot), ``strata9`` (edge / on-device engine target), and ``pytorch`` (direct execution).
    - Tuned profiles for **A800 (SM80 BF16)**, **H100 (SM90 BF16/FP8 + Hopper CUDA kernels)**, and **B300 (integrated upstream PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2)**, plus placeholder profiles for **RTX 4090** and **Domestic GPUs** (``TBD``).
-   - Generic CUDA MPS management (``ruainfer/orchestrator/mps.py``) configurable per hardware YAML (enabled by default on 1-GPU B300).
+   - Generic CUDA MPS management (``ruainfer/orchestrator/mps.py``) configurable per endpoint YAML (enabled by default on 1-GPU B300).
 
 RUA-Native Infrastructure Capabilities
 --------------------------------------

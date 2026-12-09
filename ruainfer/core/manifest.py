@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Service discovery manifest schema for RUAInfer Protocol v1."""
+"""Service discovery manifest schema for RUAInfer stacks."""
 
 from __future__ import annotations
 
@@ -22,47 +22,65 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ruainfer.core.errors import ManifestError, RoleNotFoundError
-from ruainfer.core.roles import ModelRole, RoleProtocol, parse_role
+from ruainfer.core.roles import (
+    ModelRole,
+    RoleProtocol,
+    normalize_role_name,
+)
 
-PROTOCOL_VERSION = "1.0"
 MANIFEST_PATH = "/v1/ruainfer/manifest"
+PROTOCOL_VERSION = "1.0"
 
 
 @dataclass(frozen=True)
 class RoleEndpoint:
-    """Published endpoint metadata for a single logical role."""
+    """Resolved endpoint descriptor for a single logical model role."""
 
     url: str
     protocol: str
     model_id: str = ""
     capabilities: tuple[str, ...] = ()
+    endpoint_id: str = ""
+    api: str = ""
     extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        if not self.url:
-            raise ManifestError("RoleEndpoint.url must be non-empty")
+        if not isinstance(self.url, str) or not self.url.strip():
+            raise ManifestError("RoleEndpoint 'url' must be a non-empty string")
         valid_protocols = {p.value for p in RoleProtocol}
         if self.protocol not in valid_protocols:
             raise ManifestError(
-                f"invalid protocol {self.protocol!r}; expected one of {sorted(valid_protocols)}"
+                f"invalid role protocol {self.protocol!r}; expected one of {sorted(valid_protocols)}"
             )
+        if not isinstance(self.capabilities, tuple):
+            object.__setattr__(
+                self, "capabilities", tuple(str(c) for c in self.capabilities)
+            )
+        if not isinstance(self.extra, dict):
+            object.__setattr__(self, "extra", dict(self.extra))
 
     def to_dict(self) -> dict[str, Any]:
-        """Serialize endpoint metadata to a JSON-compatible dictionary."""
-        return {
+        """Serialize the endpoint descriptor to a JSON-compatible dictionary."""
+        payload: dict[str, Any] = {
             "url": self.url,
             "protocol": self.protocol,
             "model_id": self.model_id,
             "capabilities": list(self.capabilities),
-            "extra": dict(self.extra),
         }
+        if self.endpoint_id:
+            payload["endpoint_id"] = self.endpoint_id
+        if self.api:
+            payload["api"] = self.api
+        if self.extra:
+            payload["extra"] = dict(self.extra)
+        return payload
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> RoleEndpoint:
-        """Deserialize a RoleEndpoint from a mapping.
+        """Construct and validate a RoleEndpoint from a mapping.
 
         Args:
-            data: Mapping containing endpoint fields.
+            data: Raw endpoint dictionary.
 
         Returns:
             Validated RoleEndpoint instance.
@@ -71,7 +89,7 @@ class RoleEndpoint:
             ManifestError: If required fields are missing or malformed.
         """
         if not isinstance(data, Mapping):
-            raise ManifestError("RoleEndpoint data must be a mapping")
+            raise ManifestError("RoleEndpoint entry must be a mapping")
         url = data.get("url")
         protocol = data.get("protocol")
         if not isinstance(url, str) or not url:
@@ -89,6 +107,8 @@ class RoleEndpoint:
             protocol=protocol,
             model_id=str(data.get("model_id", "")),
             capabilities=tuple(str(item) for item in capabilities_raw),
+            endpoint_id=str(data.get("endpoint_id", "")),
+            api=str(data.get("api", "")),
             extra=dict(extra_raw),
         )
 
@@ -104,15 +124,15 @@ class StackManifest:
     extra: dict[str, Any] = field(default_factory=dict)
 
     def get_role(self, role: ModelRole | str) -> RoleEndpoint | None:
-        """Return the endpoint for a role if present in the manifest."""
-        key = parse_role(role).value if isinstance(role, ModelRole) else str(role)
+        """Return the endpoint for a role (or ``role.<variant>``) if present."""
+        key = role.value if isinstance(role, ModelRole) else str(role).strip().lower()
         return self.roles.get(key)
 
     def require_role(self, role: ModelRole | str) -> RoleEndpoint:
         """Return the endpoint for a role or raise RoleNotFoundError.
 
         Args:
-            role: Role enum or string name.
+            role: Role enum or string name (including ``role.<variant>``).
 
         Returns:
             Matching RoleEndpoint.
@@ -120,7 +140,7 @@ class StackManifest:
         Raises:
             RoleNotFoundError: If the role is absent from the manifest.
         """
-        key = parse_role(role).value if isinstance(role, ModelRole) else str(role)
+        key = role.value if isinstance(role, ModelRole) else str(role).strip().lower()
         endpoint = self.roles.get(key)
         if endpoint is None:
             raise RoleNotFoundError(key, f"role {key!r} is missing from manifest")
@@ -164,7 +184,7 @@ class StackManifest:
         roles: dict[str, RoleEndpoint] = {}
         for key, value in roles_raw.items():
             try:
-                role_key = parse_role(str(key)).value
+                role_key = normalize_role_name(str(key))
             except ValueError as exc:
                 raise ManifestError(f"unknown model role in manifest: {key!r}") from exc
             roles[role_key] = (

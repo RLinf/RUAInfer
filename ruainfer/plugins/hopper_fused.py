@@ -94,18 +94,31 @@ class HopperFusedPlugin(EndpointPlugin):
         active_probe = probe or RuntimeProbe()
 
         failures: list[str] = []
-        missing_mods = [
-            mod
-            for mod in HOPPER_REQUIRED_MODULES
-            if not active_probe.is_module_available(mod)
-        ]
-        if missing_mods:
-            failures.append("missing required modules: " + ", ".join(missing_mods))
+        if not active_probe.is_python_available(endpoint.python):
+            failures.append(
+                f"configured python interpreter not found: {endpoint.python!r}"
+            )
+        else:
+            missing_mods = [
+                mod
+                for mod in HOPPER_REQUIRED_MODULES
+                if not active_probe.is_module_available(mod, python_exe=endpoint.python)
+            ]
+            if missing_mods:
+                failures.append("missing required modules: " + ", ".join(missing_mods))
 
-        caps = active_probe.get_gpu_capabilities(endpoint.gpus or None)
+        caps = active_probe.get_gpu_capabilities(
+            endpoint.gpus or None,
+            cuda_visible_devices=endpoint.env.get("CUDA_VISIBLE_DEVICES"),
+        )
         if not caps:
             failures.append(
                 "no CUDA GPU detected (requires Hopper SM90 compute capability 9.0)"
+            )
+        elif endpoint.gpus and len(caps) < len(endpoint.gpus):
+            failures.append(
+                f"requested GPUs {endpoint.gpus} not all visible/present "
+                f"(resolved {len(caps)} GPU(s))"
             )
         else:
             unsupported = [
