@@ -159,9 +159,10 @@ __device__ __forceinline__ uint32_t ss_bin_order(int j) {
   return ((uint32_t)(j + SS_ORDER_POS - 2) & lp_lt(1, j)) | ((uint32_t)(j + SS_ORDER_NEG + 2) & lp_lt(j, -1)) |
          ((uint32_t)SS_ORDER_ZERO & lp_lt(-1, j) & lp_lt(j, 1));
 }
-// a logit's mass in its row of max m
-__device__ __forceinline__ unsigned long long ss_mass(float x, float m) {
-  return __float2ull_rn(exp_tri(x - m) * SS_MASS_ONE);
+// a logit's mass in its row of raw max m under temperature temp
+__device__ __forceinline__ unsigned long long ss_mass(float x, float m, float temp) {
+  const float d = temp == 1.0f ? (x - m) : __fdiv_rn(x - m, temp);
+  return __float2ull_rn(exp_tri(d) * SS_MASS_ONE);
 }
 
 // what a row's phases need of its tokens (CTA (row, 0) in A): its draft token (row T - 1: 0), the position, the
@@ -185,9 +186,9 @@ struct SsRow {
 };
 
 // the spec sampler's step words at SR_SS (step.py SS_*): the request's draft logits [T - 1, V], V2's logits indices,
-// its seed, the step's input ids and positions (uint64 addresses), the output ring slot, the request's top_p (fp32
-// bits; 0: the launch leaves the sampling to vLLM)
-enum SsStepWord : int { SS_DRAFT = 0, SS_LIDX = 2, SS_SEED = 4, SS_IDS = 6, SS_POSV = 8, SS_SLOT = 10, SS_TOP_P = 11 };
+// its seed, the step's input ids and positions (uint64 addresses), the output ring slot, the request's top_p and
+// temperature (fp32 bits; SS_TOP_P == 0: the launch leaves the sampling to vLLM)
+enum SsStepWord : int { SS_DRAFT = 0, SS_LIDX = 2, SS_SEED = 4, SS_IDS = 6, SS_POSV = 8, SS_SLOT = 10, SS_TOP_P = 11, SS_TEMP = 12 };
 
 struct SsArgs {
   const __nv_bfloat16* logits;     // [T, V] the target's
@@ -211,6 +212,7 @@ struct SsArgs {
   int64_t* sampled;                // [T] out: the request's row of sampled_token_ids
   int32_t* num_sampled;            // [1] out
   int32_t* num_rejected;           // [1] out (the step's logits less num_sampled: a decode step, no chunked prefill)
+  float temp;                      // the request's temperature (0: greedy)
 };
 
 // A group's shared memory for the phases; the small fields first: a dry run touches the first few KB only
@@ -253,9 +255,12 @@ __device__ __forceinline__ float ss_draft(const SsArgs& a, int r, int64_t tok) {
 __device__ __forceinline__ int64_t ss_draft_token(const SsArgs& a, int r) {
   return (int64_t)a.input_ids[a.logits_indices[min(r + 1, a.T - 1)]] & (int64_t)(int32_t)lp_lt(r, a.T - 1);
 }
-// the depth below a row's max past which its tokens are never kept (top_p < 1)
+__device__ __forceinline__ float ss_scale(float x, const SsArgs& a) {
+  return a.temp == 1.0f ? x : __fdiv_rn(x, a.temp);
+}
+// the raw-logit depth below a row's max past which its tokens are never kept (top_p < 1, temp > 0)
 __device__ __forceinline__ float ss_window(const SsArgs& a) {
-  return logf((float)a.V) - logf(1.0f - a.top_p) + SS_WINDOW_MARGIN;
+  return (logf((float)a.V) - logf(1.0f - a.top_p) + SS_WINDOW_MARGIN) * a.temp;
 }
 // the lowest bin of a logit above lo (bins 1, 0, -1 whole when lo falls in them)
 __device__ __forceinline__ int ss_bottom(float lo) {
@@ -373,7 +378,7 @@ __device__ __forceinline__ void ss_draft_chunk(const LpGrp<NTH>& g, const SsArgs
 #pragma unroll 1
   for (int f = f0 + tid; f < f1; f += NTH) {
     const float4 q = __ldg(d + f);
-    const float v[SS_F4] = {q.x, q.y, q.z, q.w};
+    const float v[SS_F4] = {ss_scale(q.x, a), ss_scale(q.y, a), ss_scale(q.z, a), ss_scale(q.w, a)};
 #pragma unroll
     for (int e = 0; e < SS_F4; e++) m = fmaxf(m, lp_pick(lp_lt(f * SS_F4 + e, e1), v[e], -INFINITY));
   }
@@ -382,7 +387,7 @@ __device__ __forceinline__ void ss_draft_chunk(const LpGrp<NTH>& g, const SsArgs
 #pragma unroll 1
   for (int f = f0 + tid; f < f1; f += NTH) {
     const float4 q = __ldg(d + f);
-    const float v[SS_F4] = {q.x, q.y, q.z, q.w};
+    const float v[SS_F4] = {ss_scale(q.x, a), ss_scale(q.y, a), ss_scale(q.z, a), ss_scale(q.w, a)};
 #pragma unroll
     for (int e = 0; e < SS_F4; e++) s += __uint_as_float(__float_as_uint(lp_exp_diff(v[e], m)) & lp_lt(f * SS_F4 + e, e1));
   }
@@ -395,7 +400,7 @@ template <int NTH>
 __device__ void ss_phase_a0(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a, int item) {
   int row, chunk, v0, v1;
   ss_item(a, item, row, chunk, v0, v1);
-  if (row < a.T - 1) ss_draft_chunk(g, a, row, v0 * SS_VEC, min(v1 * SS_VEC, a.V), sh, &a.dpart[row * a.chunks + chunk]);
+  if (a.temp > 0.0f && row < a.T - 1) ss_draft_chunk(g, a, row, v0 * SS_VEC, min(v1 * SS_VEC, a.V), sh, &a.dpart[row * a.chunks + chunk]);
 }
 
 // thread 0: the chunk's bulk copy (row x's vectors [v0, v1)) into sh.x on sh.bar (initialized here: one use per launch)
@@ -413,7 +418,7 @@ __device__ __forceinline__ void ss_chunk_issue(const __nv_bfloat16* x, int v0, i
 // SS_RUN bins a thread from the top, and a second pass to the window's mass when P lies beyond it
 template <int NTH>
 __device__ void ss_crossing(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const uint32_t* cnt, int span, int top, float M,
-                            unsigned long long P) {
+                            float temp, unsigned long long P) {
   const int tid = g.tid;
   if (tid == 0) sh.cross = 0, sh.above = 0ull;
   unsigned long long goal = P, carry = 0ull;
@@ -429,7 +434,7 @@ __device__ void ss_crossing(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const uint32_t
       for (int q = 0; q < SS_RUN; q++) {
         const int j = min(j0 + q, span - 1), bin = top - j;
         const unsigned long long mass =
-            (bin == 1 || bin == -1) ? sh.micro[bin < 0] : cnt[j] * ss_mass(ss_logit(ss_bin_order(bin)), M);
+            (bin == 1 || bin == -1) ? sh.micro[bin < 0] : cnt[j] * ss_mass(ss_logit(ss_bin_order(bin)), M, temp);
         w[q] = mass & lp_wide(lp_lt(j0 + q, span));
         own_mass += w[q];
       }
@@ -479,8 +484,8 @@ __device__ void ss_micro_mass(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs
       for (int e = 0; e < SS_VEC; e++) {
         const float f = lp_elem<__nv_bfloat16>(w[k], e);
         if ((uint32_t)(k * SS_VEC + e) < n && f > lo) {
-          if (__float_as_uint(f) >> 31) neg_mass += ss_mass(f, M);
-          else pos_mass += ss_mass(f, M);
+          if (__float_as_uint(f) >> 31) neg_mass += ss_mass(f, M, a.temp);
+          else pos_mass += ss_mass(f, M, a.temp);
         }
       }
 #pragma unroll
@@ -498,8 +503,8 @@ __device__ void ss_micro_mass(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs
       const float x = lp_elem<__nv_bfloat16>(q, e);
       const uint32_t b = __float_as_uint(x) >> 16, mag = b & SS_MAG16;
       if (f * SS_VEC + e < a.V && mag != 0u && mag < SS_MICRO_EXP * SS_MANT && x > lo) {
-        if (b >> 15) neg_mass += ss_mass(x, M);
-        else pos_mass += ss_mass(x, M);
+        if (b >> 15) neg_mass += ss_mass(x, M, a.temp);
+        else pos_mass += ss_mass(x, M, a.temp);
       }
     }
   });
@@ -526,7 +531,7 @@ __device__ void ss_micro_crossing(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const Ss
       const float v = lp_elem<__nv_bfloat16>(q, e);
       const uint32_t b = __float_as_uint(v) >> 16, mag = b & SS_MAG16;
       if (f * SS_VEC + e < a.V && (b & SS_SIGN16) == sign && mag != 0u && mag < SS_MICRO_EXP * SS_MANT && v > lo)
-        atomicAdd(&sh.em[mag / SS_MANT], ss_mass(v, M));
+        atomicAdd(&sh.em[mag / SS_MANT], ss_mass(v, M, a.temp));
     }
   });
   g.sync();
@@ -557,7 +562,7 @@ __device__ void ss_micro_crossing(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const Ss
     uint32_t b = 0u;
     for (int i = 0; i < SS_MANT; i++) {
       b = sign | ex * SS_MANT | (uint32_t)(is_neg ? i : SS_MANT - 1 - i);
-      const unsigned long long w = (unsigned long long)sh.mc[b % SS_MANT] * ss_mass(__uint_as_float(b << 16), M);
+      const unsigned long long w = (unsigned long long)sh.mc[b % SS_MANT] * ss_mass(__uint_as_float(b << 16), M, a.temp);
       if (above + w >= sh.goal) break;
       above += w;
     }
@@ -645,7 +650,7 @@ __device__ unsigned long long ss_nucleus(const LpGrp<NTH>& g, SsSmem<NTH>& sh, c
   const float lo = M - ss_window(a);
   const unsigned long long P = max(__float2ull_rn(__fmul_rn(a.top_p, S) * SS_MASS_ONE), 1ull);
   const int top = ss_bin(ss_order(__float_as_uint(M) >> 16));
-  const int span = is_dry_run ? 1 : top - ss_bottom(lo) + 1;
+  const int span = is_dry_run ? 1 : min(max(top - ss_bottom(lo) + 1, 1), SS_HIST_BINS);
   uint32_t* cnt = reinterpret_cast<uint32_t*>(sh.x);  // (A's chunk is done with)
   const uint32_t* hist = a.hist + (int64_t)r * a.chunks * SS_HIST_WORDS;
   // the row's counts in the window by bin (every load at once), then the row's histogram back to zero past the chunks'
@@ -661,13 +666,13 @@ __device__ unsigned long long ss_nucleus(const LpGrp<NTH>& g, SsSmem<NTH>& sh, c
   g.sync();
   if (!is_dry_run)
     for (int j = tid; j < sh.rend; j += NTH) rh[j] = 0u;
-  ss_crossing(g, sh, cnt, span, top, M, P);
+  ss_crossing(g, sh, cnt, span, top, M, a.temp, P);
   if (is_dry_run) return 0ull;
   const int jp = top - 1, jn = top + 1;  // (the micro bins': 1 and -1)
   const bool has_micro_bins = (jp >= 0 && jp < span && cnt[jp] != 0u) || (jn >= 0 && jn < span && cnt[jn] != 0u);
   if (top - sh.cross <= 1 && has_micro_bins) {  // (the crossing not above them, or none found: their masses)
     ss_micro_mass(g, sh, a, r, M, lo);
-    ss_crossing(g, sh, cnt, span, top, M, P);
+    ss_crossing(g, sh, cnt, span, top, M, a.temp, P);
   }
   const int j = sh.cross, bin = top - j;
   if (bin == 1 || bin == -1) {
@@ -678,7 +683,7 @@ __device__ unsigned long long ss_nucleus(const LpGrp<NTH>& g, SsSmem<NTH>& sh, c
     if (tid == 0) sh.n = cnt[j];
     g.sync();
   }
-  const unsigned long long one = ss_mass(ss_logit(key), M), above = sh.above;
+  const unsigned long long one = ss_mass(ss_logit(key), M, a.temp), above = sh.above;
   const unsigned long long kept_count = min((unsigned long long)sh.n, (sh.goal - above + one - 1) / one);
   idx = 0u;
   if (kept_count < sh.n) {
@@ -710,15 +715,37 @@ template <int NTH>
 __device__ void ss_row(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a, int r, bool is_dry_run) {
   const int tid = g.tid, warp = tid >> 5, lane = tid & 31, K = a.T - 1;
   const SsFact f = ss_load_fact(&a.facts[r]);  // (with the chunks' partials: the test at the end)
+  if (a.temp == 0.0f) {
+    if (warp == 0) {
+      const uint32_t has_chunk_mask = lp_lt(lane, a.chunks);
+      const int c = min(lane, a.chunks - 1);
+      const uint4 p = __ldcg(reinterpret_cast<const uint4*>(&a.part[r * a.chunks + c]));
+      unsigned long long best = (((unsigned long long)p.y << 32) | (unsigned long long)p.x) & lp_wide(has_chunk_mask);
+#pragma unroll
+      for (int o = 16; o > 0; o >>= 1) {
+        const unsigned long long ov = __shfl_xor_sync(FULL_MASK, best, o);
+        if (ov > best) best = ov;
+      }
+      if (lane == 0 && !is_dry_run) {
+        const uint32_t argmax_tok = lp_index(best);
+        const bool is_acc = (r < K) && (f.tok >= 0) && ((uint32_t)f.tok == argmax_tok);
+        a.rows[r] = SsRow{(uint32_t)is_acc, 0u, argmax_tok, 0.f, 0.f, {0u, 0u, 0u}};
+      }
+    }
+    return;
+  }
   if (warp == 0) {  // (lane c: chunk c's, the target's and the draft row's; every load first)
     const uint32_t has_chunk_mask = lp_lt(lane, a.chunks);
     const int c = min(lane, a.chunks - 1);
     const uint4 p = __ldcg(reinterpret_cast<const uint4*>(&a.part[r * a.chunks + c]));
     const float2 d = __ldcg(&a.dpart[min(r, K - 1) * a.chunks + c]);
-    float m = lp_pick(has_chunk_mask, __uint_as_float(p.x), -INFINITY), s = __uint_as_float(p.y & has_chunk_mask);
+    const float mc = lp_pick(has_chunk_mask, __uint_as_float(p.x), -INFINITY);
+    float m = mc;
+    float m_sc = lp_pick(has_chunk_mask, ss_scale(mc, a), -INFINITY), s = __uint_as_float(p.y & has_chunk_mask);
     float dm = lp_pick(has_chunk_mask, d.x, -INFINITY), ds = __uint_as_float(__float_as_uint(d.y) & has_chunk_mask);
-    const float mc = m;
-    ss_row_reduce(m, s);
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) m = fmaxf(m, __shfl_xor_sync(FULL_MASK, m, o));
+    ss_row_reduce(m_sc, s);
     ss_row_reduce(dm, ds);
     const int delta = ss_bin(ss_order(__float_as_uint(m) >> 16)) - ss_bin(ss_order(__float_as_uint(mc) >> 16));
     int end = (delta + (int)p.z) & (int)has_chunk_mask;  // (the chunk's bins in the row's histogram end there)
@@ -728,15 +755,15 @@ __device__ void ss_row(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a, in
     if (lane == 0) sh.m = m, sh.s = s, sh.dlse = dm + log_tri(ds), sh.rend = end;
   }
   g.sync();
-  const float M = sh.m, S = sh.s;
+  const float M = sh.m, M_sc = ss_scale(M, a), S = sh.s;
   uint32_t key = 0u, idx = 0u;  // (top_p 1: every token at or above (0, 0))
-  float tlse = M + log_tri(S);
+  float tlse = M_sc + log_tri(S);
   if (a.top_p < 1.0f)
-    tlse = M + log_tri(__ull2float_rn(ss_nucleus(g, sh, a, r, M, S, key, idx, is_dry_run)) * (1.0f / SS_MASS_ONE));
+    tlse = M_sc + log_tri(__ull2float_rn(ss_nucleus(g, sh, a, r, M, S, key, idx, is_dry_run)) * (1.0f / SS_MASS_ONE));
   if (tid != 0 || is_dry_run) return;
   const uint64_t tk = ((uint64_t)ss_order(__float_as_uint(f.xt) >> 16) << 32) | (uint32_t)f.tok;
   const bool is_kept = f.tok >= 0 && tk >= (((uint64_t)key << 32) | idx);
-  const float tlp = f.xt - tlse, dlp = f.xd - sh.dlse;
+  const float tlp = ss_scale(f.xt, a) - tlse, dlp = ss_scale(f.xd, a) - sh.dlse;
   const float u = tl_rand32((uint64_t)*a.seed, (uint64_t)f.pos);
   a.rows[r] = SsRow{(uint32_t)(r < K && is_kept && tlp > log_tri(u) + dlp), key, idx, tlse, sh.dlse, {0u, 0u, 0u}};
 }
@@ -751,17 +778,47 @@ __device__ void ss_phase_a(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
   if (row >= a.T) return;  // (T rows of a.chunks items: the items past them idle)
   v1 = is_dry_run ? v0 + 1 : v1;
   const int tid = g.tid, K = a.T - 1;
-  const bool is_top_p_masked = a.top_p < 1.0f;
+  const bool is_greedy = a.temp == 0.0f;
+  const bool is_top_p_masked = !is_greedy && a.top_p < 1.0f;
   if (tid == 0) ss_chunk_issue(a.logits + (int64_t)row * a.stride, v0, v1, sh), sh.mn = 0u;
   if (is_top_p_masked)
     for (int w = tid; w < SS_HIST_WORDS / 4; w += NTH) reinterpret_cast<uint4*>(sh.hist)[w] = make_uint4(0u, 0u, 0u, 0u);
   if (chunk == 0 && tid == 0 && !is_dry_run) {
     const int64_t dtok = ss_draft_token(a, row), t = max(dtok, (int64_t)0);
-    a.facts[row] = SsFact{dtok, a.positions[a.logits_indices[row]], ss_target(a, row, t), ss_draft(a, min(row, K - 1), t),
-                          {0.f, 0.f}};
+    a.facts[row] = SsFact{dtok, a.positions[a.logits_indices[row]], ss_target(a, row, t),
+                          is_greedy ? 0.f : ss_draft(a, min(row, K - 1), t), {0.f, 0.f}};
   }
   g.sync();  // (sh.bar initialized)
   mbar_wait(&sh.bar, 0);
+  if (is_greedy) {
+    unsigned long long best_key = 0ull;
+#pragma unroll 1
+    for (int v = v0 + tid; v < v1; v += NTH) {
+      const uint4 q = sh.x[v - v0];
+#pragma unroll
+      for (int e = 0; e < SS_VEC; e++) {
+        const int tok = v * SS_VEC + e;
+        const float f = lp_elem<__nv_bfloat16>(q, e);
+        const float fv = f != f ? -INFINITY : f;
+        const unsigned long long k = lp_key(fv, (uint32_t)tok) & lp_wide(lp_lt(tok, a.V));
+        if (k > best_key) best_key = k;
+      }
+    }
+    best_key = ss_cta_max(g, sh, best_key);
+    if (!is_dry_run) {
+      SsPart& p = a.part[item];
+      if (tid == 0) p.m = __uint_as_float((uint32_t)best_key), p.s = __uint_as_float((uint32_t)(best_key >> 32));
+      __threadfence();
+      g.sync();
+      if (tid == 0) sh.is_last_chunk = atomicAdd(&a.chunks_done[row], 1u) == (uint32_t)a.chunks - 1;
+      g.sync();
+      if (!sh.is_last_chunk) return;
+      if (tid == 0) a.chunks_done[row] = 0u;
+      __threadfence();
+    }
+    ss_row(g, sh, a, row, is_dry_run);
+    return;
+  }
   float m = -INFINITY;
 #pragma unroll 1
   for (int v = v0 + tid; v < v1; v += NTH) {
@@ -771,7 +828,7 @@ __device__ void ss_phase_a(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
       m = fmaxf(m, lp_pick(lp_lt(v * SS_VEC + e, a.V), lp_elem<__nv_bfloat16>(q, e), -INFINITY));
   }
   m = ss_cta_max_f(g, sh, m);  // (its barriers also order the histogram's zeroing before the counts)
-  const float lo = m - ss_window(a);
+  const float lo = m - ss_window(a), m_sc = ss_scale(m, a);
   const int top = ss_bin(ss_order(__float_as_uint(m) >> 16));
   float s = 0.f;
 #pragma unroll 1
@@ -781,11 +838,11 @@ __device__ void ss_phase_a(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
     for (int e = 0; e < SS_VEC; e++) {
       const float f = lp_elem<__nv_bfloat16>(q, e);
       const uint32_t in_row_mask = lp_lt(v * SS_VEC + e, a.V);
-      s += __uint_as_float(__float_as_uint(lp_exp_diff(f, m)) & in_row_mask);
+      s += __uint_as_float(__float_as_uint(lp_exp_diff(ss_scale(f, a), m_sc)) & in_row_mask);
       if (is_top_p_masked && in_row_mask && f > lo) {
         const uint32_t b = __float_as_uint(f) >> 16, mag = b & SS_MAG16;
         const int i = top - ss_bin(ss_order(b));
-        atomicAdd(&sh.hist[i >> 1], 1u << ((i & 1) << 4));
+        if ((uint32_t)i < (uint32_t)SS_HIST_BINS) atomicAdd(&sh.hist[i >> 1], 1u << ((i & 1) << 4));
         if (mag != 0u && mag < SS_MICRO_EXP * SS_MANT) {
           const uint32_t slot = atomicAdd(&sh.mn, 1u);
           if (slot < SS_MICRO_CAP) sh.ml[slot] = (uint16_t)b;
@@ -795,7 +852,7 @@ __device__ void ss_phase_a(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
   }
   s = ss_cta_sum_f(g, sh, s);  // (its barriers also complete the counts)
   if (!is_dry_run) {
-    const int bins = is_top_p_masked ? top - ss_bottom(lo) + 1 : 0;
+    const int bins = is_top_p_masked ? min(max(top - ss_bottom(lo) + 1, 1), SS_HIST_BINS) : 0;
     SsPart& p = a.part[item];
     if (tid == 0) p.m = m, p.s = s, p.bins = (uint32_t)bins, p.micro = sh.mn;
     if (is_top_p_masked) {
@@ -828,6 +885,14 @@ __device__ void ss_phase_b(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
   constexpr int SL = SS_SLICE_ELEMS / NTH;  // a thread's elements of the slice at most
   const int K = a.T - 1, ra = ss_accepted(a, g.tid & 31), rd = min(ra, K - 1);  // (the bonus row: draft row K - 1's)
   const SsRow o = ss_load_row(&a.rows[ra]);
+  if (a.temp == 0.0f) {
+    if (!is_dry_run && sl == 0) {
+      if (g.tid < a.T && g.tid != ra)
+        a.sampled[g.tid] = ss_load_fact(&a.facts[g.tid]).tok & (int64_t)(int32_t)lp_lt(g.tid, ra);
+      if (g.tid == 0) a.num_sampled[0] = ra + 1, a.num_rejected[0] = a.T - (ra + 1);
+    }
+    return;
+  }
   const SsFact f = ss_load_fact(&a.facts[ra]);
   const uint32_t direct_draw_mask = ~lp_lt(ra, K) | lp_lt((int)f.tok, 0);
   const uint64_t key = (uint64_t)philox_randint((uint64_t)*a.seed, (uint64_t)f.pos) | SS_NOISE_KEY_HI;
@@ -844,10 +909,11 @@ __device__ void ss_phase_b(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
   for (int j = 0; j < (is_dry_run ? 1 : SL); j++) {  // (element j in xt[0] / xd[0]: the arrays shift down after each)
     const int t = e0 + g.tid + j * NTH;
     const uint32_t kept_mask = ss_ge64(((uint64_t)ss_order(__float_as_uint(xt[0]) >> 16) << 32) | (uint32_t)t, thr);
-    const float tlp = lp_pick(kept_mask, xt[0] - o.tlse, -INFINITY), dlp = xd[0] - o.dlse;
+    const float xt_sc = ss_scale(xt[0], a), xd_sc = ss_scale(xd[0], a);
+    const float tlp = lp_pick(kept_mask, xt_sc - o.tlse, -INFINITY), dlp = xd_sc - o.dlse;
     const float ratio = exp_tri(dlp - tlp);
     const uint32_t below_one_mask = ~lp_ge(ratio, 1.0f) & lp_ge(1.0f, ratio);  // ratio < 1 (NaN: no)
-    const float rl = lp_pick(direct_draw_mask, lp_pick(kept_mask, xt[0], -INFINITY),
+    const float rl = lp_pick(direct_draw_mask, lp_pick(kept_mask, xt_sc, -INFINITY),
                              lp_pick(below_one_mask, tlp + log1p_tri(-ratio), -INFINITY));
     const unsigned long long k = lp_key(fmaxf(rl + ss_gumbel(key, t), -INFINITY), (uint32_t)t) & lp_wide(lp_lt(t, e1));
     best_key = k > best_key ? k : best_key;
@@ -866,6 +932,10 @@ __device__ void ss_phase_b(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a
 template <int NTH>
 __device__ void ss_phase_c(const LpGrp<NTH>& g, SsSmem<NTH>& sh, const SsArgs& a, int G, bool is_dry_run) {
   const int ra = ss_accepted(a, g.tid & 31);
+  if (a.temp == 0.0f) {
+    if (g.tid == 0 && !is_dry_run) a.sampled[ra] = (int64_t)__ldcg(&a.rows[ra].idx);
+    return;
+  }
   unsigned long long best_key = 0ull;
 #pragma unroll 1
   for (int b = g.tid; b < G; b += NTH) {
@@ -897,6 +967,7 @@ __device__ __forceinline__ SsArgs ss_args(const SsDesc& d, int T) {
   a.logits_indices = reinterpret_cast<const int64_t*>(rec_u64(SR_SS + SS_LIDX));
   a.seed = reinterpret_cast<const int64_t*>(rec_u64(SR_SS + SS_SEED));
   a.top_p = __int_as_float(rec_i32(rec, SR_SS + SS_TOP_P));
+  a.temp = __int_as_float(rec_i32(rec, SR_SS + SS_TEMP));
   a.V = (int)d.V, a.T = T, a.chunks = min((int)d.chunks, (int)d.slices / T);  // (phase A: the SMs over the T rows)
   a.part = reinterpret_cast<SsPart*>(d.part), a.hist = reinterpret_cast<uint32_t*>(d.hist);
   a.rhist = reinterpret_cast<uint32_t*>(d.rhist), a.chunks_done = reinterpret_cast<uint32_t*>(d.done);

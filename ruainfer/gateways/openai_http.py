@@ -41,6 +41,19 @@ from ruainfer.session.observation_store import ObservationStore, parse_frame_uri
 CompletionHandler = Callable[[dict[str, Any]], dict[str, Any]]
 
 
+def _normalize_spec_sampling_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """Normalize unsupported sampling defaults while preserving client temperature/top_p."""
+    if payload.get("logprobs") is not None or payload.get("top_logprobs") is not None:
+        return payload
+    out = dict(payload)
+    out.setdefault("top_k", -1)
+    out.setdefault("min_p", 0.0)
+    out.setdefault("presence_penalty", 0.0)
+    out.setdefault("frequency_penalty", 0.0)
+    out.setdefault("repetition_penalty", 1.0)
+    return out
+
+
 class _GatewayTelemetry:
     """Thread-safe counter store for OpenAI HTTP proxy traffic and evictions."""
 
@@ -251,6 +264,7 @@ class OpenAIHttpGateway(RoleGateway):
         unix_socket: str | Path | None = None,
         observation_store: ObservationStore | None = None,
         session_control: SessionControlManager | None = None,
+        normalize_spec_sampling: bool = False,
     ) -> None:
         if adapter.role not in OPENAI_HTTP_ROLES:
             raise ConfigError(
@@ -263,6 +277,7 @@ class OpenAIHttpGateway(RoleGateway):
         self._timeout_s = float(timeout_s)
         self._observation_store = observation_store
         self._session_control = session_control or SessionControlManager()
+        self._normalize_spec_sampling = bool(normalize_spec_sampling)
         self._telemetry = _GatewayTelemetry()
         self._http_client: httpx.Client | None = None
         self._httpd: _TcpOpenAIServer | _UnixOpenAIServer | None = None
@@ -428,6 +443,8 @@ class OpenAIHttpGateway(RoleGateway):
                 forward_payload = self._resolve_frame_refs_in_payload(forward_payload)
             except KeyError as exc:
                 return 404, {"error": {"code": "frame_not_found", "message": str(exc)}}
+            if self._normalize_spec_sampling:
+                forward_payload = _normalize_spec_sampling_payload(forward_payload)
 
             if local_handler is not None:
                 try:

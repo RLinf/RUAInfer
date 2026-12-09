@@ -87,17 +87,20 @@ def test_qwen_vlm_adapter_evict_and_spec_sampling() -> None:
     assert adapter.describe()["evictions_recorded"] == 1
 
     class _Params:
-        temperature = 0.7
-        top_k = 20
-        min_p = 0.05
-        presence_penalty = 0.2
-        frequency_penalty = 0.1
-        repetition_penalty = 1.1
-        logprobs = None
-        prompt_logprobs = None
+        def __init__(self, temperature: float) -> None:
+            self.temperature = temperature
+            self.top_k = 20
+            self.min_p = 0.05
+            self.presence_penalty = 0.2
+            self.frequency_penalty = 0.1
+            self.repetition_penalty = 1.1
+            self.logprobs = None
+            self.prompt_logprobs = None
 
-    p = normalize_spec_sampling_params(_Params())
-    assert (p.temperature, p.top_k, p.min_p) == (1.0, 0, 0.0)
+    p_sampled = normalize_spec_sampling_params(_Params(0.8))
+    assert (p_sampled.temperature, p_sampled.top_k, p_sampled.min_p) == (0.8, 0, 0.0)
+    p_greedy = normalize_spec_sampling_params(_Params(0.0))
+    assert (p_greedy.temperature, p_greedy.top_k, p_greedy.min_p) == (0.0, 0, 0.0)
 
 
 def test_molmo_adapter_grounding_coords_and_verify() -> None:
