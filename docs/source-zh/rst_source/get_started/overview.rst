@@ -39,15 +39,12 @@ RUA 专属推理基建能力与演进路线
    * - 入口媒体流管道（ ``ruainfer/media/`` ）
      - **已实现**
      - 同机 ``/dev/shm`` 零拷贝与服务端统一解码/缩放/压缩及 SHA-256 去重缓存
-   * - 会话观测环形缓冲（ ``ruainfer/session/`` ）
+   * - ``/dev/shm`` 零拷贝共享内存媒体层（ ``ruainfer/media/`` ）
      - **已实现**
-     - 跨角色共享 ``ruainfer://frame/<id>`` 与 Observer/VLA 时序滑窗供给
-   * - 请求中断与陈旧丢弃（ ``supersede_group`` ）
+     - 内容寻址 ``file://`` 图像（直连 VLM）与 ``shm://`` ``np.memmap`` 零拷贝（感知 RPC）
+   * - 轻量 v3 控制面网关与 SDK（ ``ruainfer.connect()`` ）
      - **已实现**
-     - 会话级 abort 控制面与入口 HTTP ``409`` 陈旧帧拦截及在途请求主动取消
-   * - Episode 级 KV Cache 驱逐
-     - **已实现**
-     - 支持轮末与会话末 KV 清理（ ``/v1/ruainfer/evict`` 、 ``/sessions/{id}/evict`` ）
+     - ``GET /v1/ruainfer/manifest``、``GET /health``、``GET /v1/ruainfer/metrics``、``POST /v1/admin/shutdown`` 与直连句柄
    * - 多引擎支持与硬件算子 / CUDA MPS
      - **已实现**
      - ``vllm`` 、 ``sglang`` 、 ``strata9`` 、 ``pytorch`` ；SM80/SM90/SM103a 优化（未测项标 ``TBD`` ）

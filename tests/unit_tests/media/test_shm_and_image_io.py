@@ -57,12 +57,10 @@ def _spawn_resolve_worker(
 ) -> None:
     """Child-process worker verifying zero-copy mmap resolution without ObservationStore."""
     os.environ[SHM_MEDIA_ROOT_ENV] = root_str
-    arr_ref = resolve_gateway_image(None, frame_ref=frame_id, observation_store=None)
-    arr_shm = resolve_gateway_image(shm_uri, observation_store=None)
-    arr_file = resolve_gateway_image(file_url, observation_store=None)
-    arr_ruainfer = resolve_gateway_image(
-        f"ruainfer://frame/{frame_id}", observation_store=None
-    )
+    arr_ref = resolve_gateway_image(None, frame_ref=frame_id)
+    arr_shm = resolve_gateway_image(shm_uri)
+    arr_file = resolve_gateway_image(file_url)
+    arr_ruainfer = resolve_gateway_image(f"ruainfer://frame/{frame_id}")
 
     out_queue.put(
         {

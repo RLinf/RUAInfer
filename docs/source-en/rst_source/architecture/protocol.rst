@@ -77,7 +77,7 @@ A running RUAInfer gateway exposes ``GET /v1/ruainfer/manifest`` returning ``Sta
 -------------------------------------------------------------------
 
 - Standardized multimodal HTTP endpoints (OpenAI-compatible REST example): ``POST /v1/chat/completions``, ``POST /v1/completions``, ``GET /v1/models``, ``GET /health``.
-- Optional KV-cache turn eviction hook: ``POST /v1/ruainfer/evict`` with ``{"episode_id": "...", "turn": 3}`` returning ``{"ok": true, ...}``.
+- Native OpenAI server process supervision (direct connection via ``rua.endpoints.planner.base_url`` with client-disconnect abort and automatic LRU prefix caching); gateway control plane stays strictly lightweight (``GET /v1/ruainfer/manifest``, ``GET /health``, ``GET /v1/ruainfer/metrics``, ``POST /v1/admin/shutdown``).
 
 4. Role RPC Endpoints (``grounder.*``, ``segmenter.*``, ``am_actor.*``, ``custom.*``)
 ---------------------------------------------------------------------------------------

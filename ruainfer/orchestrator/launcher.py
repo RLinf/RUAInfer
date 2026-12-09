@@ -41,8 +41,7 @@ from ruainfer.config import (
 )
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.manifest import MANIFEST_PATH, RoleEndpoint, StackManifest
-from ruainfer.core.roles import OPENAI_HTTP_ROLES, RoleProtocol, parse_role
-from ruainfer.orchestrator.eviction import EvictionCoordinator
+from ruainfer.core.roles import RoleProtocol
 from ruainfer.orchestrator.metrics import RequestMetrics
 from ruainfer.orchestrator.mps import CudaMpsManager
 from ruainfer.orchestrator.state import (
@@ -59,40 +58,17 @@ from ruainfer.orchestrator.supervisor import (
     process_identity,
 )
 from ruainfer.plugins.base import RuntimeProbe
-from ruainfer.session.control import SessionControlManager
-from ruainfer.session.observation_store import ObservationStore
-from ruainfer.utils.rpc.codec import (
-    JSON_CONTENT_TYPE,
-    ShmReaderCache,
-    decode_payload,
-    encode_payload,
-    negotiate_accept_content_type,
-)
 
 logger = logging.getLogger("ruainfer.launcher")
 
 
 class _ManifestRequestHandler(BaseHTTPRequestHandler):
-    """HTTP handler for manifest discovery, health, and admin shutdown."""
+    """HTTP handler for v3 manifest discovery, health, metrics, and admin shutdown."""
 
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
-
-    def _send_envelope(self, status: int, payload: dict[str, Any]) -> None:
-        media_type = negotiate_accept_content_type(
-            self.headers.get("Accept"), default=JSON_CONTENT_TYPE
-        )
-        body = encode_payload(payload, content_type=media_type)
-        self.send_response(status)
-        self.send_header("Content-Type", media_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        try:
-            self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
 
     def _send_json(self, status: int, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, indent=2).encode("utf-8")
@@ -105,19 +81,20 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
-    def _read_body_envelope(self) -> dict[str, Any]:
+    def _read_json_body(self) -> dict[str, Any]:
         raw_len = int(self.headers.get("Content-Length", "0"))
-        raw = self.rfile.read(raw_len) if raw_len > 0 else b"{}"
-        srv: ManifestHttpServer = self.server.owner  # type: ignore[attr-defined]
-        content_type = self.headers.get("Content-Type", JSON_CONTENT_TYPE)
-        data = decode_payload(raw, content_type=content_type, shm_reader=srv.shm_reader)
+        if raw_len <= 0:
+            return {}
+        raw = self.rfile.read(raw_len)
+        if not raw.strip():
+            return {}
+        data = json.loads(raw.decode("utf-8"))
         if not isinstance(data, dict):
-            raise ValueError("request body must decode to a mapping")
+            raise ValueError("request body must decode to a JSON object")
         return data
 
     def do_GET(self) -> None:
-        parsed = urllib.parse.urlsplit(self.path)
-        path = parsed.path
+        path = urllib.parse.urlsplit(self.path).path
         srv: ManifestHttpServer = self.server.owner  # type: ignore[attr-defined]
         if path == MANIFEST_PATH:
             self._send_json(200, srv.manifest.to_dict())
@@ -135,36 +112,7 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
             )
             return
         if path == "/v1/ruainfer/metrics":
-            summary = srv.metrics.summary()
-            summary["observation_store"] = srv.observation_store.stats()
-            summary["session_control"] = srv.session_control.stats()
-            summary["gateways"] = {
-                name: gw.metrics()
-                for name, gw in srv.role_gateways.items()
-                if hasattr(gw, "metrics")
-            }
-            self._send_json(200, summary)
-            return
-        if path.startswith("/v1/ruainfer/observations/") and path.endswith("/window"):
-            sid = urllib.parse.unquote(
-                path[len("/v1/ruainfer/observations/") : -len("/window")].strip("/")
-            )
-            qs = urllib.parse.parse_qs(parsed.query)
-            length = int(qs.get("length", ["8"])[0])
-            stride = int(qs.get("stride", ["1"])[0])
-            camera = qs.get("camera", [None])[0]
-            fps_str = qs.get("target_fps", [None])[0]
-            target_fps = float(fps_str) if fps_str else None
-            include_frames = qs.get("include_frames", ["0"])[0] in {"1", "true", "True"}
-            window = srv.observation_store.get_window(
-                sid,
-                length=length,
-                stride=stride,
-                camera=camera,
-                target_fps=target_fps,
-                include_frames=include_frames,
-            )
-            self._send_envelope(200, {"session_id": sid, "window": window})
+            self._send_json(200, srv.metrics.summary())
             return
         self._send_json(
             404,
@@ -175,78 +123,11 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         srv: ManifestHttpServer = self.server.owner  # type: ignore[attr-defined]
         try:
-            body = self._read_body_envelope()
+            body = self._read_json_body()
         except Exception as exc:
             self._send_json(
                 400, {"error": {"code": "bad_request", "message": str(exc)}}
             )
-            return
-
-        if path == "/v1/ruainfer/observations":
-            session_id = str(body.get("session_id") or "default")
-            frames = body.get("frames")
-            if frames is None:
-                self._send_json(
-                    400,
-                    {"error": {"code": "bad_request", "message": "missing 'frames'"}},
-                )
-                return
-            res = srv.observation_store.put(
-                session_id,
-                frames=frames,
-                observation_id=body.get("observation_id"),
-                seq=body.get("seq"),
-                state=body.get("state"),
-                timestamp_s=body.get("timestamp_s"),
-                max_side=body.get("max_side"),
-            )
-            self._send_envelope(200, res)
-            return
-
-        if path.startswith("/v1/ruainfer/sessions/") and path.endswith("/abort"):
-            sid = urllib.parse.unquote(
-                path[len("/v1/ruainfer/sessions/") : -len("/abort")].strip("/")
-            )
-            res = srv.handle_session_abort(
-                session_id=sid,
-                role=body.get("role"),
-                request_id=body.get("request_id"),
-                supersede_group=body.get("supersede_group"),
-                reason=str(body.get("reason") or "client_abort"),
-            )
-            self._send_envelope(200, res)
-            return
-
-        if path.startswith("/v1/ruainfer/sessions/") and path.endswith("/evict"):
-            sid = urllib.parse.unquote(
-                path[len("/v1/ruainfer/sessions/") : -len("/evict")].strip("/")
-            )
-            turn = body.get("turn")
-            mode = str(body.get("mode", "whole_round"))
-            keep_latest = int(body.get("keep_latest", 0))
-            res = srv.handle_session_evict(
-                session_id=sid,
-                episode_id=str(body.get("episode_id") or sid),
-                turn=turn,
-                mode=mode,
-                keep_latest=keep_latest,
-            )
-            self._send_envelope(200, res)
-            return
-
-        if path == "/v1/ruainfer/evict":
-            episode_id = body.get("episode_id")
-            sid = body.get("session_id") or episode_id
-            turn = body.get("turn")
-            mode = str(body.get("mode", "whole_round"))
-            res = srv.handle_session_evict(
-                session_id=str(sid) if sid else None,
-                episode_id=str(episode_id) if episode_id else None,
-                turn=turn,
-                mode=mode,
-                keep_latest=int(body.get("keep_latest", 0)),
-            )
-            self._send_json(200, res)
             return
 
         if path == "/v1/admin/shutdown":
@@ -270,7 +151,7 @@ class _ManifestThreadingServer(ThreadingHTTPServer):
 
 
 class ManifestHttpServer:
-    """Lightweight HTTP server publishing ``StackManifest`` at ``/v1/ruainfer/manifest``."""
+    """Lightweight v3 control-plane HTTP server for manifest, health, metrics, and shutdown."""
 
     def __init__(
         self,
@@ -279,10 +160,6 @@ class ManifestHttpServer:
         host: str = "127.0.0.1",
         port: int = 8080,
         metrics: RequestMetrics | None = None,
-        eviction: EvictionCoordinator | None = None,
-        observation_store: ObservationStore | None = None,
-        session_control: SessionControlManager | None = None,
-        role_gateways: Mapping[str, Any] | None = None,
         on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
         auto_stop_on_shutdown: bool = True,
     ) -> None:
@@ -290,32 +167,26 @@ class ManifestHttpServer:
         self.manifest.extra.setdefault(
             "capabilities",
             [
-                "media_ingress",
-                "observation_store",
-                "session_control",
-                "request_abort",
-                "stale_drop",
-                "kv_eviction",
+                "manifest_discovery",
+                "health",
+                "metrics",
+                "admin_shutdown",
             ],
         )
         self.manifest.extra.setdefault(
             "control_plane",
             {
-                "observations_path": "/v1/ruainfer/observations",
-                "sessions_path": "/v1/ruainfer/sessions",
+                "manifest_path": MANIFEST_PATH,
+                "health_path": "/health",
+                "metrics_path": "/v1/ruainfer/metrics",
                 "admin_shutdown_path": "/v1/admin/shutdown",
             },
         )
         self.host = host
         self.port = int(port)
         self.metrics = metrics or RequestMetrics()
-        self.eviction = eviction or EvictionCoordinator()
-        self.observation_store = observation_store or ObservationStore()
-        self.session_control = session_control or SessionControlManager()
-        self.role_gateways: dict[str, Any] = dict(role_gateways or {})
         self.on_shutdown = on_shutdown
         self.auto_stop_on_shutdown = auto_stop_on_shutdown
-        self.shm_reader = ShmReaderCache()
         self._httpd: _ManifestThreadingServer | None = None
         self._thread: threading.Thread | None = None
         self._shutdown_requested = False
@@ -350,106 +221,6 @@ class ManifestHttpServer:
             ).start()
         return result
 
-    def handle_session_abort(
-        self,
-        *,
-        session_id: str,
-        role: str | None = None,
-        request_id: str | None = None,
-        supersede_group: str | None = None,
-        reason: str = "client_abort",
-    ) -> dict[str, Any]:
-        """Abort local tracking and fan out abort signals to HTTP/gateway roles."""
-        local_res = self.session_control.abort(
-            session_id=session_id,
-            role=role,
-            request_id=request_id,
-            supersede_group=supersede_group,
-            reason=reason,
-        )
-        remote_results: dict[str, Any] = {}
-        target_roles = [parse_role(role)] if role else list(OPENAI_HTTP_ROLES)
-        for role_enum in target_roles:
-            gw = self.role_gateways.get(role_enum.value)
-            if gw is not None and hasattr(gw, "handle_abort"):
-                _, gw_res = gw.handle_abort(
-                    {
-                        "role": role_enum.value,
-                        "request_id": request_id,
-                        "supersede_group": supersede_group,
-                        "reason": reason,
-                    },
-                    session_id=session_id,
-                )
-                remote_results[role_enum.value] = gw_res
-                continue
-            endpoint = self.manifest.get_role(role_enum)
-            if endpoint is not None and role_enum in OPENAI_HTTP_ROLES:
-                base = endpoint.url.rstrip("/")
-                if base.endswith("/v1"):
-                    base = base[:-3]
-                abort_url = f"{base}/v1/ruainfer/sessions/{urllib.parse.quote(session_id, safe='')}/abort"
-                try:
-                    with httpx.Client(timeout=1.5, trust_env=False) as client:
-                        resp = client.post(
-                            abort_url,
-                            json={
-                                "role": role_enum.value,
-                                "request_id": request_id,
-                                "supersede_group": supersede_group,
-                                "reason": reason,
-                            },
-                        )
-                        remote_results[role_enum.value] = (
-                            resp.json()
-                            if resp.headers.get("content-type", "").startswith(
-                                "application/json"
-                            )
-                            else {"status_code": resp.status_code}
-                        )
-                except Exception as exc:
-                    remote_results[role_enum.value] = {"ok": False, "error": str(exc)}
-        return {"ok": True, "local": local_res, "roles": remote_results}
-
-    def handle_session_evict(
-        self,
-        *,
-        session_id: str | None = None,
-        episode_id: str | None = None,
-        turn: Any = None,
-        mode: str = "whole_round",
-        keep_latest: int = 0,
-    ) -> dict[str, Any]:
-        """Evict role KV caches plus session observation frames and state."""
-        results: dict[str, Any] = {}
-        ep = episode_id or session_id
-        for role_enum in OPENAI_HTTP_ROLES:
-            endpoint = self.manifest.get_role(role_enum)
-            if endpoint is not None:
-                results[role_enum.value] = self.eviction.evict_endpoint(
-                    role_enum.value,
-                    endpoint.url,
-                    episode_id=ep,
-                    turn=turn,
-                    mode=mode,
-                )
-        obs_evicted = (
-            self.observation_store.evict_session(session_id, keep_latest=keep_latest)
-            if session_id
-            else 0
-        )
-        ctrl_cleared = (
-            self.session_control.clear_session(session_id)
-            if session_id and keep_latest == 0
-            else {}
-        )
-        return {
-            "ok": True,
-            "results": results,
-            "observation_evicted": obs_evicted,
-            "session_control": ctrl_cleared,
-        }
-
     @property
     def url(self) -> str:
         """Return the bound base URL for discovery."""
@@ -482,7 +253,6 @@ class ManifestHttpServer:
             self._httpd.shutdown()
             self._httpd.server_close()
             self._httpd = None
-        self.shm_reader.close()
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=5.0)
             self._thread = None
@@ -597,9 +367,6 @@ class StackLauncher:
         self.on_shutdown = on_shutdown
         self.auto_stop_on_shutdown = auto_stop_on_shutdown
         self.metrics = RequestMetrics(output_dir=self.output_dir)
-        self.eviction = EvictionCoordinator()
-        self.observation_store = ObservationStore()
-        self.session_control = SessionControlManager()
         self.supervisor = ProcessSupervisor(use_short_ipc=True)
         self.mps = CudaMpsManager(None)
         self._manifest_server: ManifestHttpServer | None = None
@@ -693,9 +460,6 @@ class StackLauncher:
             host=gw_host,
             port=gw_port,
             metrics=self.metrics,
-            eviction=self.eviction,
-            observation_store=self.observation_store,
-            session_control=self.session_control,
             on_shutdown=on_shutdown,
             auto_stop_on_shutdown=auto_stop_on_shutdown,
         ).start()

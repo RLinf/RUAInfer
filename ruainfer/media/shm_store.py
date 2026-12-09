@@ -62,6 +62,49 @@ def validate_frame_id(frame_id: str) -> str:
     return cleaned
 
 
+def parse_frame_uri_options(
+    value: Any,
+) -> tuple[str | None, dict[str, Any]]:
+    """Extract ``(frame_ref, render_options)`` if ``value`` encodes a frame ref."""
+    if isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith(FRAME_REF_SCHEME):
+            rest = raw[len(FRAME_REF_SCHEME) :]
+            if "?" in rest:
+                ref_part, query_part = rest.split("?", 1)
+                params = urllib.parse.parse_qs(query_part)
+                opts: dict[str, Any] = {}
+                if "max_side" in params and params["max_side"][0]:
+                    opts["max_side"] = int(params["max_side"][0])
+                fmt_val = params.get("format") or params.get("image_format")
+                if fmt_val and fmt_val[0]:
+                    opts["image_format"] = str(fmt_val[0])
+                q_val = params.get("quality") or params.get("jpeg_quality")
+                if q_val and q_val[0]:
+                    opts["jpeg_quality"] = int(q_val[0])
+                return ref_part.strip("/") or None, opts
+            return rest.strip("/") or None, {}
+        return None, {}
+    if isinstance(value, Mapping):
+        ref = value.get("frame_ref") or value.get("__ruainfer_frame_ref__")
+        if isinstance(ref, str) and ref.strip():
+            cleaned = ref.strip()
+            if cleaned.startswith(FRAME_REF_SCHEME):
+                return parse_frame_uri_options(cleaned)
+            opts = {}
+            for key in ("max_side", "image_format", "jpeg_quality"):
+                if value.get(key) is not None:
+                    opts[key] = value[key]
+            return cleaned, opts
+    return None, {}
+
+
+def parse_frame_ref(value: Any) -> str | None:
+    """Return bare ``frame_ref`` identifier if ``value`` references a stored frame."""
+    ref, _ = parse_frame_uri_options(value)
+    return ref
+
+
 def is_shm_media_uri(value: Any) -> bool:
     """Return True if ``value`` looks like a ``shm://``, ``ruainfer://frame/``, or ``file://`` media reference."""
     if isinstance(value, ShmFrameRef):

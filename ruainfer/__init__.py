@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from ruainfer.client.discovery import RUAInferClient as RUAInferClient
+    from ruainfer.client.discovery import connect as connect
     from ruainfer.config.plan import build_deployment_plan as build_deployment_plan
     from ruainfer.config.plan_models import DeploymentPlan as DeploymentPlan
     from ruainfer.config.schema import (
@@ -45,13 +46,12 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "IngressMediaPipeline": ("ruainfer.media.pipeline", "IngressMediaPipeline"),
     "ModelConfig": ("ruainfer.core.config", "ModelConfig"),
     "ModelRole": ("ruainfer.core.roles", "ModelRole"),
-    "ObservationStore": ("ruainfer.session.observation_store", "ObservationStore"),
     "RUAInferClient": ("ruainfer.client.discovery", "RUAInferClient"),
     "RUAInferConfig": ("ruainfer.config.schema", "RUAInferConfig"),
     "RoleEndpoint": ("ruainfer.core.manifest", "RoleEndpoint"),
-    "SessionControlManager": ("ruainfer.session.control", "SessionControlManager"),
     "StackManifest": ("ruainfer.core.manifest", "StackManifest"),
     "build_deployment_plan": ("ruainfer.config.plan", "build_deployment_plan"),
+    "connect": ("ruainfer.client.discovery", "connect"),
     "load_config": ("ruainfer.config.loader", "load_config"),
 }
 

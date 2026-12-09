@@ -113,12 +113,12 @@ def test_foursix_metadata_and_archived_result_summarizers() -> None:
     assert e2e_summary[0]["total"] == 120
 
 
-def test_minimal_rua_agent_sim_only() -> None:
-    """Minimal Robot-Use-Agent simulation loop passes cleanly on CPU."""
+def test_minimal_harness_sim_only() -> None:
+    """Minimal v3 Robot-Use-Agent harness simulation passes cleanly on CPU."""
     proc = subprocess.run(
         [
             sys.executable,
-            str(REPO_ROOT / "examples" / "minimal_rua_agent.py"),
+            str(REPO_ROOT / "examples" / "minimal_harness.py"),
             "--sim-only",
         ],
         cwd=str(REPO_ROOT),

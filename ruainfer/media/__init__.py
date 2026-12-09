@@ -37,6 +37,8 @@ from .shm_store import (
     ShmMediaStore,
     get_default_shm_store,
     is_shm_media_uri,
+    parse_frame_ref,
+    parse_frame_uri_options,
 )
 
 __all__ = [
@@ -58,5 +60,7 @@ __all__ = [
     "image_sha256",
     "is_shm_media_uri",
     "normalize_rgb_array",
+    "parse_frame_ref",
+    "parse_frame_uri_options",
     "resize_rgb_array",
 ]

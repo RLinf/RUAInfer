@@ -58,31 +58,32 @@ Connecting RPent
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
 
-Standalone Python SDK (``RUAInferClient``)
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Standalone Python SDK (``ruainfer.connect()``)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
    import numpy as np
-   from ruainfer.client import RUAInferClient
+   import ruainfer
 
-   client = RUAInferClient.from_url("http://127.0.0.1:8080")
-   rgb = np.zeros((512, 512, 3), dtype=np.uint8)
+   with ruainfer.connect("http://127.0.0.1:8080") as rua:
+       planner_base_url = rua.endpoints.planner.base_url
+       ref = rua.shm.put_rgb(np.zeros((512, 512, 3), dtype=np.uint8))
 
-   ground_res = client.grounder.ground(rgb, query="the black bowl on the table")
-   if ground_res.found and ground_res.point_xy is not None:
-       seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
-       print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
+       ground_res = rua.endpoints.grounder.ground(ref, query="the black bowl on the table")
+       if ground_res.found and ground_res.point_xy is not None:
+           seg_res = rua.endpoints.segmenter.segment(ref, point_xy=ground_res.point_xy)
+           print(planner_base_url, ground_res.point_xy, seg_res.boxes_xyxy)
 
 Build a Standalone Tool-Calling Robot-Use-Agent
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-See ``examples/minimal_rua_agent.py`` for a minimal Function-Calling Robot-Use-Agent loop where an OpenAI ``planner`` dispatches ``locate_object`` (via ``grounder`` + ``segmenter``) and robot ``grasp`` / ``place`` actuators:
+See ``examples/minimal_harness.py`` for a minimal v3 Function-Calling Robot-Use-Agent loop using ``ruainfer.connect()`` and zero-copy ``/dev/shm`` frames where an OpenAI ``planner`` dispatches ``locate_object`` (via ``grounder`` + ``segmenter``) and robot ``grasp`` / ``place`` actuators:
 
 .. code-block:: bash
 
    # Run the 4-turn pick-and-place tool-calling simulation on CPU
-   python examples/minimal_rua_agent.py --sim-only
+   python examples/minimal_harness.py --sim-only
 
    # Connect to live GPU services launched with ruainfer serve
-   python examples/minimal_rua_agent.py --gateway-url http://127.0.0.1:8080
+   python examples/minimal_harness.py --gateway-url http://127.0.0.1:8080

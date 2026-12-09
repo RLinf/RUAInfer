@@ -27,4 +27,4 @@ Orchestrator & Generic CUDA MPS
 - ``launcher.py``: Builds ``DeploymentPlan`` from strict YAML, launches endpoint process groups, persists state files, and serves ``GET /v1/ruainfer/manifest`` + ``POST /v1/admin/shutdown``.
 - ``supervisor.py``: Enforces short ``TMPDIR`` / ``VLLM_RPC_BASE_PATH`` paths (avoiding the 108-byte Unix socket limit), parent-watch heartbeats, and ``os.killpg`` process-group teardown.
 - ``mps.py``: **Generic NVIDIA CUDA MPS manager** across NVIDIA GPUs, controlled per-endpoint via ``mps.enabled`` and ``mps.active_thread_percentage``.
-- **``eviction.py`` & ``metrics.py``**: Turn-end KV eviction relay and per-role latency/VRAM telemetry.
+- ``metrics.py``: Per-role latency, token, and VRAM telemetry exposed via ``GET /v1/ruainfer/metrics``.

@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Pure role-based HTTP and Role-RPC gateways for RUAInfer Protocol v1."""
+"""Pure role-based Role-RPC gateways for RUAInfer role_worker endpoints."""
 
 from __future__ import annotations
 
@@ -23,14 +23,12 @@ if TYPE_CHECKING:
     from ruainfer.gateways.base import RoleGateway, create_gateway
     from ruainfer.gateways.custom import CustomGateway
     from ruainfer.gateways.grounder import GrounderGateway
-    from ruainfer.gateways.openai_http import OpenAIHttpGateway
     from ruainfer.gateways.segmenter import SegmenterGateway
 
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "AMActorGateway": ("ruainfer.gateways.am_actor", "AMActorGateway"),
     "CustomGateway": ("ruainfer.gateways.custom", "CustomGateway"),
     "GrounderGateway": ("ruainfer.gateways.grounder", "GrounderGateway"),
-    "OpenAIHttpGateway": ("ruainfer.gateways.openai_http", "OpenAIHttpGateway"),
     "RoleGateway": ("ruainfer.gateways.base", "RoleGateway"),
     "SegmenterGateway": ("ruainfer.gateways.segmenter", "SegmenterGateway"),
     "create_gateway": ("ruainfer.gateways.base", "create_gateway"),
@@ -40,7 +38,6 @@ __all__ = [
     "AMActorGateway",
     "CustomGateway",
     "GrounderGateway",
-    "OpenAIHttpGateway",
     "RoleGateway",
     "SegmenterGateway",
     "create_gateway",

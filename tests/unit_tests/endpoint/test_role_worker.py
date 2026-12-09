@@ -81,3 +81,71 @@ def test_role_worker_inline_flags_fallback() -> None:
     bad_parsed, _ = parser.parse_known_args(["--endpoint", "missing"])
     with pytest.raises(ConfigError, match="requires --config"):
         resolve_endpoint_model_config(bad_parsed)
+
+
+def test_molmo_point_ngram_env_activation(monkeypatch: pytest.MonkeyPatch) -> None:
+    """RUAINFER_MOLMO_POINT_NGRAM=1 enables point_ngram + MolmoSpecWorkerExtension without YAML speculative."""
+    import sys
+    import types
+
+    from ruainfer.config.schema import EndpointConfig
+    from ruainfer.endpoint.role_worker import endpoint_to_model_config
+    from ruainfer.models.molmo.vllm_backend import (
+        MolmoSpecWorkerExtension,
+        VllmMolmoBackend,
+    )
+
+    monkeypatch.setenv("RUAINFER_MOLMO_POINT_NGRAM", "1")
+    ep = EndpointConfig.model_validate(
+        {
+            "backend": "role_worker",
+            "api": "grounder",
+            "adapter": "molmo",
+            "runtime": "vllm",
+            "model": "allenai/Molmo2-8B",
+            "plugins": ["molmo_point_ngram"],
+        }
+    )
+    model_cfg = endpoint_to_model_config(ep)
+    assert model_cfg.speculative.enabled is True
+    assert model_cfg.speculative.method == "point_ngram"
+    assert model_cfg.speculative.num_speculative_tokens == 7
+
+    captured: dict[str, object] = {}
+
+    class _FakeAsyncEngineArgs:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    fake_vllm = types.ModuleType("vllm")
+    fake_engine = types.ModuleType("vllm.engine")
+    fake_arg_utils = types.ModuleType("vllm.engine.arg_utils")
+    fake_arg_utils.AsyncEngineArgs = _FakeAsyncEngineArgs  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm.engine", fake_engine)
+    monkeypatch.setitem(sys.modules, "vllm.engine.arg_utils", fake_arg_utils)
+
+    backend = object.__new__(VllmMolmoBackend)
+    backend.checkpoint = "allenai/Molmo2-8B"
+    backend.quantization = "none"
+    backend.gpu_memory_utilization = 0.16
+    backend.max_model_len = 4096
+    backend.max_num_seqs = 8
+    backend.mm_processor_cache_gb = 2.0
+    backend.speculative_method = None
+    backend.num_speculative_tokens = 7
+    backend.prompt_lookup_max = 3
+    backend.prompt_lookup_min = 2
+    backend.enforce_eager = False
+    backend._build_engine_args()
+
+    assert captured["speculative_config"] == {
+        "method": "ngram",
+        "num_speculative_tokens": 7,
+        "prompt_lookup_max": 3,
+        "prompt_lookup_min": 2,
+    }
+    expected_ext = (
+        f"{MolmoSpecWorkerExtension.__module__}.{MolmoSpecWorkerExtension.__qualname__}"
+    )
+    assert captured["worker_extension_cls"] == expected_ext

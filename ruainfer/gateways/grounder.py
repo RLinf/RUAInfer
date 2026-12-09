@@ -21,11 +21,7 @@ from typing import Any
 
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.roles import ModelRole
-from ruainfer.gateways.base import (
-    RpcRoleGateway,
-    resolve_gateway_image,
-    run_with_session_control,
-)
+from ruainfer.gateways.base import RpcRoleGateway, resolve_gateway_image
 from ruainfer.models.base import ModelAdapter
 from ruainfer.protocol.schemas import GroundResult, VerifyResult
 from ruainfer.utils.rpc.rpc import RpcServer
@@ -40,20 +36,11 @@ class GrounderGateway(RpcRoleGateway):
         "grounder.verify",
     )
 
-    def __init__(
-        self,
-        adapter: ModelAdapter,
-        *,
-        observation_store: Any | None = None,
-        session_control: Any | None = None,
-        **kwargs: Any,
-    ) -> None:
+    def __init__(self, adapter: ModelAdapter, **kwargs: Any) -> None:
         if adapter.role != ModelRole.GROUNDER:
             raise ConfigError(
                 f"GrounderGateway requires role 'grounder', got {adapter.role.value!r}"
             )
-        self._observation_store = observation_store
-        self._session_control = session_control
         super().__init__(adapter, **kwargs)
 
     def _register_methods(self, server: RpcServer) -> None:
@@ -72,53 +59,33 @@ class GrounderGateway(RpcRoleGateway):
         *,
         mode: str = "manipulation",
         frame_ref: str | None = None,
-        session_id: str | None = None,
-        request_id: str | None = None,
-        supersede_group: str | None = None,
-        seq: int | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Ground ``query`` in ``image`` or ``frame_ref`` and return ``GroundResult``."""
-        resolved = resolve_gateway_image(
-            image, frame_ref=frame_ref, observation_store=self._observation_store
+        resolved = resolve_gateway_image(image, frame_ref=frame_ref)
+        started = time.perf_counter()
+        raw = self._adapter.ground(resolved, query, mode=mode, **kwargs)  # type: ignore[attr-defined]
+        latency_ms = (time.perf_counter() - started) * 1000.0
+        point_xy = raw.get("point_xy")
+        points_xy = raw.get("points_xy") or ([point_xy] if point_xy is not None else [])
+        extra = dict(raw.get("extra", {}))
+        if "image_size" in raw:
+            extra["image_size"] = raw["image_size"]
+        if "mode" in raw:
+            extra["mode"] = raw["mode"]
+        result = GroundResult(
+            found=bool(raw.get("found", point_xy is not None)),
+            point_xy=point_xy,
+            points_xy=points_xy,
+            box_xyxy=raw.get("box_xyxy"),
+            confidence=float(
+                raw.get("confidence", 1.0 if point_xy is not None else 0.0)
+            ),
+            raw_text=str(raw.get("raw_text", raw.get("answer") or "")),
+            latency_ms=float(raw.get("latency_ms", latency_ms)),
+            extra=extra,
         )
-
-        def _invoke() -> dict[str, Any]:
-            started = time.perf_counter()
-            raw = self._adapter.ground(resolved, query, mode=mode, **kwargs)  # type: ignore[attr-defined]
-            latency_ms = (time.perf_counter() - started) * 1000.0
-            point_xy = raw.get("point_xy")
-            points_xy = raw.get("points_xy") or (
-                [point_xy] if point_xy is not None else []
-            )
-            extra = dict(raw.get("extra", {}))
-            if "image_size" in raw:
-                extra["image_size"] = raw["image_size"]
-            if "mode" in raw:
-                extra["mode"] = raw["mode"]
-            result = GroundResult(
-                found=bool(raw.get("found", point_xy is not None)),
-                point_xy=point_xy,
-                points_xy=points_xy,
-                box_xyxy=raw.get("box_xyxy"),
-                confidence=float(
-                    raw.get("confidence", 1.0 if point_xy is not None else 0.0)
-                ),
-                raw_text=str(raw.get("raw_text", raw.get("answer") or "")),
-                latency_ms=float(raw.get("latency_ms", latency_ms)),
-                extra=extra,
-            )
-            return result.to_dict()
-
-        return run_with_session_control(
-            self._session_control,
-            role=self.role.value,
-            fn=_invoke,
-            session_id=session_id,
-            request_id=request_id,
-            supersede_group=supersede_group,
-            seq=seq,
-        )
+        return result.to_dict()
 
     def verify(
         self,
@@ -131,9 +98,7 @@ class GrounderGateway(RpcRoleGateway):
         **kwargs: Any,
     ) -> dict[str, Any]:
         """Verify candidate identity at ``point_xy = [x, y]`` against ``query``."""
-        resolved = resolve_gateway_image(
-            image, frame_ref=frame_ref, observation_store=self._observation_store
-        )
+        resolved = resolve_gateway_image(image, frame_ref=frame_ref)
         started = time.perf_counter()
         raw = self._adapter.verify(  # type: ignore[attr-defined]
             resolved, query, point_xy=point_xy, isolated=isolated, **kwargs

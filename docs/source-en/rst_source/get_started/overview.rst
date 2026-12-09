@@ -39,15 +39,12 @@ RUA-Native Infrastructure Capabilities
    * - Ingress Media Pipeline (``ruainfer/media/``)
      - **Implemented**
      - Zero-copy SHM & server-side decode/resize/compress with SHA-256 LRU dedup
-   * - Session Observation Ring Buffer (``ruainfer/session/``)
+   * - ``/dev/shm`` Zero-Copy Media Store (``ruainfer/media/``)
      - **Implemented**
-     - Upload-once ``ruainfer://frame/<id>`` cross-role reuse & temporal sliding window
-   * - Request Abort & Stale-Drop (``supersede_group``)
+     - Content-addressed ``file://`` PNGs for VLM + zero-copy ``np.memmap`` ``shm://`` refs for perception RPC
+   * - Lightweight v3 Control-Plane Gateway & SDK (``ruainfer.connect()``)
      - **Implemented**
-     - Session abort endpoints + ingress HTTP ``409`` stale rejection & active cancellation
-   * - Episode KV Cache Eviction
-     - **Implemented**
-     - Turn-end & session-end KV cleanup (``/v1/ruainfer/evict``, ``/sessions/{id}/evict``)
+     - ``GET /v1/ruainfer/manifest``, ``GET /health``, ``GET /v1/ruainfer/metrics``, ``POST /v1/admin/shutdown`` + direct OpenAI/RPC handles
    * - Multi-Engine & Hardware Kernels + CUDA MPS
      - **Implemented**
      - ``vllm``, ``sglang``, ``strata9``, ``pytorch``; SM80/SM90/SM103a kernels (unmeasured targets ``TBD``)

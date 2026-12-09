@@ -177,7 +177,13 @@ class VllmMolmoBackend:
         self.max_model_len = int(max_model_len)
         self.max_num_seqs = int(max_num_seqs)
         self.mm_processor_cache_gb = float(mm_processor_cache_gb)
-        self.speculative_method = speculative_method
+        resolved_spec = speculative_method
+        if (
+            resolved_spec is None
+            and os.environ.get("RUAINFER_MOLMO_POINT_NGRAM") == "1"
+        ):
+            resolved_spec = "point_ngram"
+        self.speculative_method = resolved_spec
         self.num_speculative_tokens = int(num_speculative_tokens or 7)
         self.prompt_lookup_max = int(prompt_lookup_max or 3)
         self.prompt_lookup_min = int(prompt_lookup_min or 2)
@@ -312,11 +318,18 @@ class VllmMolmoBackend:
                 f"unsupported Molmo quantization mode: {self.quantization}"
             )
 
-        if self.speculative_method and self.speculative_method.lower() not in {
+        effective_spec = self.speculative_method
+        if (
+            effective_spec is None
+            and os.environ.get("RUAINFER_MOLMO_POINT_NGRAM") == "1"
+        ):
+            effective_spec = "point_ngram"
+
+        if effective_spec and effective_spec.lower() not in {
             "none",
             "off",
         }:
-            sm = self.speculative_method.lower()
+            sm = effective_spec.lower()
             if sm == "ngram":
                 kwargs["speculative_config"] = {
                     "method": "ngram",
@@ -350,6 +363,12 @@ class VllmMolmoBackend:
         asyncio.set_event_loop(self._loop)
         try:
             os.environ.pop("RUAINFER_BLACKWELL_KERNELS", None)
+            if (
+                self.speculative_method or ""
+            ).lower() == "point_ngram" or os.environ.get(
+                "RUAINFER_MOLMO_POINT_NGRAM"
+            ) == "1":
+                os.environ["VLLM_USE_V2_MODEL_RUNNER"] = "0"
             from vllm.v1.engine.async_llm import AsyncLLM
 
             engine_args = self._build_engine_args()

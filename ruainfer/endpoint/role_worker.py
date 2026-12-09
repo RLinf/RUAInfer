@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import signal
 import sys
 import threading
@@ -87,6 +88,26 @@ def endpoint_to_model_config(
             num_speculative_tokens=ep.speculative.num_tokens,
             extra=spec_extra,
         )
+    elif ep.adapter == "molmo" and engine_name == "vllm":
+        molmo_plugin = next(
+            (p for p in ep.plugins if p.enabled and p.name == "molmo_point_ngram"),
+            None,
+        )
+        env_enabled = (
+            os.environ.get("RUAINFER_MOLMO_POINT_NGRAM") == "1"
+            or ep.env.get("RUAINFER_MOLMO_POINT_NGRAM") == "1"
+        )
+        if env_enabled or molmo_plugin is not None:
+            plugin_opts = molmo_plugin.options if molmo_plugin is not None else {}
+            spec_cfg = SpeculativeConfig(
+                enabled=True,
+                method="point_ngram",
+                num_speculative_tokens=int(plugin_opts.get("num_tokens", 7)),
+                extra={
+                    "prompt_lookup_min": int(plugin_opts.get("prompt_lookup_min", 2)),
+                    "prompt_lookup_max": int(plugin_opts.get("prompt_lookup_max", 3)),
+                },
+            )
 
     quant_cfg = QuantizationConfig()
     if ep.quantization is not None:

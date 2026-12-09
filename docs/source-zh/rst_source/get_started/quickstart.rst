@@ -58,31 +58,32 @@
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
 
-独立 Python 客户端 SDK（ ``RUAInferClient`` ）
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+独立 Python 客户端 SDK（ ``ruainfer.connect()`` ）
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: python
 
    import numpy as np
-   from ruainfer.client import RUAInferClient
+   import ruainfer
 
-   client = RUAInferClient.from_url("http://127.0.0.1:8080")
-   rgb = np.zeros((512, 512, 3), dtype=np.uint8)
+   with ruainfer.connect("http://127.0.0.1:8080") as rua:
+       planner_base_url = rua.endpoints.planner.base_url
+       ref = rua.shm.put_rgb(np.zeros((512, 512, 3), dtype=np.uint8))
 
-   ground_res = client.grounder.ground(rgb, query="the black bowl on the table")
-   if ground_res.found and ground_res.point_xy is not None:
-       seg_res = client.segmenter.segment(rgb, point_xy=ground_res.point_xy)
-       print(ground_res.point_xy, len(seg_res.masks), seg_res.boxes_xyxy)
+       ground_res = rua.endpoints.grounder.ground(ref, query="the black bowl on the table")
+       if ground_res.found and ground_res.point_xy is not None:
+           seg_res = rua.endpoints.segmenter.segment(ref, point_xy=ground_res.point_xy)
+           print(planner_base_url, ground_res.point_xy, seg_res.boxes_xyxy)
 
 快速搭建 Tool-Calling 风格 RUA 智能体
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-如果你正在自研第三方 RUA 系统，``examples/minimal_rua_agent.py`` 演示了最直观的 Function-Calling 机器人闭环（``planner`` 选择工具 -> ``locate_object`` 经由 ``grounder`` + ``segmenter`` 定位分割 -> ``grasp`` / ``place`` 控制机械臂 -> 结束调用 ``sessions.evict``）：
+如果你正在自研第三方 RUA 系统，``examples/minimal_harness.py`` 演示了基于 ``ruainfer.connect()`` 与 ``/dev/shm`` 零拷贝帧的 Function-Calling 机器人闭环（``planner`` 选择工具 -> ``locate_object`` 经由 ``grounder`` + ``segmenter`` 定位分割 -> ``grasp`` / ``place`` 控制机械臂）：
 
 .. code-block:: bash
 
    # 在 CPU 上运行完整 4 步抓放 Tool-Calling 闭环示例
-   python examples/minimal_rua_agent.py --sim-only
+   python examples/minimal_harness.py --sim-only
 
    # 对接运行中的 GPU 服务网关（http://127.0.0.1:8080）
-   python examples/minimal_rua_agent.py --gateway-url http://127.0.0.1:8080
+   python examples/minimal_harness.py --gateway-url http://127.0.0.1:8080

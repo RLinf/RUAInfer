@@ -12,12 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Service manifest discovery and unified ``RUAInferClient``."""
+"""Service manifest discovery, ``ruainfer.connect()``, and ``RUAInferClient``."""
 
 from __future__ import annotations
 
 import urllib.parse
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from pathlib import Path
 from typing import Any, Literal
 
 import httpx
@@ -28,11 +29,30 @@ from ruainfer.client.roles import (
     GrounderClient,
     SegmenterClient,
 )
-from ruainfer.client.session import ObservationClient, SessionControlClient
-from ruainfer.core.errors import ManifestError, RoleNotFoundError
+from ruainfer.core.errors import ConfigError, ManifestError, RoleNotFoundError
 from ruainfer.core.manifest import MANIFEST_PATH, RoleEndpoint, StackManifest
-from ruainfer.core.roles import ModelRole, default_protocol_for_role, parse_role
+from ruainfer.core.roles import (
+    OPENAI_HTTP_ROLES,
+    ModelRole,
+    RoleProtocol,
+    default_protocol_for_role,
+    normalize_role_name,
+    parse_role,
+)
+from ruainfer.media.shm_store import ShmMediaStore
 from ruainfer.utils.rpc.rpc import DEFAULT_TIMEOUT_S, RpcClient, is_same_host_url
+
+
+def _normalize_openai_urls(url: str) -> tuple[str, str, str]:
+    raw = url.rstrip("/")
+    if raw.endswith("/v1"):
+        root_url = raw[:-3]
+        base_url = raw
+    else:
+        root_url = raw
+        base_url = f"{raw}/v1"
+    health_url = f"{root_url}/health"
+    return base_url, root_url, health_url
 
 
 def fetch_manifest(url: str, *, timeout_s: float = 10.0) -> StackManifest:
@@ -62,8 +82,128 @@ def fetch_manifest(url: str, *, timeout_s: float = 10.0) -> StackManifest:
         raise ManifestError(f"failed to fetch manifest from {target}: {exc}") from exc
 
 
+class OpenAIEndpointHandle:
+    """Lightweight handle for a native OpenAI-compatible HTTP endpoint."""
+
+    def __init__(
+        self,
+        endpoint: RoleEndpoint,
+        *,
+        timeout_s: float = DEFAULT_TIMEOUT_S,
+    ) -> None:
+        self._endpoint = endpoint
+        self._timeout_s = float(timeout_s)
+        base_url, root_url, health_url = _normalize_openai_urls(endpoint.url)
+        self._base_url = base_url
+        self._root_url = root_url
+        self._health_url = health_url
+
+    @property
+    def base_url(self) -> str:
+        """Return the OpenAI SDK base URL normalized with ``/v1``."""
+        return self._base_url
+
+    @property
+    def url(self) -> str:
+        """Return the normalized OpenAI base URL."""
+        return self._base_url
+
+    @property
+    def root_url(self) -> str:
+        """Return the endpoint root URL without ``/v1``."""
+        return self._root_url
+
+    @property
+    def health_url(self) -> str:
+        """Return the ``/health`` endpoint URL."""
+        return self._health_url
+
+    @property
+    def model_id(self) -> str:
+        """Return the configured model identifier."""
+        return self._endpoint.model_id
+
+    @property
+    def endpoint_id(self) -> str:
+        """Return the logical endpoint name from the manifest."""
+        return self._endpoint.endpoint_id
+
+    @property
+    def capabilities(self) -> tuple[str, ...]:
+        """Return declared capabilities for this endpoint."""
+        return self._endpoint.capabilities
+
+    def health(self, *, timeout_s: float | None = None) -> dict[str, Any]:
+        """Check ``GET /health`` on the native OpenAI HTTP server."""
+        eff_timeout = (
+            min(self._timeout_s, 5.0) if timeout_s is None else float(timeout_s)
+        )
+        same_host = is_same_host_url(self._health_url)
+        with httpx.Client(timeout=eff_timeout, trust_env=not same_host) as client:
+            resp = client.get(self._health_url)
+            payload: dict[str, Any] = {
+                "ok": resp.status_code == 200,
+                "status_code": resp.status_code,
+            }
+            if resp.headers.get("content-type", "").startswith("application/json"):
+                try:
+                    data = resp.json()
+                    if isinstance(data, Mapping):
+                        payload.update(data)
+                        payload["ok"] = resp.status_code == 200 and bool(
+                            data.get("ok", True)
+                        )
+                except Exception:
+                    pass
+            return payload
+
+
+class EndpointCatalog(Mapping[str, Any]):
+    """Mapping and attribute catalog resolving roles to OpenAI handles or RPC clients."""
+
+    def __init__(self, client: RUAInferClient) -> None:
+        self._client = client
+
+    def _resolve(self, role: ModelRole | str) -> Any:
+        key = role.value if isinstance(role, ModelRole) else str(role).strip().lower()
+        endpoint = self._client.manifest.require_role(key)
+        return self._client._get_endpoint_handle(key, endpoint)
+
+    def __getitem__(self, key: ModelRole | str) -> Any:
+        return self._resolve(key)
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(
+                f"{type(self).__name__!r} object has no attribute {name!r}"
+            )
+        return self._resolve(name)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._client.manifest.roles)
+
+    def __len__(self) -> int:
+        return len(self._client.manifest.roles)
+
+    def __contains__(self, key: object) -> bool:
+        if isinstance(key, ModelRole):
+            norm = key.value
+        elif isinstance(key, str):
+            norm = key.strip().lower()
+        else:
+            return False
+        return norm in self._client.manifest.roles
+
+    def get(self, key: ModelRole | str, default: Any = None) -> Any:
+        """Return endpoint handle for ``key`` if present, else ``default``."""
+        try:
+            return self[key]
+        except RoleNotFoundError:
+            return default
+
+
 class RUAInferClient:
-    """High-level zero-GPU client for interacting with all roles in a stack."""
+    """High-level zero-GPU client for interacting with all roles in a v3 stack."""
 
     def __init__(
         self,
@@ -73,16 +213,18 @@ class RUAInferClient:
         timeout_s: float = DEFAULT_TIMEOUT_S,
         codec: Literal["auto", "msgpack", "json"] = "auto",
         enable_shm: bool | None = None,
+        shm_root: str | Path | None = None,
     ) -> None:
         self._manifest = manifest
         self._gateway_url = gateway_url.rstrip("/") if gateway_url else None
         self._timeout_s = float(timeout_s)
         self._codec = codec
         self._enable_shm = enable_shm
+        self._shm_root = shm_root
+        self._shm_store: ShmMediaStore | None = None
         self._rpc_clients: dict[str, RpcClient] = {}
-        self._role_clients: dict[str, Any] = {}
-        self._obs_client: ObservationClient | None = None
-        self._session_client: SessionControlClient | None = None
+        self._endpoint_handles: dict[str, Any] = {}
+        self._endpoints = EndpointCatalog(self)
 
     @classmethod
     def from_manifest(
@@ -92,6 +234,7 @@ class RUAInferClient:
         timeout_s: float = DEFAULT_TIMEOUT_S,
         codec: Literal["auto", "msgpack", "json"] = "auto",
         enable_shm: bool | None = None,
+        shm_root: str | Path | None = None,
     ) -> RUAInferClient:
         """Create a client directly from an in-memory ``StackManifest``."""
         return cls(
@@ -99,6 +242,7 @@ class RUAInferClient:
             timeout_s=timeout_s,
             codec=codec,
             enable_shm=enable_shm,
+            shm_root=shm_root,
         )
 
     @classmethod
@@ -110,19 +254,21 @@ class RUAInferClient:
         timeout_s: float = DEFAULT_TIMEOUT_S,
         codec: Literal["auto", "msgpack", "json"] = "auto",
         enable_shm: bool | None = None,
+        shm_root: str | Path | None = None,
     ) -> RUAInferClient:
         """Discover endpoints via ``GET /v1/ruainfer/manifest`` and build a client."""
         manifest = fetch_manifest(url, timeout_s=min(timeout_s, 10.0))
         if role_overrides:
             roles = dict(manifest.roles)
             for role_name, override in role_overrides.items():
-                role = parse_role(role_name)
+                role_key = normalize_role_name(role_name)
+                base_role = parse_role(role_key)
                 if isinstance(override, RoleEndpoint):
-                    roles[role.value] = override
+                    roles[role_key] = override
                 else:
-                    roles[role.value] = RoleEndpoint(
+                    roles[role_key] = RoleEndpoint(
                         url=override,
-                        protocol=default_protocol_for_role(role).value,
+                        protocol=default_protocol_for_role(base_role).value,
                     )
             manifest = StackManifest(
                 protocol_version=manifest.protocol_version,
@@ -143,6 +289,7 @@ class RUAInferClient:
             timeout_s=timeout_s,
             codec=codec,
             enable_shm=enable_shm,
+            shm_root=shm_root,
         )
 
     @classmethod
@@ -160,6 +307,7 @@ class RUAInferClient:
         timeout_s: float = DEFAULT_TIMEOUT_S,
         codec: Literal["auto", "msgpack", "json"] = "auto",
         enable_shm: bool | None = None,
+        shm_root: str | Path | None = None,
     ) -> RUAInferClient:
         """Create a client from explicit per-role URLs without a manifest server."""
         mapping = {
@@ -182,12 +330,30 @@ class RUAInferClient:
             timeout_s=timeout_s,
             codec=codec,
             enable_shm=enable_shm,
+            shm_root=shm_root,
         )
 
     @property
     def manifest(self) -> StackManifest:
         """Return the resolved ``StackManifest``."""
         return self._manifest
+
+    @property
+    def gateway_url(self) -> str | None:
+        """Return the gateway base URL if connected to a manifest server."""
+        return self._gateway_url
+
+    @property
+    def endpoints(self) -> EndpointCatalog:
+        """Return the ``EndpointCatalog`` supporting attribute and subscript role access."""
+        return self._endpoints
+
+    @property
+    def shm(self) -> ShmMediaStore:
+        """Return the local ``/dev/shm`` zero-copy media store."""
+        if self._shm_store is None:
+            self._shm_store = ShmMediaStore(root=self._shm_root)
+        return self._shm_store
 
     def has_role(self, role: ModelRole | str) -> bool:
         """Return True if ``role`` is configured in the manifest."""
@@ -197,21 +363,8 @@ class RUAInferClient:
         """Return the ``RoleEndpoint`` for ``role`` if configured."""
         return self._manifest.get_role(role)
 
-    @property
-    def planner_url(self) -> str | None:
-        """Return the OpenAI HTTP base URL for the ``planner`` role if configured."""
-        ep = self._manifest.get_role(ModelRole.PLANNER)
-        return ep.url if ep is not None else None
-
-    @property
-    def observer_url(self) -> str | None:
-        """Return the OpenAI HTTP base URL for the ``observer`` role if configured."""
-        ep = self._manifest.get_role(ModelRole.OBSERVER)
-        return ep.url if ep is not None else None
-
-    def _get_rpc_client(self, role: ModelRole) -> RpcClient:
-        endpoint = self._manifest.require_role(role)
-        cached = self._rpc_clients.get(role.value)
+    def _get_rpc_client(self, role_key: str, endpoint: RoleEndpoint) -> RpcClient:
+        cached = self._rpc_clients.get(role_key)
         if cached is None:
             cached = RpcClient(
                 endpoint.url,
@@ -219,100 +372,103 @@ class RUAInferClient:
                 codec=self._codec,
                 enable_shm=self._enable_shm,
             )
-            self._rpc_clients[role.value] = cached
+            self._rpc_clients[role_key] = cached
         return cached
 
-    @property
-    def observations(self) -> ObservationClient:
-        """Return ``ObservationClient`` bound to the gateway control plane."""
-        if self._obs_client is None:
-            if not self._gateway_url:
-                raise ManifestError(
-                    "ObservationClient requires RUAInferClient.from_url(...) with a gateway URL"
+    def _get_endpoint_handle(self, role_key: str, endpoint: RoleEndpoint) -> Any:
+        cached = self._endpoint_handles.get(role_key)
+        if cached is not None:
+            return cached
+
+        base_role = parse_role(role_key)
+        if (
+            endpoint.protocol == RoleProtocol.OPENAI_HTTP.value
+            or endpoint.api == "openai"
+            or base_role in OPENAI_HTTP_ROLES
+        ):
+            handle: Any = OpenAIEndpointHandle(endpoint, timeout_s=self._timeout_s)
+        else:
+            rpc = self._get_rpc_client(role_key, endpoint)
+            role_cls_map: dict[ModelRole, type[Any]] = {
+                ModelRole.GROUNDER: GrounderClient,
+                ModelRole.SEGMENTER: SegmenterClient,
+                ModelRole.AM_ACTOR: AMActorClient,
+                ModelRole.CUSTOM: CustomRoleClient,
+            }
+            client_cls = role_cls_map.get(base_role)
+            if client_cls is None:
+                raise ConfigError(
+                    f"unsupported role {role_key!r} for client endpoint handle"
                 )
-            self._obs_client = ObservationClient(
-                self._gateway_url,
-                timeout_s=self._timeout_s,
-                prefer_msgpack=self._codec != "json",
-                allow_shm=self._enable_shm,
+            handle = client_cls(
+                rpc,
+                model_id=endpoint.model_id,
+                endpoint_id=endpoint.endpoint_id,
+                capabilities=endpoint.capabilities,
             )
-        return self._obs_client
+
+        self._endpoint_handles[role_key] = handle
+        return handle
+
+    def openai_base_url(self, role: ModelRole | str = ModelRole.PLANNER) -> str:
+        """Return the normalized ``/v1`` base URL for an OpenAI HTTP role."""
+        handle = self._endpoints[role]
+        if not isinstance(handle, OpenAIEndpointHandle):
+            raise ConfigError(f"role {role!r} is not an OpenAI HTTP endpoint")
+        return handle.base_url
 
     @property
-    def sessions(self) -> SessionControlClient:
-        """Return ``SessionControlClient`` bound to the gateway control plane."""
-        if self._session_client is None:
-            if not self._gateway_url:
-                raise ManifestError(
-                    "SessionControlClient requires RUAInferClient.from_url(...) with a gateway URL"
-                )
-            self._session_client = SessionControlClient(
-                self._gateway_url,
-                timeout_s=self._timeout_s,
-                prefer_msgpack=self._codec != "json",
-                allow_shm=self._enable_shm,
-            )
-        return self._session_client
+    def planner_url(self) -> str | None:
+        """Return the OpenAI HTTP base URL for the ``planner`` role if configured."""
+        if not self.has_role(ModelRole.PLANNER):
+            return None
+        return self.openai_base_url(ModelRole.PLANNER)
+
+    @property
+    def observer_url(self) -> str | None:
+        """Return the OpenAI HTTP base URL for the ``observer`` role if configured."""
+        if not self.has_role(ModelRole.OBSERVER):
+            return None
+        return self.openai_base_url(ModelRole.OBSERVER)
 
     @property
     def grounder(self) -> GrounderClient:
         """Return the ``GrounderClient`` for this stack."""
-        key = ModelRole.GROUNDER.value
-        if key not in self._role_clients:
-            self._role_clients[key] = GrounderClient(
-                self._get_rpc_client(ModelRole.GROUNDER)
-            )
-        return self._role_clients[key]
+        return self._endpoints[ModelRole.GROUNDER.value]
 
     @property
     def segmenter(self) -> SegmenterClient:
         """Return the ``SegmenterClient`` for this stack."""
-        key = ModelRole.SEGMENTER.value
-        if key not in self._role_clients:
-            self._role_clients[key] = SegmenterClient(
-                self._get_rpc_client(ModelRole.SEGMENTER)
-            )
-        return self._role_clients[key]
+        return self._endpoints[ModelRole.SEGMENTER.value]
 
     @property
     def am_actor(self) -> AMActorClient:
         """Return the ``AMActorClient`` for this stack."""
-        key = ModelRole.AM_ACTOR.value
-        if key not in self._role_clients:
-            self._role_clients[key] = AMActorClient(
-                self._get_rpc_client(ModelRole.AM_ACTOR)
-            )
-        return self._role_clients[key]
+        return self._endpoints[ModelRole.AM_ACTOR.value]
 
     @property
     def custom(self) -> CustomRoleClient:
         """Return the ``CustomRoleClient`` for this stack."""
-        key = ModelRole.CUSTOM.value
-        if key not in self._role_clients:
-            self._role_clients[key] = CustomRoleClient(
-                self._get_rpc_client(ModelRole.CUSTOM)
-            )
-        return self._role_clients[key]
+        return self._endpoints[ModelRole.CUSTOM.value]
 
-    def evict_kv(
+    def stop(
         self,
-        role: ModelRole | str = ModelRole.PLANNER,
         *,
-        episode_id: str | None = None,
-        turn: int | None = None,
+        force: bool = False,
+        timeout_s: float = 15.0,
     ) -> dict[str, Any]:
-        """Request optional KV-cache round eviction on an OpenAI HTTP role."""
-        parsed = parse_role(role)
-        endpoint = self._manifest.require_role(parsed)
-        url = f"{endpoint.url.rstrip('/')}/v1/ruainfer/evict"
-        payload: dict[str, Any] = {}
-        if episode_id is not None:
-            payload["episode_id"] = episode_id
-        if turn is not None:
-            payload["turn"] = turn
-        same_host = is_same_host_url(url)
-        with httpx.Client(timeout=self._timeout_s, trust_env=not same_host) as client:
-            resp = client.post(url, json=payload)
+        """Trigger stack shutdown via ``POST /v1/admin/shutdown`` on the gateway."""
+        if not self._gateway_url:
+            raise ManifestError(
+                "stop() requires a gateway URL (connect via ruainfer.connect(...) or RUAInferClient.from_url(...))"
+            )
+        shutdown_url = f"{self._gateway_url}/v1/admin/shutdown"
+        same_host = is_same_host_url(shutdown_url)
+        with httpx.Client(timeout=float(timeout_s), trust_env=not same_host) as client:
+            resp = client.post(
+                shutdown_url,
+                json={"force": bool(force), "timeout_s": float(timeout_s)},
+            )
             resp.raise_for_status()
             data = resp.json()
             return dict(data) if isinstance(data, Mapping) else {"ok": True}
@@ -320,26 +476,10 @@ class RUAInferClient:
     def health(self) -> dict[str, Any]:
         """Check ``/health`` across all configured role endpoints."""
         results: dict[str, Any] = {}
-        for role_name, endpoint in self._manifest.roles.items():
-            role = parse_role(role_name)
+        for role_name in self._manifest.roles:
             try:
-                if role in {ModelRole.PLANNER, ModelRole.OBSERVER}:
-                    base = endpoint.url.rstrip("/")
-                    if base.endswith("/v1"):
-                        base = base[:-3]
-                    same_host = is_same_host_url(base)
-                    with httpx.Client(
-                        timeout=min(self._timeout_s, 5.0), trust_env=not same_host
-                    ) as client:
-                        resp = client.get(f"{base}/health")
-                        results[role_name] = {
-                            "ok": resp.status_code == 200,
-                            "status_code": resp.status_code,
-                        }
-                else:
-                    results[role_name] = self._get_rpc_client(role).health(
-                        timeout_s=min(self._timeout_s, 5.0)
-                    )
+                handle = self._endpoints[role_name]
+                results[role_name] = handle.health(timeout_s=min(self._timeout_s, 5.0))
             except RoleNotFoundError:
                 results[role_name] = {"ok": False, "error": "missing"}
             except Exception as exc:
@@ -351,16 +491,26 @@ class RUAInferClient:
         for rpc in self._rpc_clients.values():
             rpc.close()
         self._rpc_clients.clear()
-        self._role_clients.clear()
-        if self._obs_client is not None:
-            self._obs_client.close()
-            self._obs_client = None
-        if self._session_client is not None:
-            self._session_client.close()
-            self._session_client = None
+        self._endpoint_handles.clear()
 
     def __enter__(self) -> RUAInferClient:
         return self
 
     def __exit__(self, *_: object) -> None:
         self.close()
+
+
+def connect(
+    url: str = "http://127.0.0.1:8080",
+    *,
+    timeout_s: float = 30.0,
+    codec: Literal["auto", "msgpack", "json"] = "auto",
+    shm_root: str | Path | None = None,
+) -> RUAInferClient:
+    """Connect to a running RUAInfer v3 gateway and discover all role endpoints."""
+    return RUAInferClient.from_url(
+        url,
+        timeout_s=timeout_s,
+        codec=codec,
+        shm_root=shm_root,
+    )

@@ -27,4 +27,4 @@ RUAInfer v3 基于 **Role / Endpoint / Process / Binding** 四概念严格配置
 - ``launcher.py`` ：根据 ``DeploymentPlan`` 拉起端点进程组、持久化运行态文件，并暴露 ``GET /v1/ruainfer/manifest`` 与 ``POST /v1/admin/shutdown`` 。
 - ``supervisor.py`` ：统一设置短路径 ``TMPDIR``/``VLLM_RPC_BASE_PATH`` （规避 108 字节 Unix Socket 上限）、父进程看门狗及 ``os.killpg`` 整组退出。
 - ``mps.py`` ： **全 NVIDIA GPU 通用 CUDA MPS 管理器** ，按端点配置 ``mps.enabled`` 与 ``mps.active_thread_percentage`` 。
-- **``eviction.py`` 与 ``metrics.py``** ：轮末 KV 缓存驱逐中继与分角色延迟/显存遥测。
+- ``metrics.py`` ：分角色延迟、Token 与显存遥测（经 ``GET /v1/ruainfer/metrics`` 暴露）。

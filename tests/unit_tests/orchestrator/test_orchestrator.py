@@ -26,14 +26,9 @@ import pytest
 
 from ruainfer.client import RUAInferClient
 from ruainfer.config import MpsConfig, MpsPlan, load_config, load_config_dict
-from ruainfer.core.config import ModelConfig
-from ruainfer.core.roles import ModelRole
-from ruainfer.gateways import OpenAIHttpGateway
-from ruainfer.models import QwenVLMAdapter
 from ruainfer.orchestrator import (
     CudaMpsManager,
     EndpointProcessState,
-    EvictionCoordinator,
     ManifestHttpServer,
     ProcessSpec,
     ProcessSupervisor,
@@ -200,15 +195,38 @@ def test_supervisor_launches_and_stops_real_subprocess() -> None:
     assert sup.processes[0].pid is None
 
 
-def test_eviction_coordinator_http_forward() -> None:
-    gw = OpenAIHttpGateway(
-        QwenVLMAdapter(ModelConfig(role=ModelRole.PLANNER, model_id="qwen", port=0))
-    )
-    coord = EvictionCoordinator()
-    with gw:
-        res = coord.evict_endpoint("planner", gw.url, episode_id="ep-7", turn=2)
-        assert res["ok"] is True
-        assert len(coord.history()) == 1
+def test_manifest_http_server_v3_routes_only() -> None:
+    cfg = load_config(REPO_ROOT / "configs" / "lento" / "b300_1gpu.yaml")
+    launcher = StackLauncher(cfg, port=0, run_preflight=False)
+    with launcher.start_manifest_only(auto_stop_on_shutdown=False) as srv:
+        assert (
+            httpx.get(f"{srv.url}/v1/ruainfer/manifest", trust_env=False).status_code
+            == 200
+        )
+        assert httpx.get(f"{srv.url}/health", trust_env=False).status_code == 200
+        assert (
+            httpx.get(f"{srv.url}/v1/ruainfer/metrics", trust_env=False).status_code
+            == 200
+        )
+        # Legacy Option-A / session / eviction routes must return 404
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/evict", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/observations", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/sessions/s1/abort", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
 
 
 def test_request_metrics_and_scheduler_span_join(tmp_path: Path) -> None:

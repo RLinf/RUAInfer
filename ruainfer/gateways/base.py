@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Base abstractions for role-based RUAInfer gateways."""
+"""Base abstractions for role-based RUAInfer RPC gateways."""
 
 from __future__ import annotations
 
@@ -23,57 +23,33 @@ from typing import Any, ClassVar
 
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.manifest import RoleEndpoint
-from ruainfer.core.roles import ModelRole, RoleProtocol
+from ruainfer.core.roles import OPENAI_HTTP_ROLES, ModelRole, RoleProtocol
 from ruainfer.media.image_io import decode_image_rgb
 from ruainfer.media.shm_store import (
     ShmMediaStore,
     get_default_shm_store,
     is_shm_media_uri,
+    parse_frame_ref,
 )
 from ruainfer.models.base import ModelAdapter
-from ruainfer.session.observation_store import parse_frame_ref
 from ruainfer.utils.rpc.rpc import RpcServer
-
-
-def _resolve_ref_with_stores(
-    obs_key: str,
-    shm_key: Any,
-    observation_store: Any | None,
-    shm_store: ShmMediaStore,
-) -> Any:
-    if observation_store is not None:
-        try:
-            return observation_store.resolve_rgb(obs_key)
-        except KeyError:
-            if shm_store.exists(shm_key):
-                return shm_store.resolve_rgb(shm_key)
-            raise
-    return shm_store.resolve_rgb(shm_key)
 
 
 def resolve_gateway_image(
     image: Any,
     *,
     frame_ref: str | None = None,
-    observation_store: Any | None = None,
     shm_store: ShmMediaStore | None = None,
 ) -> Any:
     """Resolve ``frame_ref``, ``shm://``, ``file:///dev/shm/...``, or encoded image to RGB ndarray."""
     store = shm_store if shm_store is not None else get_default_shm_store()
 
     if frame_ref is not None:
-        can_try_obs = not is_shm_media_uri(frame_ref) or str(
-            frame_ref
-        ).strip().startswith("ruainfer://frame/")
-        if can_try_obs:
-            return _resolve_ref_with_stores(
-                frame_ref, frame_ref, observation_store, store
-            )
         return store.resolve_rgb(frame_ref)
 
     parsed_ref = parse_frame_ref(image)
     if parsed_ref is not None:
-        return _resolve_ref_with_stores(parsed_ref, image, observation_store, store)
+        return store.resolve_rgb(image)
 
     if is_shm_media_uri(image):
         return store.resolve_rgb(image)
@@ -83,40 +59,6 @@ def resolve_gateway_image(
     if isinstance(image, (bytes, bytearray, memoryview, str, Mapping)):
         return decode_image_rgb(image)
     return image
-
-
-def run_with_session_control(
-    session_control: Any | None,
-    *,
-    role: str,
-    fn: Any,
-    session_id: str | None = None,
-    request_id: str | None = None,
-    supersede_group: str | None = None,
-    seq: int | None = None,
-) -> dict[str, Any]:
-    """Execute ``fn()`` under optional ``SessionControlManager`` tracking."""
-    if session_control is None or (
-        session_id is None and supersede_group is None and request_id is None
-    ):
-        return fn()
-    req, stale = session_control.begin_request(
-        session_id=session_id or "default",
-        role=role,
-        request_id=request_id,
-        supersede_group=supersede_group,
-        seq=seq,
-    )
-    if stale is not None:
-        return stale
-    assert req is not None
-    try:
-        res = fn()
-        if req.cancelled.is_set() and isinstance(res, dict):
-            res.setdefault("aborted", True)
-        return res
-    finally:
-        session_control.finish_request(req.request_id)
 
 
 class RoleGateway(ABC):
@@ -237,16 +179,19 @@ class RpcRoleGateway(RoleGateway):
 
 
 def create_gateway(adapter: ModelAdapter, **kwargs: Any) -> RoleGateway:
-    """Instantiate the appropriate ``RoleGateway`` for ``adapter.role``."""
+    """Instantiate the appropriate ``RpcRoleGateway`` for ``role_worker`` adapters."""
+    if adapter.role in OPENAI_HTTP_ROLES:
+        raise ConfigError(
+            f"create_gateway() only supports RPC role_worker adapters; "
+            f"role {adapter.role.value!r} runs as a native OpenAI HTTP server"
+        )
+
     from ruainfer.gateways.am_actor import AMActorGateway
     from ruainfer.gateways.custom import CustomGateway
     from ruainfer.gateways.grounder import GrounderGateway
-    from ruainfer.gateways.openai_http import OpenAIHttpGateway
     from ruainfer.gateways.segmenter import SegmenterGateway
 
     mapping: dict[ModelRole, type[RoleGateway]] = {
-        ModelRole.PLANNER: OpenAIHttpGateway,
-        ModelRole.OBSERVER: OpenAIHttpGateway,
         ModelRole.GROUNDER: GrounderGateway,
         ModelRole.SEGMENTER: SegmenterGateway,
         ModelRole.AM_ACTOR: AMActorGateway,
