@@ -121,7 +121,9 @@ class MolmoSpecWorkerExtension:
 
         NgramProposer.propose = propose  # type: ignore[method-assign]
         NgramProposer._rpent_molmo_point_patched = True  # type: ignore[attr-defined]
-        logger.info("Installed MolmoSpecWorkerExtension lossless point-template proposer")
+        logger.info(
+            "Installed MolmoSpecWorkerExtension lossless point-template proposer"
+        )
 
 
 class _VllmMolmoBackend:
@@ -282,7 +284,9 @@ class _VllmMolmoBackend:
                 f"NVFP4 checkpoint (not found at {self.checkpoint})"
             )
         elif qmode not in {"none", "bf16", ""}:
-            raise ValueError(f"unsupported Molmo quantization mode: {self.quantization}")
+            raise ValueError(
+                f"unsupported Molmo quantization mode: {self.quantization}"
+            )
 
         if self.speculative_method and self.speculative_method.lower() not in {
             "none",
@@ -304,7 +308,7 @@ class _VllmMolmoBackend:
                     "prompt_lookup_min": self.prompt_lookup_min or 2,
                 }
                 kwargs["worker_extension_cls"] = (
-                    "ruainfer.models.molmo.MolmoSpecWorkerExtension"
+                    f"{MolmoSpecWorkerExtension.__module__}.{MolmoSpecWorkerExtension.__qualname__}"
                 )
             elif sm == "suffix":
                 kwargs["speculative_config"] = {
@@ -381,7 +385,11 @@ class _VllmMolmoBackend:
             pil_img = Image.fromarray(arr, mode="RGB")
             w, height = pil_img.size
         else:
-            pil_img = image.convert("RGB") if getattr(image, "mode", "RGB") != "RGB" else image
+            pil_img = (
+                image.convert("RGB")
+                if getattr(image, "mode", "RGB") != "RGB"
+                else image
+            )
             w, height = pil_img.size
             h = hashlib.blake2b(digest_size=16)
             h.update(f"pil:{w}x{height}:".encode("ascii"))
@@ -420,7 +428,9 @@ class _VllmMolmoBackend:
         }
         sp_kwargs: dict[str, Any] = {
             "temperature": 0.0,
-            "max_tokens": min(int(max_new_tokens), 28) if point_only else int(max_new_tokens),
+            "max_tokens": min(int(max_new_tokens), 28)
+            if point_only
+            else int(max_new_tokens),
             "skip_special_tokens": bool(skip_special_tokens),
             "output_kind": RequestOutputKind.FINAL_ONLY,
         }
@@ -705,7 +715,9 @@ class MolmoAdapter(ModelAdapter):
             self._vllm = _VllmMolmoBackend(
                 checkpoint,
                 quantization=qmode,
-                gpu_memory_utilization=float(self.config.gpu_memory_utilization or 0.14),
+                gpu_memory_utilization=float(
+                    self.config.gpu_memory_utilization or 0.14
+                ),
                 max_model_len=int(self.config.max_model_len or 4096),
                 max_num_seqs=int(self.config.max_num_seqs or 8),
                 mm_processor_cache_gb=float(

@@ -337,7 +337,6 @@ def test_am_actor_and_custom_gateways() -> None:
         assert res.payload["action"] == "ping"
 
 
-
 def test_openai_http_gateway_normalize_spec_sampling_preserves_temperature() -> None:
     seen: list[dict[str, Any]] = []
     cfg = ModelConfig(
@@ -354,7 +353,9 @@ def test_openai_http_gateway_normalize_spec_sampling_preserves_temperature() -> 
         return {
             "id": "chatcmpl-norm",
             "model": cfg.model_id,
-            "choices": [{"index": 0, "message": {"role": "assistant", "content": "ok"}}],
+            "choices": [
+                {"index": 0, "message": {"role": "assistant", "content": "ok"}}
+            ],
         }
 
     with OpenAIHttpGateway(
@@ -363,17 +364,36 @@ def test_openai_http_gateway_normalize_spec_sampling_preserves_temperature() -> 
         with httpx.Client(base_url=gw.url, timeout=5.0) as client:
             r1 = client.post(
                 "/v1/chat/completions",
-                json={"messages": [{"role": "user", "content": "hi"}], "temperature": 0.8, "top_p": 0.95},
+                json={
+                    "messages": [{"role": "user", "content": "hi"}],
+                    "temperature": 0.8,
+                    "top_p": 0.95,
+                },
             )
             r2 = client.post(
                 "/v1/chat/completions",
-                json={"messages": [{"role": "user", "content": "hi"}], "temperature": 0.0},
+                json={
+                    "messages": [{"role": "user", "content": "hi"}],
+                    "temperature": 0.0,
+                },
             )
             r3 = client.post(
                 "/v1/chat/completions",
-                json={"messages": [{"role": "user", "content": "hi"}], "temperature": 0.0, "logprobs": True},
+                json={
+                    "messages": [{"role": "user", "content": "hi"}],
+                    "temperature": 0.0,
+                    "logprobs": True,
+                },
             )
     assert r1.status_code == 200 and r2.status_code == 200 and r3.status_code == 200
-    assert seen[0]["temperature"] == 0.8 and seen[0]["top_p"] == 0.95 and seen[0]["top_k"] == -1
-    assert seen[1]["temperature"] == 0.0 and seen[1]["min_p"] == 0.0 and seen[1]["repetition_penalty"] == 1.0
+    assert (
+        seen[0]["temperature"] == 0.8
+        and seen[0]["top_p"] == 0.95
+        and seen[0]["top_k"] == -1
+    )
+    assert (
+        seen[1]["temperature"] == 0.0
+        and seen[1]["min_p"] == 0.0
+        and seen[1]["repetition_penalty"] == 1.0
+    )
     assert "top_k" not in seen[2] and seen[2]["logprobs"] is True

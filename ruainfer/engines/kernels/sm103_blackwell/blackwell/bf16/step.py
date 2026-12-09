@@ -74,7 +74,14 @@ MAX_ATT_GROUPS = (SR_SS - SR_ATT_BT) // 2
 # SsStepWord: the inputs' device addresses (uint64), the output ring slot, the request's top_p (fp32 bits; 0: the launch
 # leaves the sampling to vLLM)
 SS_DRAFT, SS_LIDX, SS_SEED, SS_IDS, SS_POSV, SS_SLOT, SS_TOP_P, SS_TEMP = (
-    0, 2, 4, 6, 8, 10, 11, 12
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
 )
 SS_INPUTS = {
     SS_DRAFT: "draft",
