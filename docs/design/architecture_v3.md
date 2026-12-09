@@ -116,6 +116,17 @@ flowchart LR
     2. **可选内核插件（`plugins: [...]`）**：例如 `blackwell_megakernel`、`hopper_fused`、`molmo_point_ngram`。插件只在显式配置时生效，职责仅限“启动前自检（不满足条件则明确报错）+ 注入 CLI/env/worker_extension”。
   - 多平台、多模型的 kernel 优化在 roadmap 中持续以插件方式扩展。
 
+### 3.1 `lento` 的定位：纯 YAML 拓扑配方（Preset）
+
+RUAInfer 核心代码库对上层具体具身框架（如 `lento` / `rpent`）保持 **零耦合、零硬编码**：
+- **删掉 `ruainfer/stacks/`（包括 `LentoStack` / `StackRegistry`）**：Python 代码中不再出现 `"lento"` 默认栈名、专用 stack 类或 role 特判；`role_worker` 仅按配置文件声明的 `adapter` + `role` 启动。
+- **YAML Preset 形态**：`lento` 在 RUAInfer 中仅作为官方验证的多角色拓扑配方存在，统一放在 `configs/lento/` 下：
+  - `configs/lento/b300_1gpu.yaml`（单卡共享显存，`name: lento`，启用 `blackwell_megakernel` / `molmo_point_ngram` 等按需插件）
+  - `configs/lento/h100_8gpu.yaml`
+  - `configs/lento/a800_8gpu.yaml`
+- 每个 preset 声明标准 `endpoints` 与 `roles` 映射（例如 `planner`、`observer`、`grounder`、`segmenter`），与任何用户自定义 YAML 走完全相同的 Pydantic v2 解析与调度路径。
+- **一键使用**：`ruainfer serve -c configs/lento/b300_1gpu.yaml`；任何其他任务/机器人系统复制一份 YAML 即可拥有同等一等公民支持。
+
 ---
 
 ## 4. 轻量本地网关与直连数据面
@@ -140,6 +151,47 @@ flowchart LR
   - `rua.endpoints["segmenter.sam3"].segment(img, text_prompt="bowl")`
   - `rua.stop()`（触发控制面终止托管服务）
 - **端云组合与跨机端点注册**（`--register`、外部云端 URL 接入等）归入 Roadmap，不在第一阶段引入。
+
+### 4.1 CLI 与 Python SDK 使用规范
+
+#### CLI 唯一入口：`ruainfer`
+
+收口为单一命令 `ruainfer`，仅保留 **4 个子命令**：`serve`、`stop`、`status`、`doctor`。
+- **明确移除**：`ruainfer bench`、`ruainfer quantize` 以及所有 `ruainfer-*` 独立脚本别名（压测与量化工具不属于运行时核心 CLI）。
+
+| 子命令 | 用途 | 常用参数 |
+| --- | --- | --- |
+| `ruainfer serve` | 按 YAML 启动全套 endpoint + gateway 控制面 | `-c / --config <yaml>`（必填），`--name <stack>`（覆盖配置 `name`），`--host` / `--port`（Gateway 绑定），`--log-dir`、`--timeout <sec>`、`-d / --detach`（后台运行并在就绪后返回），`--dry-run`（仅打印 `DeploymentPlan` 与检查插件/端口，不拉起进程） |
+| `ruainfer stop` | 一键终止整套推理进程组及 MPS/shm 状态 | `--name <stack>` 或 `--gateway <url>` 或 `--all`；`--timeout <sec>`（SIGTERM 后等待时间再 SIGKILL）；`--force` |
+| `ruainfer status` | 查看已持久化 stack 与各 endpoint 健康状态、PID/PGID、端口 | `--name <stack>` 或 `--gateway <url>` 或 `--all`；`--json` |
+| `ruainfer doctor` | 环境自检（Python/CUDA/PyTorch/vLLM/SGLang/`/dev/shm`/端口与权限） | `--config <yaml>`（可选，连带验证指定配置的插件前置条件）；`--json` |
+
+#### 运行态持久化与一键终止机制
+
+- `ruainfer serve` 启动后将运行元数据原子写入 `~/.cache/ruainfer/stacks/<name>.json`（含 Gateway 地址、各 endpoint 的 `pid`、`pgid`、`/proc/<pid>/stat` `start_ticks`、命令行标记、日志目录及按需启动的 MPS 信息）。
+- `ruainfer stop` 优先通过 `POST /v1/admin/shutdown`（或直接读取 state file 执行进程组逆序清理）：校验 `pgid + start_ticks + cmdline` 归属后先发 `SIGTERM`，轮询退出，超时后补 `SIGKILL` 整组（`os.killpg`），彻底杜绝 `VLLM::EngineCore` 等子进程残留；最后清理对应 `/dev/shm/ruainfer/...` arena 与 state file。
+
+#### Python SDK 典型用法
+
+```python
+import ruainfer
+
+# 1. 连接本地控制面，获取按 role 解析后的轻量代理对象（不做推理数据转发）
+with ruainfer.connect("http://127.0.0.1:8080") as rua:
+    # 2. VLM / LLM 角色：直接拿原生 vLLM/SGLang base_url 交给 OpenAI SDK（支持 async cancel 中断生成）
+    planner_url = rua.endpoints.planner.base_url
+    observer_url = rua.endpoints.observer.base_url
+
+    # 3. 同机零拷贝共享内存：写入一帧到 /dev/shm，同时喂给 VLM 与感知端
+    ref = rua.shm.put_rgb(rgb_uint8)  # file:///dev/shm/ruainfer/media/<sha256>.png + mmap .npy ref
+    # - VLM user message: {"type": "image_url", "image_url": {"url": ref.file_url}}
+    # - Perception RPC:   zero-copy mmap
+    boxes = rua.endpoints.grounder.ground(ref, "red cup")
+    masks = rua.endpoints["segmenter.sam3"].segment(ref, text_prompt="bowl")
+
+    # 4. 可选：任务彻底结束时通过 SDK 一键关停整套托管服务
+    # rua.stop()
+```
 
 ---
 
@@ -184,9 +236,11 @@ ruainfer/
   gateway/        # 轻量本地注册表（manifest + /health + /v1/admin/shutdown 控制面）
   launcher/       # DeploymentPlan（纯函数）+ 本地进程组生命周期管理 + state file 持久化
   client/         # ruainfer.connect() → endpoints.planner / grounder / segmenter / stop()
-  cli/            # ruainfer serve / stop / doctor / quantize
+  cli/            # 唯一入口 ruainfer：serve / stop / status / doctor
+configs/
+  lento/          # 官方 lento 多角色 YAML preset（b300_1gpu / h100_8gpu / a800_8gpu）
 kernels/          # vendored 内核代码（按 sm90 / sm103 / sm120 隔离），仅通过 plugins 接入
-examples/         # B300 / H100 / A800 示例配置 + minimal_harness.py（兼作 E2E 验收）
+examples/         # 通用单卡/多卡示例配置 + minimal_harness.py（兼作 E2E 验收）
 ```
 
 **明确删除**：`hardware/`（`HardwareProfile` 与按架构分支校验树）、`stacks/`（`LentoStack` 硬编码）、硬编码 `ModelRole` 分支、`shared_endpoint_with`、各 engine backend 中重复的 env 构建逻辑、服务端 `SessionControlManager` supersede 状态机、无效的空 `evict` stub。
@@ -222,6 +276,8 @@ examples/         # B300 / H100 / A800 示例配置 + minimal_harness.py（兼�
 | 5 | E2E 验收机器 | ✅ ssh `b300`，**严格只用 GPU 2**（不动 GPU 3 及其他卡） |
 | 6 | 一键终止 | ✅ 确认：提供 `ruainfer stop` CLI 与 `POST /v1/admin/shutdown` 一键终止机器人推理进程 |
 | 7 | 数据面范围（第一阶段） | ✅ 确认：第一阶段只做同机多进程 `/dev/shm` 零拷贝（vLLM 读 `file:///dev/shm/...`，感知端点直接 `mmap`，0 拷贝、0 网络跳数），端云协同归入 Roadmap |
+| 8 | CLI 接口与裁剪 | ✅ 确认：单入口 `ruainfer` 仅保留 `serve / stop / status / doctor`，移除 `bench`、`quantize` 与 `ruainfer-*` 脚本别名 |
+| 9 | `lento` 呈现方式 | ✅ 确认：核心代码零 `lento` 硬编码，删掉 `ruainfer/stacks/`，`lento` 仅作为 `configs/lento/*.yaml` 官方 preset |
 
 ---
 
