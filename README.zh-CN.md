@@ -42,6 +42,11 @@
 </table>
 </div>
 
+<div align="center">
+  <img src="assets/RUAInfer_Lento.gif" alt="RUAInfer Lento" width="100%"/>
+</div>
+
+
 ---
 
 ## 最新动态
