@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import socketserver
@@ -216,8 +217,21 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
             return
 
         try:
+            sig = inspect.signature(handler)
+        except (TypeError, ValueError):
+            sig = None
+        if sig is not None:
+            try:
+                sig.bind(*args, **kwargs)
+            except TypeError as exc:
+                self._send_error_payload(
+                    400, resp_ctype, code="invalid_arguments", message=str(exc)
+                )
+                return
+
+        try:
             result = handler(*args, **kwargs)
-        except (TypeError, ValueError) as exc:
+        except ValueError as exc:
             self._send_error_payload(
                 400, resp_ctype, code="invalid_arguments", message=str(exc)
             )

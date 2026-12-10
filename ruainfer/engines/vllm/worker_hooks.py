@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""vLLM 0.28.0 worker hooks, speculative configs, and CUDA compat helpers.
+"""vLLM 0.28.0 worker hooks and speculative/compilation config helpers.
 
 All GPU/vLLM imports are strictly lazy so this module imports cleanly on CPU.
 """
@@ -20,21 +20,12 @@ All GPU/vLLM imports are strictly lazy so this module imports cleanly on CPU.
 from __future__ import annotations
 
 import logging
-import os
-from collections.abc import Sequence
-from pathlib import Path
 from typing import Any
 
 from ruainfer.core.config import HardwareConfig, ModelConfig
 from ruainfer.core.roles import ModelRole
 
 logger = logging.getLogger(__name__)
-
-_DEFAULT_CUDA13_CANDIDATES: tuple[Path, ...] = (
-    Path("/usr/local/cuda-13.0"),
-    Path("/usr/local/cuda-13"),
-    Path("/usr/local/cuda"),
-)
 
 _DEFAULT_CUDAGRAPH_SIZES: tuple[int, ...] = (
     1,
@@ -57,83 +48,6 @@ _DEFAULT_CUDAGRAPH_SIZES: tuple[int, ...] = (
     256,
     512,
 )
-
-
-def _prepend_env_path(
-    var: str,
-    entries: Sequence[str],
-    *,
-    env: dict[str, str] | None = None,
-    sep: str = os.pathsep,
-) -> None:
-    target = env if env is not None else os.environ
-    existing = target.get(var, "")
-    clean = [item for item in entries if item]
-    parts = [p for p in existing.split(sep) if p and p not in clean]
-    merged = clean + parts
-    if merged:
-        target[var] = sep.join(merged)
-
-
-def _has_cuda13_compat(root: Path) -> bool:
-    compat_dir = root / "compat"
-    if not compat_dir.is_dir():
-        return False
-    return bool(
-        list(compat_dir.glob("libcuda.so.5[89]*"))
-        or list(compat_dir.glob("libcuda.so.[6-9]*"))
-    )
-
-
-def ensure_cuda_compat_env(
-    cuda_home: str | Path | None = None,
-    *,
-    env: dict[str, str] | None = None,
-) -> str | None:
-    """Detect CUDA 13 compat libraries/headers for cu130 PyTorch/FlashInfer."""
-    target = env if env is not None else os.environ
-    resolved: Path | None = None
-    if cuda_home:
-        candidate = Path(cuda_home)
-        if candidate.is_dir():
-            resolved = candidate
-    elif target.get("CUDA_HOME"):
-        candidate = Path(target["CUDA_HOME"])
-        if _has_cuda13_compat(candidate):
-            resolved = candidate
-
-    if resolved is None:
-        for cand in _DEFAULT_CUDA13_CANDIDATES:
-            if (cand / "compat").is_dir() or (cand / "include").is_dir():
-                resolved = cand
-                break
-
-    if resolved is None:
-        return None
-
-    target["CUDA_HOME"] = str(resolved)
-    bin_dir = resolved / "bin"
-    if bin_dir.is_dir():
-        _prepend_env_path("PATH", [str(bin_dir)], env=target)
-
-    lib_entries = [
-        str(p) for p in (resolved / "compat", resolved / "lib64") if p.is_dir()
-    ]
-    if lib_entries:
-        _prepend_env_path("LD_LIBRARY_PATH", lib_entries, env=target)
-
-    inc_entries = [
-        str(p)
-        for p in (
-            resolved / "include",
-            resolved / "targets" / "x86_64-linux" / "include",
-        )
-        if p.is_dir()
-    ]
-    if inc_entries:
-        _prepend_env_path("CPATH", inc_entries, env=target)
-        _prepend_env_path("CPLUS_INCLUDE_PATH", inc_entries, env=target)
-    return str(resolved)
 
 
 def build_speculative_config(model: ModelConfig) -> dict[str, Any] | None:
@@ -263,16 +177,6 @@ def apply_worker_isolation_env(
     return out
 
 
-def install_kv_eviction_hook() -> bool:
-    """Install best-effort prefix-cache eviction hook on the active vLLM engine."""
-    try:
-        from vllm.v1.core import kv_cache_utils  # noqa: F401
-    except Exception as exc:
-        logger.debug("vLLM KV eviction hook skipped (vllm unavailable): %s", exc)
-        return False
-    return True
-
-
 def _compile_grounder_vision_backbone(worker: Any, mode: str = "default") -> bool:
     """Compile Molmo2 vision backbone with torch.compile if present on worker."""
     try:
@@ -296,10 +200,7 @@ class VllmWorkerExtension:
 
     def __new__(cls, *args: Any, **kwargs: Any) -> VllmWorkerExtension:
         del args, kwargs
-        instance = super().__new__(cls)
-        if os.environ.get("RUAINFER_ENABLE_KV_EVICTION_HOOK") == "1":
-            install_kv_eviction_hook()
-        return instance
+        return super().__new__(cls)
 
     def compile_vision_backbone(self, mode: str = "default") -> bool:
         """Compile the worker's vision backbone if supported."""

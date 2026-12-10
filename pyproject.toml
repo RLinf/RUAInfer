@@ -63,10 +63,6 @@ docs = [
 
 [project.scripts]
 ruainfer = "ruainfer.cli.main:main"
-ruainfer-serve = "ruainfer.cli.serve:main"
-ruainfer-bench = "ruainfer.cli.bench:main"
-ruainfer-doctor = "ruainfer.cli.doctor:main"
-ruainfer-quantize = "ruainfer.cli.quantize:main"
 
 [project.urls]
 Homepage = "https://github.com/RLinf/RUAInfer"

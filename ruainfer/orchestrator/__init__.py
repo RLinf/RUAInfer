@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Orchestration utilities: launcher, supervisor, MPS, eviction, and metrics."""
+"""Orchestration utilities: launcher, supervisor, state, MPS, eviction, and metrics."""
 
 from __future__ import annotations
 
@@ -21,7 +21,6 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from ruainfer.orchestrator.eviction import (
         EvictionCoordinator,
-        evict_oldest_round,
         trigger_http_evict,
     )
     from ruainfer.orchestrator.launcher import (
@@ -36,12 +35,24 @@ if TYPE_CHECKING:
         parse_scheduler_stats_line,
     )
     from ruainfer.orchestrator.mps import CudaMpsController, CudaMpsManager
+    from ruainfer.orchestrator.state import (
+        EndpointProcessState,
+        StackRuntimeState,
+        get_log_dir,
+        get_state_dir,
+        list_stack_states,
+        load_stack_state,
+        remove_stack_state,
+        stack_state_path,
+        write_stack_state,
+    )
     from ruainfer.orchestrator.supervisor import (
         ProcessSpec,
         ProcessSupervisor,
         SupervisedProcess,
         create_short_ipc_dir,
         is_owned_process,
+        list_pgid_pids,
         pick_free_port,
         process_identity,
         stop_owned_processes,
@@ -51,58 +62,76 @@ if TYPE_CHECKING:
 _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "CudaMpsController": ("ruainfer.orchestrator.mps", "CudaMpsController"),
     "CudaMpsManager": ("ruainfer.orchestrator.mps", "CudaMpsManager"),
+    "EndpointProcessState": ("ruainfer.orchestrator.state", "EndpointProcessState"),
     "EvictionCoordinator": ("ruainfer.orchestrator.eviction", "EvictionCoordinator"),
     "ManifestHttpServer": ("ruainfer.orchestrator.launcher", "ManifestHttpServer"),
     "ProcessSpec": ("ruainfer.orchestrator.supervisor", "ProcessSpec"),
     "ProcessSupervisor": ("ruainfer.orchestrator.supervisor", "ProcessSupervisor"),
     "RequestMetrics": ("ruainfer.orchestrator.metrics", "RequestMetrics"),
     "StackLauncher": ("ruainfer.orchestrator.launcher", "StackLauncher"),
+    "StackRuntimeState": ("ruainfer.orchestrator.state", "StackRuntimeState"),
     "SupervisedProcess": ("ruainfer.orchestrator.supervisor", "SupervisedProcess"),
     "create_short_ipc_dir": (
         "ruainfer.orchestrator.supervisor",
         "create_short_ipc_dir",
     ),
-    "evict_oldest_round": ("ruainfer.orchestrator.eviction", "evict_oldest_round"),
     "find_scheduler_log": ("ruainfer.orchestrator.metrics", "find_scheduler_log"),
+    "get_log_dir": ("ruainfer.orchestrator.state", "get_log_dir"),
+    "get_state_dir": ("ruainfer.orchestrator.state", "get_state_dir"),
     "is_owned_process": ("ruainfer.orchestrator.supervisor", "is_owned_process"),
     "launch_stack": ("ruainfer.orchestrator.launcher", "launch_stack"),
+    "list_pgid_pids": ("ruainfer.orchestrator.supervisor", "list_pgid_pids"),
+    "list_stack_states": ("ruainfer.orchestrator.state", "list_stack_states"),
+    "load_stack_state": ("ruainfer.orchestrator.state", "load_stack_state"),
     "parse_scheduler_stats_line": (
         "ruainfer.orchestrator.metrics",
         "parse_scheduler_stats_line",
     ),
     "pick_free_port": ("ruainfer.orchestrator.supervisor", "pick_free_port"),
     "process_identity": ("ruainfer.orchestrator.supervisor", "process_identity"),
+    "remove_stack_state": ("ruainfer.orchestrator.state", "remove_stack_state"),
     "serve_from_args": ("ruainfer.orchestrator.launcher", "serve_from_args"),
+    "stack_state_path": ("ruainfer.orchestrator.state", "stack_state_path"),
     "stop_owned_processes": (
         "ruainfer.orchestrator.supervisor",
         "stop_owned_processes",
     ),
     "trigger_http_evict": ("ruainfer.orchestrator.eviction", "trigger_http_evict"),
     "watch_parent_death": ("ruainfer.orchestrator.supervisor", "watch_parent_death"),
+    "write_stack_state": ("ruainfer.orchestrator.state", "write_stack_state"),
 }
 
 __all__ = [
     "CudaMpsController",
     "CudaMpsManager",
+    "EndpointProcessState",
     "EvictionCoordinator",
     "ManifestHttpServer",
     "ProcessSpec",
     "ProcessSupervisor",
     "RequestMetrics",
     "StackLauncher",
+    "StackRuntimeState",
     "SupervisedProcess",
     "create_short_ipc_dir",
-    "evict_oldest_round",
     "find_scheduler_log",
+    "get_log_dir",
+    "get_state_dir",
     "is_owned_process",
     "launch_stack",
+    "list_pgid_pids",
+    "list_stack_states",
+    "load_stack_state",
     "parse_scheduler_stats_line",
     "pick_free_port",
     "process_identity",
+    "remove_stack_state",
     "serve_from_args",
+    "stack_state_path",
     "stop_owned_processes",
     "trigger_http_evict",
     "watch_parent_death",
+    "write_stack_state",
 ]
 
 

@@ -31,19 +31,25 @@ from ruainfer.gateways import OpenAIHttpGateway
 from ruainfer.models import QwenVLMAdapter
 from ruainfer.orchestrator import (
     CudaMpsManager,
+    EndpointProcessState,
     EvictionCoordinator,
     ManifestHttpServer,
     ProcessSpec,
     ProcessSupervisor,
     RequestMetrics,
     StackLauncher,
+    StackRuntimeState,
     create_short_ipc_dir,
-    evict_oldest_round,
     is_owned_process,
+    list_pgid_pids,
+    list_stack_states,
+    load_stack_state,
     parse_scheduler_stats_line,
     pick_free_port,
     process_identity,
+    remove_stack_state,
     stop_owned_processes,
+    write_stack_state,
 )
 from ruainfer.orchestrator.supervisor import (
     UNIX_SOCKET_MAX_PATH_BYTES,
@@ -107,32 +113,67 @@ def test_supervisor_short_ipc_and_ownership(monkeypatch: pytest.MonkeyPatch) -> 
     ident = process_identity(os.getpid())
     assert ident is not None
     assert ident["pid"] == os.getpid()
+    assert ident["pgid"] == os.getpgrp()
     assert str(ident["start_ticks"]).isdigit()
 
+    fake_procs = {
+        123: {
+            "pid": 123,
+            "pgid": 123,
+            "start_ticks": "42",
+            "cmdline": "python -m vllm.entrypoints.openai.api_server --port 28320",
+        },
+        456: {
+            "pid": 456,
+            "pgid": 456,
+            "start_ticks": "77",
+            "cmdline": "python -m ruainfer.orchestrator.launcher --serve-role grounder --config stack.yaml",
+        },
+    }
     monkeypatch.setattr(
         "ruainfer.orchestrator.supervisor.process_identity",
-        lambda pid: {
-            "pid": pid,
-            "start_ticks": "42",
-            "cmdline": "python -m ruainfer.orchestrator.launcher --port 28320",
-        },
+        lambda pid: fake_procs.get(pid),
     )
     assert is_owned_process(
         {
             "pid": 123,
+            "pgid": 123,
             "start_ticks": "42",
-            "match_token": "ruainfer.orchestrator.launcher",
+            "match_token": "vllm.entrypoints.openai.api_server",
             "port": 28320,
         }
     )
-    assert not is_owned_process({"pid": 123, "start_ticks": "99", "port": 28320})
+    # --serve-role workers have no --port flag on cmdline and must still match
+    assert is_owned_process(
+        {
+            "pid": 456,
+            "pgid": 456,
+            "start_ticks": "77",
+            "cmdline_markers": [
+                "ruainfer.orchestrator.launcher",
+                "--serve-role grounder",
+            ],
+            "port": 28320,
+        }
+    )
+    # Strict pgid, start_ticks, and cmdline marker enforcement
+    assert not is_owned_process({"pid": 123, "start_ticks": "42", "port": 28320})
+    assert not is_owned_process(
+        {"pid": 123, "pgid": 999, "start_ticks": "42", "port": 28320}
+    )
+    assert not is_owned_process(
+        {"pid": 123, "pgid": 123, "start_ticks": "99", "port": 28320}
+    )
+    assert not is_owned_process({"pid": 123, "pgid": 123, "start_ticks": "42"})
 
     def fail_kill(*args: object) -> None:
         raise AssertionError("must not signal unowned PID")
 
     monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.kill", fail_kill)
     monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.killpg", fail_kill)
-    stop_res = stop_owned_processes([{"pid": 999999, "start_ticks": "1"}])
+    stop_res = stop_owned_processes(
+        [{"pid": 999999, "pgid": 999999, "start_ticks": "1"}]
+    )
     assert stop_res["stopped_owned_pids"] == []
     assert stop_res["absent_or_identity_mismatch_pids"] == [999999]
 
@@ -166,34 +207,7 @@ def test_supervisor_launches_and_stops_real_subprocess() -> None:
     assert sup.processes[0].pid is None
 
 
-def test_eviction_whole_round_and_http_forward() -> None:
-    body = {
-        "instructions": "system rules",
-        "input": [
-            {"role": "user", "content": "round 1"},
-            {"role": "assistant", "content": "call", "tool_calls": [{"id": "c1"}]},
-            {"role": "tool", "call_id": "c1", "content": "obs 1"},
-            {"role": "user", "content": "round 2"},
-        ],
-    }
-    evicted, dropped = evict_oldest_round(body)
-    assert dropped == 3
-    assert evicted["input"] == [{"role": "user", "content": "round 2"}]
-
-    with pytest.raises(ValueError):
-        evict_oldest_round(evicted)
-
-    broken = {
-        "messages": [
-            {"role": "user", "content": "r1"},
-            {"role": "assistant", "tool_calls": [{"id": "c2"}]},
-            {"role": "user", "content": "r2"},
-            {"role": "tool", "tool_call_id": "c2", "content": "late"},
-        ]
-    }
-    with pytest.raises(ValueError):
-        evict_oldest_round(broken)
-
+def test_eviction_coordinator_http_forward() -> None:
     gw = OpenAIHttpGateway(
         QwenVLMAdapter(ModelConfig(role=ModelRole.PLANNER, model_id="qwen", port=0))
     )
@@ -257,3 +271,206 @@ def test_stack_launcher_dry_run_and_manifest_discovery(hardware: str) -> None:
             assert client.manifest.require_role("observer").url == (
                 client.manifest.require_role("planner").url
             )
+
+
+def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import signal
+
+    calls: list[tuple[int, int]] = []
+    alive = {100, 200}
+
+    def fake_identity(pid: int) -> dict[str, object] | None:
+        if pid not in alive:
+            return None
+        return {
+            "pid": pid,
+            "pgid": pid,
+            "start_ticks": f"t-{pid}",
+            "cmdline": f"python worker_{pid}",
+        }
+
+    def fake_killpg(pgid: int, sig: int) -> None:
+        calls.append((pgid, sig))
+        if sig == signal.SIGKILL:
+            alive.discard(pgid)
+
+    monkeypatch.setattr(
+        "ruainfer.orchestrator.supervisor.process_identity", fake_identity
+    )
+    monkeypatch.setattr(
+        "ruainfer.orchestrator.supervisor.list_pgid_pids",
+        lambda pgid: [pgid] if pgid in alive else [],
+    )
+    monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.killpg", fake_killpg)
+
+    entries = [
+        {
+            "pid": 100,
+            "pgid": 100,
+            "start_ticks": "t-100",
+            "cmdline_markers": ["worker_100"],
+        },
+        {
+            "pid": 200,
+            "pgid": 200,
+            "start_ticks": "t-200",
+            "cmdline_markers": ["worker_200"],
+        },
+    ]
+    res = stop_owned_processes(entries, timeout_s=0.15)
+    assert res["stopped_owned_pids"] == [200, 100]
+    assert res["absent_or_identity_mismatch_pids"] == []
+    # Reverse startup order for initial SIGTERM, then SIGKILL escalation
+    assert calls[:2] == [(200, signal.SIGTERM), (100, signal.SIGTERM)]
+    assert (200, signal.SIGKILL) in calls
+    assert (100, signal.SIGKILL) in calls
+
+
+def test_supervised_process_stop_kills_entire_process_group(tmp_path: Path) -> None:
+    import time
+
+    child_pid_file = tmp_path / "child.pid"
+    script = (
+        "import pathlib, signal, subprocess, sys, time\n"
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)'])\n"
+        f"pathlib.Path({str(child_pid_file)!r}).write_text(str(child.pid))\n"
+        "time.sleep(60)\n"
+    )
+    sup = ProcessSupervisor(use_short_ipc=False)
+    proc = sup.add(
+        ProcessSpec(
+            name="pgid-test",
+            command=[sys.executable, "-c", script],
+            env=dict(os.environ),
+        )
+    )
+    sup.start_all(wait_ready=False)
+    deadline = time.monotonic() + 5.0
+    while not child_pid_file.is_file() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert child_pid_file.is_file()
+    child_pid = int(child_pid_file.read_text().strip())
+    pgid = proc.pgid
+    assert pgid is not None and pgid == proc.pid
+    assert child_pid in list_pgid_pids(pgid)
+
+    sup.stop_all(timeout_s=0.2)
+    assert proc.pid is None
+    assert list_pgid_pids(pgid) == []
+    assert not Path(f"/proc/{child_pid}").exists()
+
+
+def test_state_persistence_roundtrip_and_admin_shutdown(tmp_path: Path) -> None:
+    state_dir = tmp_path / "stacks"
+    st = StackRuntimeState(
+        name="unit-stack",
+        gateway_url="http://127.0.0.1:18080",
+        gateway_pid=101,
+        gateway_pgid=101,
+        gateway_start_ticks="555",
+        gateway_cmdline_markers=["ruainfer"],
+        endpoints=[
+            EndpointProcessState(
+                name="grounder",
+                pid=202,
+                pgid=202,
+                start_ticks="666",
+                cmdline_markers=[
+                    "ruainfer.orchestrator.launcher",
+                    "--serve-role grounder",
+                ],
+                port=28320,
+                url="http://127.0.0.1:28320",
+            )
+        ],
+        log_dir=str(tmp_path / "logs"),
+        mps={"enabled": False},
+        shm={"root": "/dev/shm/ruainfer"},
+    )
+    path = write_stack_state(st, state_dir=state_dir)
+    assert path.is_file()
+    loaded = load_stack_state("unit-stack", state_dir=state_dir)
+    assert loaded is not None
+    assert loaded.gateway_url == "http://127.0.0.1:18080"
+    assert loaded.endpoints[0].cmdline_markers == [
+        "ruainfer.orchestrator.launcher",
+        "--serve-role grounder",
+    ]
+    assert [s.name for s in list_stack_states(state_dir=state_dir)] == ["unit-stack"]
+    assert remove_stack_state("unit-stack", state_dir=state_dir) is True
+    assert load_stack_state("unit-stack", state_dir=state_dir) is None
+    with pytest.raises(ValueError):
+        write_stack_state(
+            StackRuntimeState(name="../bad", gateway_url="http://127.0.0.1:1"),
+            state_dir=state_dir,
+        )
+
+    cfg = LentoStack.default_config("b300")
+    cfg.gateway_port = 0
+    launcher = StackLauncher(cfg, state_dir=state_dir)
+    shutdown_events: list[dict[str, object]] = []
+    with launcher.start_manifest_only(
+        on_shutdown=lambda req: shutdown_events.append(req) or {"ok": True},
+        auto_stop_on_shutdown=False,
+    ) as srv:
+        resp = httpx.post(f"{srv.url}/v1/admin/shutdown", json={}, trust_env=False)
+        assert resp.status_code == 200
+        assert resp.json()["shutting_down"] is True
+        assert len(shutdown_events) == 1
+
+
+def test_preflight_and_bench_segment_single_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from benchmarks.inference import bench_perception
+    from scripts.preflight import preflight_stack
+
+    calls: list[dict[str, object]] = []
+
+    class _FakeSegmenterClient:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            del args, kwargs
+
+        def __enter__(self) -> _FakeSegmenterClient:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def health(self) -> dict[str, object]:
+            return {"ok": True}
+
+        def describe(self) -> dict[str, object]:
+            return {"role": "segmenter"}
+
+        def perceive(self, observation_id: str, frames: object) -> object:
+            del frames
+            return type(
+                "P",
+                (),
+                {"observation_id": observation_id, "masks": [], "boxes_xyxy": []},
+            )()
+
+        def segment(
+            self,
+            image: object,
+            *,
+            text_prompt: str | None = None,
+            point_xy: list[float] | None = None,
+        ) -> object:
+            del image
+            assert (text_prompt is not None) != (point_xy is not None)
+            calls.append({"text_prompt": text_prompt, "point_xy": point_xy})
+            return type("S", (), {"found": True, "masks": []})()
+
+    monkeypatch.setattr(preflight_stack, "SegmenterClient", _FakeSegmenterClient)
+    monkeypatch.setattr(bench_perception, "SegmenterClient", _FakeSegmenterClient)
+
+    pf_res = preflight_stack.check_segmenter("http://127.0.0.1:1")
+    assert pf_res["status"] == "passed"
+    bp_res = bench_perception.bench_segmenter("http://127.0.0.1:1", runs=1, warmup=1)
+    assert "segment_prompt" in bp_res and "segment_point" in bp_res
+    assert len(calls) == 4

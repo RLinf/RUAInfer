@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Process supervisor with short IPC ``TMPDIR``, parent-watch, and ownership checks."""
+"""Process supervisor with short IPC ``TMPDIR``, parent-watch, and pgid lifecycle."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -102,74 +102,176 @@ def check_port_free(host: str, port: int) -> None:
 
 
 def process_identity(pid: int) -> dict[str, Any] | None:
-    """Read ``(pid, start_ticks, cmdline)`` from ``/proc/<pid>`` on Linux."""
+    """Read ``(pid, pgid, start_ticks, cmdline)`` from ``/proc/<pid>`` on Linux."""
     try:
-        stat = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        stat_text = Path(f"/proc/{pid}/stat").read_text(
+            encoding="utf-8", errors="replace"
+        )
+        fields = stat_text.rsplit(")", 1)[1].split()
+        state = fields[0]
+        if state == "Z":
+            return None
+        pgid = int(fields[2])
+        start_ticks = fields[19]
         cmdline = (
             Path(f"/proc/{pid}/cmdline")
             .read_bytes()
             .replace(b"\0", b" ")
             .decode(errors="replace")
+            .strip()
         )
-        return {"pid": int(pid), "start_ticks": stat[19], "cmdline": cmdline}
-    except (FileNotFoundError, ProcessLookupError, IndexError, OSError):
+        return {
+            "pid": int(pid),
+            "pgid": pgid,
+            "start_ticks": start_ticks,
+            "cmdline": cmdline,
+        }
+    except (FileNotFoundError, ProcessLookupError, IndexError, ValueError, OSError):
         return None
 
 
+def list_pgid_pids(pgid: int) -> list[int]:
+    """Return live (non-zombie) PIDs belonging to process group ``pgid`` via ``/proc``."""
+    proc_root = Path("/proc")
+    if pgid <= 0 or not proc_root.is_dir():
+        return []
+    pids: list[int] = []
+    try:
+        entries = os.listdir(proc_root)
+    except OSError:
+        return []
+    for name in entries:
+        if not name.isdigit():
+            continue
+        try:
+            stat_text = (proc_root / name / "stat").read_text(
+                encoding="utf-8", errors="replace"
+            )
+            fields = stat_text.rsplit(")", 1)[1].split()
+            if fields[0] != "Z" and int(fields[2]) == pgid:
+                pids.append(int(name))
+        except (FileNotFoundError, ProcessLookupError, IndexError, ValueError, OSError):
+            continue
+    return pids
+
+
 def is_owned_process(entry: Mapping[str, Any]) -> bool:
-    """Verify a PID still matches its recorded ``start_ticks`` and command markers."""
-    pid = int(entry["pid"])
+    """Verify ``pid + pgid + start_ticks + cmdline`` ownership before signaling."""
+    raw_pid = entry.get("pid")
+    raw_pgid = entry.get("pgid")
+    expected_ticks = entry.get("start_ticks")
+    if raw_pid is None or raw_pgid is None or not expected_ticks:
+        return False
+    try:
+        pid = int(raw_pid)
+        expected_pgid = int(raw_pgid)
+    except (TypeError, ValueError):
+        return False
+
     actual = process_identity(pid)
     if actual is None:
         return False
-    if actual["start_ticks"] != entry.get("start_ticks"):
+    if str(actual.get("start_ticks", "")) != str(expected_ticks):
         return False
+    actual_pgid = actual.get("pgid")
+    if actual_pgid is None or int(actual_pgid) != expected_pgid:
+        return False
+
+    cmdline = str(actual.get("cmdline", ""))
     match_token = entry.get("match_token")
-    if match_token and str(match_token) not in actual["cmdline"]:
-        return False
+    raw_markers = entry.get("cmdline_markers")
+    markers = (
+        [raw_markers]
+        if isinstance(raw_markers, str)
+        else [str(m) for m in (raw_markers or ()) if m]
+    )
     port = entry.get("port")
-    if port is not None and f"--port {port}" not in actual["cmdline"]:
+    is_serve_role = "--serve-role" in cmdline or bool(entry.get("serve_role"))
+
+    check_port_flag = port is not None and not is_serve_role and not markers
+    has_cmdline_check = bool(match_token) or bool(markers) or check_port_flag
+    if not has_cmdline_check:
         return False
+
+    if match_token and str(match_token) not in cmdline:
+        return False
+    if markers and not all(marker in cmdline for marker in markers):
+        return False
+    if check_port_flag:
+        if f"--port {port}" not in cmdline and f"--port={port}" not in cmdline:
+            return False
     return True
+
+
+def _signal_process_group(pgid: int, pid: int, sig: int) -> None:
+    """Send ``sig`` to process group ``pgid`` (guarded against self-signaling)."""
+    try:
+        self_pgrp = os.getpgrp()
+    except OSError:
+        self_pgrp = -1
+    if pgid > 0 and pgid != self_pgrp:
+        try:
+            os.killpg(pgid, sig)
+            return
+        except ProcessLookupError:
+            return
+        except PermissionError:
+            pass
+    if pid > 0 and pid != os.getpid():
+        try:
+            os.kill(pid, sig)
+        except ProcessLookupError:
+            pass
 
 
 def stop_owned_processes(
     entries: list[Mapping[str, Any]],
     *,
     timeout_s: float = 15.0,
+    force: bool = False,
 ) -> dict[str, list[int]]:
-    """Gracefully terminate only verified owned processes (never unowned PIDs)."""
-    stopped: list[Mapping[str, Any]] = []
+    """Gracefully terminate verified owned process groups in reverse startup order."""
+    stopped: list[tuple[Mapping[str, Any], int, int]] = []
     refused: list[int] = []
+    initial_sig = signal.SIGKILL if force else signal.SIGTERM
+
     for entry in reversed(entries):
+        raw_pid = entry.get("pid")
+        pid_int = int(raw_pid) if raw_pid is not None else -1
         if not is_owned_process(entry):
-            refused.append(int(entry["pid"]))
+            if raw_pid is not None:
+                refused.append(pid_int)
             continue
-        pid = int(entry["pid"])
-        try:
-            os.killpg(os.getpgid(pid), signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        except PermissionError:
-            os.kill(pid, signal.SIGTERM)
-        stopped.append(entry)
+        pgid = int(entry["pgid"])
+        _signal_process_group(pgid, pid_int, initial_sig)
+        stopped.append((entry, pid_int, pgid))
 
-    deadline = time.monotonic() + timeout_s
-    while any(is_owned_process(e) for e in stopped) and time.monotonic() < deadline:
-        time.sleep(0.2)
+    if not force and stopped:
+        deadline = time.monotonic() + max(0.0, timeout_s)
+        while time.monotonic() < deadline:
+            if not any(
+                is_owned_process(e) or bool(list_pgid_pids(pgid))
+                for e, _, pgid in stopped
+            ):
+                break
+            time.sleep(0.1)
 
-    for entry in stopped:
-        if is_owned_process(entry):
-            pid = int(entry["pid"])
-            try:
-                os.killpg(os.getpgid(pid), signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            except PermissionError:
-                os.kill(pid, signal.SIGKILL)
+    for entry, pid_int, pgid in stopped:
+        if is_owned_process(entry) or bool(list_pgid_pids(pgid)):
+            _signal_process_group(pgid, pid_int, signal.SIGKILL)
+
+    if stopped:
+        kill_deadline = time.monotonic() + 2.0
+        while time.monotonic() < kill_deadline:
+            if not any(
+                is_owned_process(e) or bool(list_pgid_pids(pgid))
+                for e, _, pgid in stopped
+            ):
+                break
+            time.sleep(0.05)
 
     return {
-        "stopped_owned_pids": [int(e["pid"]) for e in stopped],
+        "stopped_owned_pids": [pid_int for _, pid_int, _ in stopped],
         "absent_or_identity_mismatch_pids": refused,
     }
 
@@ -186,10 +288,11 @@ class ProcessSpec:
     cwd: str | None = None
     match_token: str | None = None
     port: int | None = None
+    cmdline_markers: list[str] = field(default_factory=list)
 
 
 class SupervisedProcess:
-    """Manage a single child process with short IPC TMPDIR and parent-watch pipe."""
+    """Manage a single child process group with short IPC TMPDIR and parent-watch."""
 
     def __init__(self, spec: ProcessSpec, *, use_short_ipc: bool = True) -> None:
         self.spec = spec
@@ -205,6 +308,15 @@ class SupervisedProcess:
         return self._proc.pid if self._proc is not None else None
 
     @property
+    def pgid(self) -> int | None:
+        """Return child process group ID if started."""
+        if self._identity is not None and self._identity.get("pgid") is not None:
+            return int(self._identity["pgid"])
+        if self._proc is not None:
+            return int(self._proc.pid)
+        return None
+
+    @property
     def identity(self) -> dict[str, Any] | None:
         """Return recorded ownership metadata for the spawned process."""
         return dict(self._identity) if self._identity is not None else None
@@ -214,7 +326,7 @@ class SupervisedProcess:
         return self._proc.poll() if self._proc is not None else None
 
     def start(self) -> None:
-        """Spawn the supervised child process."""
+        """Spawn the supervised child process in its own session and process group."""
         if self._proc is not None and self._proc.poll() is None:
             return
         env = dict(self.spec.env)
@@ -235,13 +347,37 @@ class SupervisedProcess:
             cwd=self.spec.cwd,
             start_new_session=True,
         )
-        ident = process_identity(self._proc.pid) or {"pid": self._proc.pid}
+        ident = process_identity(self._proc.pid) or {
+            "pid": self._proc.pid,
+            "pgid": self._proc.pid,
+            "start_ticks": "",
+            "cmdline": " ".join(self.spec.command),
+        }
+        if ident.get("pgid") is None:
+            try:
+                ident["pgid"] = os.getpgid(self._proc.pid)
+            except OSError:
+                ident["pgid"] = self._proc.pid
         if self.spec.match_token:
             ident["match_token"] = self.spec.match_token
         if self.spec.port is not None:
             ident["port"] = self.spec.port
+        if self.spec.cmdline_markers:
+            ident["cmdline_markers"] = list(self.spec.cmdline_markers)
+        elif "--serve-role" in self.spec.command:
+            markers = ["--serve-role"]
+            idx = self.spec.command.index("--serve-role")
+            if idx + 1 < len(self.spec.command):
+                markers.append(f"--serve-role {self.spec.command[idx + 1]}")
+            ident["cmdline_markers"] = markers
+            ident["serve_role"] = True
         self._identity = ident
-        logger.info("Started %s (pid=%s)", self.spec.name, self._proc.pid)
+        logger.info(
+            "Started %s (pid=%s, pgid=%s)",
+            self.spec.name,
+            self._proc.pid,
+            ident["pgid"],
+        )
 
     def wait_ready(
         self,
@@ -273,7 +409,7 @@ class SupervisedProcess:
         )
 
     def stop(self, *, timeout_s: float = 15.0) -> None:
-        """Close parent-watch pipe and gracefully terminate the child process."""
+        """Close parent-watch pipe and terminate the entire process group."""
         proc = self._proc
         if proc is not None:
             if proc.stdin is not None:
@@ -281,13 +417,25 @@ class SupervisedProcess:
                     proc.stdin.close()
                 except OSError:
                     pass
-            if proc.poll() is None:
-                proc.terminate()
-                try:
-                    proc.wait(timeout=timeout_s)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
-                    proc.wait(timeout=5.0)
+            pid = proc.pid
+            pgid = int((self._identity or {}).get("pgid") or pid)
+            if proc.poll() is None or list_pgid_pids(pgid):
+                _signal_process_group(pgid, pid, signal.SIGTERM)
+                deadline = time.monotonic() + max(0.0, timeout_s)
+                while time.monotonic() < deadline:
+                    leader_done = proc.poll() is not None
+                    if leader_done and not list_pgid_pids(pgid):
+                        break
+                    time.sleep(0.1)
+                if proc.poll() is None or list_pgid_pids(pgid):
+                    _signal_process_group(pgid, pid, signal.SIGKILL)
+                    try:
+                        proc.wait(timeout=5.0)
+                    except subprocess.TimeoutExpired:
+                        pass
+                    kill_deadline = time.monotonic() + 2.0
+                    while list_pgid_pids(pgid) and time.monotonic() < kill_deadline:
+                        time.sleep(0.05)
             self._proc = None
         if self._log_file is not None:
             try:

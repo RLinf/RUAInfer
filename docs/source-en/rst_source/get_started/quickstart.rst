@@ -11,12 +11,13 @@ Quick Start
 2. Export Quantized Weights (Optional, B300 NVFP4)
 ----------------------------------------------------
 
-For single-GPU B300 deployments, use ``ruainfer quantize`` (or the scripts in ``scripts/quantize/``) to export Four-Six NVFP4 + static FP8 weights:
+For single-GPU B300 deployments, use the exporter scripts in ``scripts/quantize/`` to export Four-Six NVFP4 + static FP8 weights:
 
 .. code-block:: bash
 
-   ruainfer quantize --role planner --model /path/to/Qwen3.8-27B \
-     --method nvfp4 --output /path/to/Qwen3.8-27B-NVFP4
+   python scripts/quantize/export_qwen38_nvfp4.py \
+     --src /path/to/Qwen3.8-27B \
+     --dst /path/to/Qwen3.8-27B-NVFP4
 
 3. Serve the ``Lento`` Stack
 ------------------------------
