@@ -133,7 +133,7 @@ def bench_segmenter(
 
         for _ in range(runs):
             t0 = time.perf_counter()
-            client.segment(cam0, text_prompt="bowl", point_xy=[180.0, 200.0])
+            client.segment(cam0, point_xy=[180.0, 200.0])
             seg_ms.append((time.perf_counter() - t0) * 1000.0)
 
     return {
