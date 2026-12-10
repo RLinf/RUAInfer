@@ -7,7 +7,7 @@ Design Goals
 --------------
 
 1. **Strict Framework Decoupling**: ``ruainfer/`` contains zero ``rpent`` or ``robots`` imports. Upper-level planners, observation loops, and robot controllers connect cleanly via standardized multimodal serving protocols (such as OpenAI-compatible HTTP/REST and binary Role RPC), allowing RUAInfer to be deployed, upgraded, and benchmarked independently.
-2. **Pure Role-Based Abstraction (``ModelRole``)**:
+2. **Pure Role-Based Abstraction** (``ModelRole``):
 
    - **Built-in roles**: ``planner``, ``observer``, ``grounder``, ``segmenter``
    - **Reserved extensible roles**: ``am_actor`` (action model / VLA) and ``custom``

@@ -108,7 +108,7 @@
    * - ``Qwen3.8-27B-r32`` (1× B300)
      - vLLM NVFP4+DFlash2 无 Megakernel (219.07 ms, 579.72 tok/s)
      - 集成 PEAR SM103a Megakernel + Four-Six NVFP4 + DFlash2
-     - TTFT **51.65 ms**（双图）/ 38.37 ms（纯文本），L1 p50 **117.33 ms** (**1,082.41 tok/s**，**1.87×**)，Long-Decode 1,196.90–1,282.71 tok/s
+     - TTFT **51.65 ms** （双图）/ 38.37 ms（纯文本），L1 p50 **117.33 ms** (**1,082.41 tok/s**，**1.87×**)，Long-Decode 1,196.90–1,282.71 tok/s
      - ``b300/r32_nvfp4_in_tree_megakernel.json``
    * - ``Molmo2-8B-NVFP4`` (1× B300)
      - ``B0`` (149.90 Cold-1 / 169.69 ms B2-Cold)
@@ -218,7 +218,7 @@
 - **B300（单卡）** ``LIBERO-Dynamic`` 高速 ``0.06/0.09 m/s`` 防抖与 L2/L3 矩阵（``0.03 m/s`` 3-seed NVFP4 Lento 49.17% vs 原生 PEAR 36.67% 已验证）
 - **B300（单卡）** 40 任务标准 ``LIBERO``/``LIBERO-PRO`` 完整跑测
 - **H100（8 卡）** 真实 ``DFlash2`` 草稿权重评测（替换当前合成草稿权重）
-- **A800（8 卡） ** 与**H100（8 卡）** 端到端 ``LIBERO``/``LIBERO-Dynamic`` 评测（含 A800 混部端到端延迟压测）
+- **A800（8 卡）** 与 **H100（8 卡）** 端到端 ``LIBERO``/``LIBERO-Dynamic`` 评测（含 A800 混部端到端延迟压测）
 - **RTX 4090** 推理微基准与端到端评测
 - **国产加速卡** 后端适配与推理/端到端基准评测
 - **SGLang** 与 **Strata9** 引擎后端对比评测

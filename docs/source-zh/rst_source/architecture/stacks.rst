@@ -12,8 +12,8 @@ RUAInfer 通过 ``RUAStack`` （ ``ruainfer/stacks/`` ）编排多模型推理�
 模型适配器与推理后端
 ----------------------
 
-- **模型适配器（ ``ruainfer/models/``）** ：包含 ``qwen_vlm.py``、``molmo.py``、``fast_perception.py``、``sam3.py`` 与 ``_template.py``，负责将纯角色请求（ ``[x, y]``、``[x1, y1, x2, y2]`` ）映射到底层模型接口。
-- **推理后端（ ``ruainfer/engines/`` ）** ：
+- **模型适配器** （ ``ruainfer/models/``） ：包含 ``qwen_vlm.py``、``molmo.py``、``fast_perception.py``、``sam3.py`` 与 ``_template.py``，负责将纯角色请求（ ``[x, y]``、``[x1, y1, x2, y2]`` ）映射到底层模型接口。
+- **推理后端** （ ``ruainfer/engines/`` ） ：
 
   - ``vllm`` （ ``ruainfer/engines/vllm/``）：A800、H100 与 B300 的默认生产引擎，支持 DFlash2、MTP1/3/5、``point_ngram``、``AsyncLLM``、``runner="pooling"`` 与 CUDA Graph 钩子。
   - ``sglang`` （ ``ruainfer/engines/sglang/``）：实现 ``EngineBackend`` 接口的可插拔槽位（对比评测为 ``TBD`` ）。
@@ -28,4 +28,4 @@ RUAInfer 通过 ``RUAStack`` （ ``ruainfer/stacks/`` ）编排多模型推理�
 - ``launcher.py``：加载硬件与栈配置、拉起各角色服务，并暴露 ``GET /v1/ruainfer/manifest`` 。
 - ``supervisor.py``：统一设置短路径 ``TMPDIR``/``VLLM_RPC_BASE_PATH`` （规避 108 字节 Unix Socket 上限）、父进程看门狗及优雅退出。
 - ``mps.py``： **全 NVIDIA GPU 通用 CUDA MPS 管理器** （支持 A800、H100、B300、RTX 4090 等），由 ``hardware.mps.enabled`` 与各模型 ``mps_thread_percentage`` 控制；B300 单卡默认开启，8 卡 A800/H100 默认关闭。
-- **``eviction.py`` 与 ``metrics.py``** ：轮末 KV 缓存驱逐中继与分角色延迟/显存遥测。
+- ``eviction.py`` 与 ``metrics.py`` ：轮末 KV 缓存驱逐中继与分角色延迟/显存遥测。
