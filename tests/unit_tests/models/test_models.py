@@ -227,3 +227,60 @@ def test_sam3_adapter_unified_point_xy() -> None:
 
     with pytest.raises(ValueError):
         adapter.segment(rgb, point_xy=[55.0, 10.0])
+
+
+def test_molmo_package_split_and_perception_common_decoupling() -> None:
+    """Molmo submodules export cleanly and sam3 does not depend on fast_perception."""
+    import ast
+    from pathlib import Path
+
+    from ruainfer.models.molmo import (
+        MolmoAdapter as PkgMolmoAdapter,
+    )
+    from ruainfer.models.molmo import (
+        MolmoSpecWorkerExtension,
+        grounding_prompt,
+        identity_prompt,
+    )
+    from ruainfer.models.molmo.adapter import MolmoAdapter as SubMolmoAdapter
+    from ruainfer.models.molmo.parsing import parse_point as sub_parse_point
+    from ruainfer.models.molmo.prompts import grounding_prompt as sub_grounding_prompt
+    from ruainfer.models.molmo.vllm_backend import (
+        MolmoSpecWorkerExtension as SubWorkerExt,
+    )
+    from ruainfer.models.perception_common import (
+        DEFAULT_ALLOWED_CATEGORIES,
+    )
+    from ruainfer.models.perception_common import (
+        decode_bool_mask as common_decode_bool_mask,
+    )
+    from ruainfer.models.perception_common import (
+        encode_bool_mask as common_encode_bool_mask,
+    )
+    from ruainfer.models.perception_common import (
+        image_sector as common_image_sector,
+    )
+    from ruainfer.models.perception_common import (
+        mask_to_box_xyxy as common_mask_to_box_xyxy,
+    )
+
+    assert PkgMolmoAdapter is SubMolmoAdapter is MolmoAdapter
+    assert MolmoSpecWorkerExtension is SubWorkerExt
+    assert sub_parse_point is parse_point
+    assert sub_grounding_prompt is grounding_prompt
+    assert "safe manipulation point" in grounding_prompt("mug", mode="manipulation")
+    assert "Yes" in identity_prompt("mug") or "yes" in identity_prompt("mug")
+    assert "unknown" in DEFAULT_ALLOWED_CATEGORIES
+    assert common_decode_bool_mask is decode_bool_mask
+    assert common_encode_bool_mask is encode_bool_mask
+    assert common_image_sector is image_sector
+    assert common_mask_to_box_xyxy is mask_to_box_xyxy
+
+    sam3_path = Path(__file__).resolve().parents[3] / "ruainfer" / "models" / "sam3.py"
+    tree = ast.parse(sam3_path.read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.module:
+            assert "fast_perception" not in node.module
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                assert "fast_perception" not in alias.name

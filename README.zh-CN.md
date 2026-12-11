@@ -46,7 +46,6 @@
   <img src="assets/RUAInfer_Lento.gif" alt="RUAInfer Lento" width="100%"/>
 </div>
 
-
 ---
 
 ## 最新动态
@@ -55,7 +54,7 @@
 - [2026/12] 🔥 **单卡三服务通用 CUDA MPS 混部**：通过通用 MPS 编排（`ruainfer/orchestrator/mps.py`）在单张 B300 上混部 `Qwen3.8-27B`、`Molmo2-8B-NVFP4` 与 vLLM pooling 版 `FastSAM-x + SigLIP2`，将单轮联合推理耗时压缩 **36.1%**（`706.4 ms → 451.1 ms` p50），同时节省 **9.5 GiB** 显存（`184.7 → 175.2 GiB`）。详见[推理栈、引擎与 MPS](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/stacks.html)。
 - [2026/12] 🔥 **低延迟感知加速（`point_ngram` 与 CUDA Graph Pooling）**：为 `Molmo2-8B` 引入 `point_ngram` 投机解码（B300 warm **60.5 ms**、H100 **91.6 ms**、A800 **145.6 ms**，坐标零漂移）；将 `FastSAM-x + SigLIP2` 接入 vLLM Pooling Runner + CUDA Graph（B300 核心 **17.7 ms** / RPC 端到端 **29.1 ms**，分别提速 **5.43× / 3.22×**；H100 **9.26 ms**；A800 **21.9 ms**）。详见[性能榜单与评测](https://rlinf.github.io/RUAInfer/zh/rst_source/benchmarks/index.html)。
 - [2026/12] 🔥 **8× H100 (SM90) 定制算子与 8× A800 (SM80) DFlash2**：提供 SM90 Hopper 融合内核（GDN MTP / Split-V、MNNVL AR+Norm、融合 QK-Norm/MRoPE/Gate），多模态解码达 **522.1 tok/s**（FP8）/ **430.1 tok/s**（BF16），`DP=2×TP=4` 高并发吞吐达 **14,323.2 tok/s**；8× A800 BF16 DFlash2 (`K=7`) 达 **574.5 tok/s**（tool-call p50 **0.344 s**）。详见[硬件配置与定制算子](https://rlinf.github.io/RUAInfer/zh/rst_source/hardware/index.html)。
-- [2026/12] 🔥 **RUA 原生实时物理闭环运行时原语**：内置入口媒体流处理（`ruainfer/media/`）、跨角色 `frame_ref`（`ruainfer://frame/<id>`）观测环形缓冲、`supersede_group` 陈旧请求丢弃与在途流主动中止、Episode 级 KV Cache 驱逐，以及 `msgpack` + `/dev/shm` 零拷贝 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
+- [2026/12] 🔥 **RUA v3 轻量控制面与 `/dev/shm` 零拷贝数据面**：提供轻量服务发现与生命周期控制面（`GET /v1/ruainfer/manifest`、`GET /health`、`GET /v1/ruainfer/metrics`、`POST /v1/admin/shutdown`）、直连原生 OpenAI 端点、`ruainfer.connect()` Python SDK、同机 `/dev/shm` 零拷贝 `ShmMediaStore`（`file://` + `np.memmap`）以及 `msgpack` 双编解码 Role RPC。详见[服务接口与角色契约](https://rlinf.github.io/RUAInfer/zh/rst_source/architecture/protocol.html)。
 - [2026/12] 🔥 **RPent-Lento × RUAInfer 3-Seed NVFP4 闭环实测**：在单卡 B300 `LIBERO-Dynamic`（`0.03 m/s`, L1, `max_steps=2000`, 每系统 3 seeds × 40 = 120 局）对比评测中，**Lento-Async**（`RUAInfer NVFP4+DFlash2`, `T=0.8`）成功率达 **49.17% (59/120, ±5.77 pp)**（`LIBERO-Object` **70.0%**，Observer 均延 **0.123 s**），显著领先 **原生 PEAR**（`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`）**36.67% (44/120, ±9.46 pp)** 达 **+12.50 pp**，单局平均耗时提速 **2.41×**（`194.9 s` vs `468.8 s`）。详见[性能榜单与实测基准](#性能榜单与实测基准)。
 - [2026/12] 🔥 **首次开源发布与双语在线文档**：开源轻量 CPU 核心与 `RUAInferClient` SDK、`Lento` 全角色栈配置（A800/H100/B300）、`vLLM` / `SGLang` / `Strata9` / `PyTorch` 可插拔引擎槽位，并上线双语文档：[English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/)。
 
@@ -127,43 +126,42 @@ ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
 ```
 
-- **构建你自己的 Robot-Use-Agent**：思路和 Computer-Use-Agent 完全一致，只是大模型通过 Function Calling 调的是感知与机械臂工具——`planner` 决定下一步调用 `locate_object`（经 RUAInfer 的 `grounder` + `segmenter` 获取像素点与框），再调用机器人动作 `grasp` / `place` 执行物理抓取，完成后调用 `sessions.evict` 清理显存（完整可运行脚本见 [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)）：
+- **构建你自己的 Robot-Use-Agent**：思路和 Computer-Use-Agent 完全一致，只是大模型通过 Function Calling 调的是感知与机械臂工具——`planner` 决定下一步调用 `locate_object`（经 RUAInfer 的 `grounder` + `segmenter` 通过 `/dev/shm` 零拷贝获取像素点与框），再调用机器人动作 `grasp` / `place` 执行物理抓取（完整可运行脚本见 [`examples/minimal_harness.py`](examples/minimal_harness.py)）：
 
 ```python
 import json
 from openai import OpenAI
-from ruainfer.client import RUAInferClient
+import ruainfer
 
-with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
-    planner = OpenAI(base_url=infer.planner_url, api_key="EMPTY")
+with ruainfer.connect("http://127.0.0.1:8080") as rua:
+    planner = OpenAI(base_url=rua.endpoints.planner.base_url, api_key="EMPTY")
     messages = [{"role": "user", "content": "把黑碗放到白盘子上。"}]
 
     while not robot.is_done():
-        # 1. Planner 决定下一步工具调用（locate_object / grasp / place）
-        msg = planner.chat.completions.create(model="planner", messages=messages, tools=ROBOT_TOOLS).choices[0].message
+        # 1. 将当前帧写入本机 /dev/shm（VLM 读 file://，感知端走 np.memmap 零拷贝）
+        ref = rua.shm.put_rgb(robot.get_camera_rgb())
+        # 2. Planner 决定下一步工具调用（locate_object / grasp / place）
+        msg = planner.chat.completions.create(model=rua.endpoints.planner.model_id, messages=messages, tools=ROBOT_TOOLS).choices[0].message
         tc = msg.tool_calls[0]
         args = json.loads(tc.function.arguments)
 
-        # 2. 分发执行：视觉工具走 RUAInfer 感知模型，动作工具驱动真机/仿真机械臂
+        # 3. 分发执行：视觉工具走 RUAInfer 感知模型，动作工具驱动真机/仿真机械臂
         if tc.function.name == "locate_object":
-            rgb = robot.get_camera_rgb()
-            pt = infer.grounder.ground(rgb, query=args["query"])
-            seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+            pt = rua.endpoints.grounder.ground(ref, query=args["query"])
+            seg = rua.endpoints.segmenter.segment(ref, point_xy=pt.point_xy)
             result = {"point_xy": pt.point_xy, "box_xyxy": seg.boxes_xyxy[0]}
         elif tc.function.name == "grasp":
             result = robot.grasp(args["point_xy"], args["box_xyxy"])
         elif tc.function.name == "place":
             result = robot.place(args["point_xy"])
 
-        # 3. 将工具结果回传 Planner，进入下一轮决策
+        # 4. 将工具结果回传 Planner，进入下一轮决策
         messages += [msg, {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}]
-
-    infer.sessions.evict("ep-0")  # 任务完成后清理当前回合 KV Cache
 ```
 
 ```bash
 # 直接在 CPU 上跑通完整 4 步（定位 -> 抓取 -> 再定位 -> 放置）Tool-Calling 闭环：
-python examples/minimal_rua_agent.py --sim-only
+python examples/minimal_harness.py --sim-only
 ```
 
 ---

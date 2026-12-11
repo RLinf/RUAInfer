@@ -42,16 +42,12 @@ class AMActorGateway(RpcRoleGateway):
         adapter: ModelAdapter,
         *,
         enable_shm_responses: bool = True,
-        observation_store: Any | None = None,
-        session_control: Any | None = None,
         **kwargs: Any,
     ) -> None:
         if adapter.role != ModelRole.AM_ACTOR:
             raise ConfigError(
                 f"AMActorGateway requires role 'am_actor', got {adapter.role.value!r}"
             )
-        self._observation_store = observation_store
-        self._session_control = session_control
         super().__init__(adapter, enable_shm_responses=enable_shm_responses, **kwargs)
 
     def _register_methods(self, server: RpcServer) -> None:
@@ -95,20 +91,6 @@ class AMActorGateway(RpcRoleGateway):
                 f"adapter {self._adapter.adapter_name!r} does not implement act()"
             )
         obs_dict = dict(observation)
-        if (
-            window_length is not None
-            and window_length > 0
-            and session_id is not None
-            and self._observation_store is not None
-            and "history_frames" not in obs_dict
-        ):
-            obs_dict["history_frames"] = self._observation_store.get_window(
-                session_id,
-                length=int(window_length),
-                stride=int(stride),
-                camera=camera,
-                include_frames=True,
-            )
         raw = act_fn(
             obs_dict,
             instruction=instruction,

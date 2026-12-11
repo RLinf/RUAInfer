@@ -28,7 +28,7 @@ from typing import Any
 
 import httpx
 
-from ruainfer.core.config import MpsConfig
+from ruainfer.config.schema import MpsConfig
 from ruainfer.orchestrator.mps import CudaMpsManager
 from ruainfer.orchestrator.state import (
     StackRuntimeState,

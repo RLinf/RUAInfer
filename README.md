@@ -54,7 +54,7 @@
 - [2026/12] 🔥 **Single-GPU 3-Service CUDA MPS Co-Location**: Generic CUDA MPS orchestration (`ruainfer/orchestrator/mps.py`) co-locates `Qwen3.8-27B`, `Molmo2-8B-NVFP4`, and vLLM-pooled `FastSAM-x + SigLIP2` on a single B300, cutting combined 1-turn cycle latency by **36.1%** (`706.4 ms → 451.1 ms` p50) and saving **9.5 GiB** VRAM (`184.7 → 175.2 GiB`). See [Stacks, Engines & MPS](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/stacks.html).
 - [2026/12] 🔥 **Low-Latency Perception Acceleration (`point_ngram` & CUDA-Graphed Pooling)**: Added `point_ngram` speculative decoding for `Molmo2-8B` (**60.5 ms** warm on B300, **91.6 ms** on H100, **145.6 ms** on A800, `0 px` drift) and CUDA-Graphed `FastSAM-x + SigLIP2` pooling (**17.7 ms** parity / **29.1 ms** RPC E2E on B300 — **5.43× / 3.22×** speedup; **9.26 ms** on H100; **21.9 ms** on A800). See [Benchmarks](https://rlinf.github.io/RUAInfer/en/rst_source/benchmarks/index.html).
 - [2026/12] 🔥 **8× H100 (SM90) Fused Hopper Kernels & 8× A800 (SM80) DFlash2**: Shipped SM90 custom CUDA kernels (GDN MTP / Split-V, MNNVL AR+Norm, fused QK-Norm/MRoPE/Gate) reaching **522.1 tok/s** FP8 / **430.1 tok/s** BF16 multimodal decode (`DP=2×TP=4` up to **14,323.2 tok/s** at `c=128`), plus 8× A800 BF16 DFlash2 (`K=7`) reaching **574.5 tok/s** (`0.344 s` tool-call p50). See [Hardware Profiles & Kernels](https://rlinf.github.io/RUAInfer/en/rst_source/hardware/index.html).
-- [2026/12] 🔥 **RUA-Native Closed-Loop Runtime Primitives**: Added ingress media offload (`ruainfer/media/`), cross-role `frame_ref` (`ruainfer://frame/<id>`) observation ring buffer, `supersede_group` stale-drop & active stream abort, episode KV cache eviction, and dual-codec `msgpack` + `/dev/shm` zero-copy Role RPC. See [Serving Interfaces & Role Contracts](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html).
+- [2026/12] 🔥 **RUA-Native v3 Control Plane & Zero-Copy `/dev/shm` Data Plane**: Added lightweight discovery & lifecycle gateway (`GET /v1/ruainfer/manifest`, `GET /health`, `GET /v1/ruainfer/metrics`, `POST /v1/admin/shutdown`), direct native OpenAI endpoints, `ruainfer.connect()` Python SDK, same-host `/dev/shm` zero-copy `ShmMediaStore` (`file://` + `np.memmap`), and dual-codec `msgpack` Role RPC. See [Serving Interfaces & Role Contracts](https://rlinf.github.io/RUAInfer/en/rst_source/architecture/protocol.html).
 - [2026/12] 🔥 **RPent-Lento × RUAInfer 3-Seed NVFP4 Closed-Loop Evaluation**: Full 3-seed `LIBERO-Dynamic` (`0.03 m/s`, L1, `max_steps=2000`, 120 eps per system on 1× B300) reaches **49.17% (59/120, ±5.77 pp)** for **Lento-Async** (`RUAInfer NVFP4+DFlash2`, `T=0.8`, mean obs latency **0.123 s**, **70.0%** on `LIBERO-Object`) vs. **36.67% (44/120, ±9.46 pp)** for **Native PEAR** (`Qwen3.8-27B-PEAR-NVFP4` + `DFlash2`) (**+12.50 pp**, **2.41×** faster per episode: `194.9 s` vs `468.8 s`). See the [Leaderboard](#leaderboard--verified-benchmarks).
 - [2026/12] 🔥 **Initial Open-Source Release & Bilingual Docs**: Released standalone CPU core + `RUAInferClient` SDK, `Lento` stack configs (A800/H100/B300), pluggable `vLLM` / `SGLang` / `Strata9` / `PyTorch` engine registry, and online docs: [English](https://rlinf.github.io/RUAInfer/en/) · [简体中文](https://rlinf.github.io/RUAInfer/zh/).
 
@@ -126,43 +126,42 @@ ruainfer serve --config configs/stacks/lento/a800_8gpu.yaml
 rpent --robot libero --planner stateless --ruainfer-url http://127.0.0.1:8080
 ```
 
-- **Build your own Tool-Calling Robot-Use-Agent** — works just like a Computer-Use-Agent, except the `planner` LLM calls RUAInfer perception tools (`grounder` + `segmenter`) alongside your robot's `grasp` / `place` actuators (full runnable example in [`examples/minimal_rua_agent.py`](examples/minimal_rua_agent.py)):
+- **Build your own Tool-Calling Robot-Use-Agent** — works just like a Computer-Use-Agent, except the `planner` LLM calls RUAInfer perception tools (`grounder` + `segmenter`) alongside your robot's `grasp` / `place` actuators (full runnable example in [`examples/minimal_harness.py`](examples/minimal_harness.py)):
 
 ```python
 import json
 from openai import OpenAI
-from ruainfer.client import RUAInferClient
+import ruainfer
 
-with RUAInferClient.from_url("http://127.0.0.1:8080") as infer:
-    planner = OpenAI(base_url=infer.planner_url, api_key="EMPTY")
+with ruainfer.connect("http://127.0.0.1:8080") as rua:
+    planner = OpenAI(base_url=rua.endpoints.planner.base_url, api_key="EMPTY")
     messages = [{"role": "user", "content": "Pick up the black bowl and put it on the white plate."}]
 
     while not robot.is_done():
-        # 1. Planner chooses the next tool (locate_object / grasp / place)
-        msg = planner.chat.completions.create(model="planner", messages=messages, tools=ROBOT_TOOLS).choices[0].message
+        # 1. Write the frame once to /dev/shm (file:// for VLM & zero-copy mmap for perception)
+        ref = rua.shm.put_rgb(robot.get_camera_rgb())
+        # 2. Planner chooses the next tool (locate_object / grasp / place)
+        msg = planner.chat.completions.create(model=rua.endpoints.planner.model_id, messages=messages, tools=ROBOT_TOOLS).choices[0].message
         tc = msg.tool_calls[0]
         args = json.loads(tc.function.arguments)
 
-        # 2. Dispatch: perception tools hit RUAInfer; action tools move the robot
+        # 3. Dispatch: perception tools hit RUAInfer; action tools move the robot
         if tc.function.name == "locate_object":
-            rgb = robot.get_camera_rgb()
-            pt = infer.grounder.ground(rgb, query=args["query"])
-            seg = infer.segmenter.segment(rgb, point_xy=pt.point_xy)
+            pt = rua.endpoints.grounder.ground(ref, query=args["query"])
+            seg = rua.endpoints.segmenter.segment(ref, point_xy=pt.point_xy)
             result = {"point_xy": pt.point_xy, "box_xyxy": seg.boxes_xyxy[0]}
         elif tc.function.name == "grasp":
             result = robot.grasp(args["point_xy"], args["box_xyxy"])
         elif tc.function.name == "place":
             result = robot.place(args["point_xy"])
 
-        # 3. Return tool output to planner for the next turn
+        # 4. Return tool output to planner for the next turn
         messages += [msg, {"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)}]
-
-    infer.sessions.evict("ep-0")  # Free episode KV cache once finished
 ```
 
 ```bash
 # Run the complete 4-turn pick-and-place tool-calling loop locally on CPU:
-python examples/minimal_rua_agent.py --sim-only
+python examples/minimal_harness.py --sim-only
 ```
 
 ---

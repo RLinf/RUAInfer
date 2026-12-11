@@ -7,7 +7,7 @@ Design Goals
 --------------
 
 1. **Strict Framework Decoupling**: ``ruainfer/`` contains zero ``rpent`` or ``robots`` imports. Upper-level planners, observation loops, and robot controllers connect cleanly via standardized multimodal serving protocols (such as OpenAI-compatible HTTP/REST and binary Role RPC), allowing RUAInfer to be deployed, upgraded, and benchmarked independently.
-2. **Pure Role-Based Abstraction** (``ModelRole``):
+2. **Pure Role-Based Abstraction (``ModelRole``)**:
 
    - **Built-in roles**: ``planner``, ``observer``, ``grounder``, ``segmenter``
    - **Reserved extensible roles**: ``am_actor`` (action model / VLA) and ``custom``
@@ -22,7 +22,7 @@ Design Goals
 
    - Pluggable serving engines: ``vllm`` (default datacenter serving), ``sglang`` (plugin slot), ``strata9`` (edge / on-device engine target), and ``pytorch`` (direct execution).
    - Tuned profiles for **A800 (SM80 BF16)**, **H100 (SM90 BF16/FP8 + Hopper CUDA kernels)**, and **B300 (integrated upstream PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2)**, plus placeholder profiles for **RTX 4090** and **Domestic GPUs** (``TBD``).
-   - Generic CUDA MPS management (``ruainfer/orchestrator/mps.py``) configurable per hardware YAML (enabled by default on 1-GPU B300).
+   - Generic CUDA MPS management (``ruainfer/orchestrator/mps.py``) configurable per endpoint YAML (enabled by default on 1-GPU B300).
 
 RUA-Native Infrastructure Capabilities
 --------------------------------------
@@ -39,15 +39,12 @@ RUA-Native Infrastructure Capabilities
    * - Ingress Media Pipeline (``ruainfer/media/``)
      - **Implemented**
      - Zero-copy SHM & server-side decode/resize/compress with SHA-256 LRU dedup
-   * - Session Observation Ring Buffer (``ruainfer/session/``)
+   * - ``/dev/shm`` Zero-Copy Media Store (``ruainfer/media/``)
      - **Implemented**
-     - Upload-once ``ruainfer://frame/<id>`` cross-role reuse & temporal sliding window
-   * - Request Abort & Stale-Drop (``supersede_group``)
+     - Content-addressed ``file://`` PNGs for VLM + zero-copy ``np.memmap`` ``shm://`` refs for perception RPC
+   * - Lightweight v3 Control-Plane Gateway & SDK (``ruainfer.connect()``)
      - **Implemented**
-     - Session abort endpoints + ingress HTTP ``409`` stale rejection & active cancellation
-   * - Episode KV Cache Eviction
-     - **Implemented**
-     - Turn-end & session-end KV cleanup (``/v1/ruainfer/evict``, ``/sessions/{id}/evict``)
+     - ``GET /v1/ruainfer/manifest``, ``GET /health``, ``GET /v1/ruainfer/metrics``, ``POST /v1/admin/shutdown`` + direct OpenAI/RPC handles
    * - Multi-Engine & Hardware Kernels + CUDA MPS
      - **Implemented**
      - ``vllm``, ``sglang``, ``strata9``, ``pytorch``; SM80/SM90/SM103a kernels (unmeasured targets ``TBD``)
@@ -64,4 +61,4 @@ RUA-Native Infrastructure Capabilities
 Acknowledgements & References
 -----------------------------
 
-RUAInfer clearly distinguishes upstream open-source research components from RUAInfer's own engineering: ``ruainfer/engines/kernels/sm103_blackwell/`` directly integrates and adapts Blackwell SM103a/SM120 persistent megakernels from **PEAR** (`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_, Apache-2.0), **RPent**, **vLLM**, **SGLang**, **Strata9** (edge inference engine target), **DFlash / DFlash2**, **Four-Six**, **FlashInfer**, and upstream foundation models (**Qwen3.8**, **Molmo 2**, **FastSAM**, **SigLIP 2**, and **SAM 3**). See ``NOTICE`` and ``CITATION.cff`` at the repository root.
+RUAInfer clearly distinguishes upstream open-source research components from RUAInfer's own engineering: ``ruainfer/engines/kernels/sm103_blackwell/`` and ``ruainfer/engines/kernels/sm120_rtx/`` directly integrate and adapt Blackwell SM103a/SM120 persistent megakernels from **PEAR** (`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_, Apache-2.0), **RPent**, **vLLM**, **SGLang**, **Strata9** (edge inference engine target), **DFlash / DFlash2**, **Four-Six**, **FlashInfer**, and upstream foundation models (**Qwen3.8**, **Molmo 2**, **FastSAM**, **SigLIP 2**, and **SAM 3**). See ``NOTICE`` and ``CITATION.cff`` at the repository root.

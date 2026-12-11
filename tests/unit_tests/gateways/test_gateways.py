@@ -18,7 +18,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import httpx
 import numpy as np
 import pytest
 
@@ -29,13 +28,12 @@ from ruainfer.client import (
     SegmenterClient,
 )
 from ruainfer.core.config import ModelConfig
-from ruainfer.core.errors import RpcError
+from ruainfer.core.errors import ConfigError, RpcError
 from ruainfer.core.roles import ModelRole
 from ruainfer.gateways import (
     AMActorGateway,
     CustomGateway,
     GrounderGateway,
-    OpenAIHttpGateway,
     SegmenterGateway,
     create_gateway,
 )
@@ -97,89 +95,6 @@ class _FakeCustom(ModelAdapter):
 
     def invoke(self, action: str, payload: dict[str, Any]) -> dict[str, Any]:
         return {"action": action, "echo": payload}
-
-
-def test_openai_http_gateway_endpoints_and_eviction() -> None:
-    evictions: list[tuple[str | None, int | None]] = []
-    cfg = ModelConfig(
-        role=ModelRole.PLANNER,
-        model_id="Qwen/Qwen3.8-27B",
-        host="127.0.0.1",
-        port=0,
-    )
-    adapter = QwenVLMAdapter(
-        cfg,
-        evict_fn=lambda ep, turn: evictions.append((ep, turn)) or {"evicted": True},
-    )
-    adapter.load()
-
-    def fake_chat(body: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "id": "chatcmpl-1",
-            "model": body.get("model", cfg.model_id),
-            "choices": [
-                {"index": 0, "message": {"role": "assistant", "content": "ok"}}
-            ],
-            "usage": {
-                "prompt_tokens": 120,
-                "completion_tokens": 15,
-                "prompt_tokens_details": {"cached_tokens": 80},
-            },
-        }
-
-    def fake_comp(body: dict[str, Any]) -> dict[str, Any]:
-        return {
-            "id": "cmpl-1",
-            "model": body.get("model", cfg.model_id),
-            "choices": [{"index": 0, "text": "done"}],
-            "usage": {"prompt_tokens": 20, "completion_tokens": 4},
-        }
-
-    gw = OpenAIHttpGateway(
-        adapter,
-        chat_handler=fake_chat,
-        completion_handler=fake_comp,
-    )
-    with gw, httpx.Client(base_url=gw.url, trust_env=False) as client:
-        h = client.get("/health")
-        assert h.status_code == 200
-        assert h.json()["role"] == "planner"
-
-        models = client.get("/v1/models")
-        assert models.status_code == 200
-        assert models.json()["data"][0]["id"] == "Qwen/Qwen3.8-27B"
-
-        chat = client.post(
-            "/v1/chat/completions",
-            json={
-                "model": "Qwen/Qwen3.8-27B",
-                "messages": [{"role": "user", "content": "hi"}],
-            },
-        )
-        assert chat.status_code == 200
-        assert chat.json()["choices"][0]["message"]["content"] == "ok"
-
-        comp = client.post(
-            "/v1/completions",
-            json={"model": "Qwen/Qwen3.8-27B", "prompt": "hello"},
-        )
-        assert comp.status_code == 200
-        assert comp.json()["choices"][0]["text"] == "done"
-
-        ev = client.post(
-            "/v1/ruainfer/evict",
-            json={"episode_id": "ep-42", "turn": 3},
-        )
-        assert ev.status_code == 200
-        assert ev.json()["ok"] is True
-        assert evictions == [("ep-42", 3)]
-
-        metrics = client.get("/v1/ruainfer/metrics").json()
-        assert metrics["requests_total"] == 2
-        assert metrics["evictions_total"] == 1
-        assert metrics["prompt_tokens"] == 140
-        assert metrics["cached_tokens"] == 80
-        assert metrics["completion_tokens"] == 19
 
 
 @pytest.mark.parametrize("codec", ["json", "msgpack"])
@@ -337,63 +252,11 @@ def test_am_actor_and_custom_gateways() -> None:
         assert res.payload["action"] == "ping"
 
 
-def test_openai_http_gateway_normalize_spec_sampling_preserves_temperature() -> None:
-    seen: list[dict[str, Any]] = []
-    cfg = ModelConfig(
-        role=ModelRole.PLANNER,
-        model_id="Qwen/Qwen3.8-27B",
-        host="127.0.0.1",
-        port=0,
-    )
-    adapter = QwenVLMAdapter(cfg)
-    adapter.load()
-
-    def fake_chat(body: dict[str, Any]) -> dict[str, Any]:
-        seen.append(dict(body))
-        return {
-            "id": "chatcmpl-norm",
-            "model": cfg.model_id,
-            "choices": [
-                {"index": 0, "message": {"role": "assistant", "content": "ok"}}
-            ],
-        }
-
-    with OpenAIHttpGateway(
-        adapter, chat_handler=fake_chat, normalize_spec_sampling=True
-    ) as gw:
-        with httpx.Client(base_url=gw.url, timeout=5.0) as client:
-            r1 = client.post(
-                "/v1/chat/completions",
-                json={
-                    "messages": [{"role": "user", "content": "hi"}],
-                    "temperature": 0.8,
-                    "top_p": 0.95,
-                },
-            )
-            r2 = client.post(
-                "/v1/chat/completions",
-                json={
-                    "messages": [{"role": "user", "content": "hi"}],
-                    "temperature": 0.0,
-                },
-            )
-            r3 = client.post(
-                "/v1/chat/completions",
-                json={
-                    "messages": [{"role": "user", "content": "hi"}],
-                    "temperature": 0.0,
-                    "logprobs": True,
-                },
-            )
-    assert r1.status_code == 200 and r2.status_code == 200 and r3.status_code == 200
-    assert (
-        seen[0]["temperature"] == 0.8
-        and seen[0]["top_p"] == 0.95
-        and seen[0]["top_k"] == -1
-    )
-    assert (
-        seen[1]["temperature"] == 0.0
-        and seen[1]["min_p"] == 0.0
-        and seen[1]["repetition_penalty"] == 1.0
-    )
-    assert "top_k" not in seen[2] and seen[2]["logprobs"] is True
+def test_create_gateway_rejects_openai_http_roles() -> None:
+    """create_gateway() is strictly for RPC role_worker adapters, not planner/observer."""
+    for role in (ModelRole.PLANNER, ModelRole.OBSERVER):
+        adapter = QwenVLMAdapter(
+            ModelConfig(role=role, model_id="Qwen/Qwen3.8-27B", port=0)
+        )
+        with pytest.raises(ConfigError, match="RPC role_worker"):
+            create_gateway(adapter)

@@ -12,11 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Pure role taxonomy for RUAInfer Protocol v1."""
+"""Pure role taxonomy for RUAInfer Protocol v1 and v3 variant bindings."""
 
 from __future__ import annotations
 
+import re
 from enum import Enum
+
+_ROLE_NAME_RE = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z0-9][a-z0-9_-]*)?$")
 
 
 class ModelRole(str, Enum):
@@ -70,25 +73,57 @@ ROLE_RPC_ROLES: frozenset[ModelRole] = frozenset(
 )
 
 
-def parse_role(value: ModelRole | str) -> ModelRole:
-    """Parse a string or ModelRole into a validated ModelRole.
+def split_role_name(value: ModelRole | str) -> tuple[ModelRole, str | None]:
+    """Split ``role`` or ``role.<variant>`` into base ``ModelRole`` and variant.
+
+    Args:
+        value: Role enum or string identifier (e.g. ``'segmenter.sam3'``).
+
+    Returns:
+        Tuple of ``(base_role, variant_or_none)``.
+
+    Raises:
+        ValueError: If ``value`` has invalid syntax or an unknown base role.
+    """
+    if isinstance(value, ModelRole):
+        return value, None
+    normalized = str(value).strip().lower()
+    if not _ROLE_NAME_RE.match(normalized):
+        raise ValueError(f"unknown model role: {value!r}")
+    base, sep, variant = normalized.partition(".")
+    try:
+        parsed_base = ModelRole(base)
+    except ValueError as exc:
+        raise ValueError(f"unknown model role: {value!r}") from exc
+    return parsed_base, (variant if sep else None)
+
+
+def normalize_role_name(value: ModelRole | str) -> str:
+    """Normalize and validate a role name, preserving any ``.<variant>`` suffix.
 
     Args:
         value: Role enum or string identifier.
 
     Returns:
-        Validated ModelRole enum member.
+        Lowercase normalized role key (e.g. ``'segmenter.sam3'``).
 
-    Raises:
-        ValueError: If value does not correspond to a valid ModelRole.
     """
-    if isinstance(value, ModelRole):
-        return value
-    normalized = str(value).strip().lower()
-    try:
-        return ModelRole(normalized)
-    except ValueError as exc:
-        raise ValueError(f"unknown model role: {value!r}") from exc
+    base, variant = split_role_name(value)
+    return f"{base.value}.{variant}" if variant is not None else base.value
+
+
+def parse_role(value: ModelRole | str) -> ModelRole:
+    """Parse a string (including ``role.<variant>``) or ModelRole into base ModelRole.
+
+    Args:
+        value: Role enum or string identifier.
+
+    Returns:
+        Validated base ModelRole enum member.
+
+    """
+    base, _ = split_role_name(value)
+    return base
 
 
 def default_protocol_for_role(role: ModelRole | str) -> RoleProtocol:

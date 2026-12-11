@@ -12,17 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Orchestration utilities: launcher, supervisor, state, MPS, eviction, and metrics."""
+"""Orchestration utilities: launcher, supervisor, state, MPS, and metrics."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ruainfer.orchestrator.eviction import (
-        EvictionCoordinator,
-        trigger_http_evict,
-    )
     from ruainfer.orchestrator.launcher import (
         ManifestHttpServer,
         StackLauncher,
@@ -63,7 +59,6 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "CudaMpsController": ("ruainfer.orchestrator.mps", "CudaMpsController"),
     "CudaMpsManager": ("ruainfer.orchestrator.mps", "CudaMpsManager"),
     "EndpointProcessState": ("ruainfer.orchestrator.state", "EndpointProcessState"),
-    "EvictionCoordinator": ("ruainfer.orchestrator.eviction", "EvictionCoordinator"),
     "ManifestHttpServer": ("ruainfer.orchestrator.launcher", "ManifestHttpServer"),
     "ProcessSpec": ("ruainfer.orchestrator.supervisor", "ProcessSpec"),
     "ProcessSupervisor": ("ruainfer.orchestrator.supervisor", "ProcessSupervisor"),
@@ -96,7 +91,6 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
         "ruainfer.orchestrator.supervisor",
         "stop_owned_processes",
     ),
-    "trigger_http_evict": ("ruainfer.orchestrator.eviction", "trigger_http_evict"),
     "watch_parent_death": ("ruainfer.orchestrator.supervisor", "watch_parent_death"),
     "write_stack_state": ("ruainfer.orchestrator.state", "write_stack_state"),
 }
@@ -105,7 +99,6 @@ __all__ = [
     "CudaMpsController",
     "CudaMpsManager",
     "EndpointProcessState",
-    "EvictionCoordinator",
     "ManifestHttpServer",
     "ProcessSpec",
     "ProcessSupervisor",
@@ -129,7 +122,6 @@ __all__ = [
     "serve_from_args",
     "stack_state_path",
     "stop_owned_processes",
-    "trigger_http_evict",
     "watch_parent_death",
     "write_stack_state",
 ]

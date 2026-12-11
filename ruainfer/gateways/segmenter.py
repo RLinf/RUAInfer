@@ -62,16 +62,12 @@ class SegmenterGateway(RpcRoleGateway):
         adapter: ModelAdapter,
         *,
         enable_shm_responses: bool = True,
-        observation_store: Any | None = None,
-        session_control: Any | None = None,
         **kwargs: Any,
     ) -> None:
         if adapter.role != ModelRole.SEGMENTER:
             raise ConfigError(
                 f"SegmenterGateway requires role 'segmenter', got {adapter.role.value!r}"
             )
-        self._observation_store = observation_store
-        self._session_control = session_control
         super().__init__(adapter, enable_shm_responses=enable_shm_responses, **kwargs)
 
     def _register_methods(self, server: RpcServer) -> None:
@@ -98,9 +94,7 @@ class SegmenterGateway(RpcRoleGateway):
             camera_order.append(cam_id)
             raw_img = frame.get("image", frame.get("rgb", frame.get("rgb_png_b64")))
             f_ref = frame.get("frame_ref")
-            img = resolve_gateway_image(
-                raw_img, frame_ref=f_ref, observation_store=self._observation_store
-            )
+            img = resolve_gateway_image(raw_img, frame_ref=f_ref)
             entry: dict[str, Any] = {"rgb": img, "camera": cam_id}
             if isinstance(img, np.ndarray) and img.ndim >= 2:
                 valid_depth = _extract_valid_depth(
@@ -184,9 +178,7 @@ class SegmenterGateway(RpcRoleGateway):
     ) -> dict[str, Any]:
         """Segment target using ``text_prompt``, ``point_xy = [x, y]``, or ``box_xyxy``."""
         started = time.perf_counter()
-        resolved = resolve_gateway_image(
-            image, frame_ref=frame_ref, observation_store=self._observation_store
-        )
+        resolved = resolve_gateway_image(image, frame_ref=frame_ref)
         resolved_point = point_xy
         if resolved_point is None and text_prompt is None and box_xyxy is not None:
             if len(box_xyxy) != 4:
