@@ -43,6 +43,9 @@ def get_log_dir(name: str, log_dir: str | Path | None = None) -> Path:
     """Return the log directory for stack ``name``."""
     if log_dir is not None:
         return Path(log_dir)
+    override = os.environ.get("RUAINFER_LOG_DIR", "").strip()
+    if override:
+        return Path(override)
     safe = _validate_stack_name(name)
     return Path.home() / ".cache" / "ruainfer" / "logs" / safe
 
