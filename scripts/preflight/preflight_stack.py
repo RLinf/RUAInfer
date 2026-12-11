@@ -315,13 +315,24 @@ def check_segmenter(
         )
 
         t0 = time.perf_counter()
-        seg = client.segment(frame0, text_prompt="bowl", point_xy=[170.0, 190.0])
+        seg_text = client.segment(frame0, text_prompt="bowl")
         checks.append(
             {
-                "name": "segmenter_segment",
-                "passed": isinstance(seg.found, bool),
+                "name": "segmenter_segment_text",
+                "passed": isinstance(seg_text.found, bool),
                 "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-                "detail": {"found": seg.found, "num_masks": len(seg.masks)},
+                "detail": {"found": seg_text.found, "num_masks": len(seg_text.masks)},
+            }
+        )
+
+        t0 = time.perf_counter()
+        seg_point = client.segment(frame0, point_xy=[170.0, 190.0])
+        checks.append(
+            {
+                "name": "segmenter_segment_point",
+                "passed": isinstance(seg_point.found, bool),
+                "latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "detail": {"found": seg_point.found, "num_masks": len(seg_point.masks)},
             }
         )
 

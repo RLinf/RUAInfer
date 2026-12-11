@@ -25,7 +25,6 @@ if TYPE_CHECKING:
         apply_worker_isolation_env,
         build_compilation_config,
         build_speculative_config,
-        ensure_cuda_compat_env,
     )
 
 __all__ = [
@@ -34,7 +33,6 @@ __all__ = [
     "apply_worker_isolation_env",
     "build_compilation_config",
     "build_speculative_config",
-    "ensure_cuda_compat_env",
 ]
 
 
@@ -48,7 +46,6 @@ def __getattr__(name: str) -> Any:
         "apply_worker_isolation_env",
         "build_compilation_config",
         "build_speculative_config",
-        "ensure_cuda_compat_env",
     ):
         from . import worker_hooks
 

@@ -102,7 +102,8 @@ def bench_segmenter(
     cam0, cam1 = _make_pair()
     single_ms: list[float] = []
     dual_ms: list[float] = []
-    seg_ms: list[float] = []
+    seg_text_ms: list[float] = []
+    seg_point_ms: list[float] = []
     with SegmenterClient(endpoint, codec=codec, timeout_s=timeout_s) as client:
         for _ in range(warmup):
             client.perceive(
@@ -133,8 +134,13 @@ def bench_segmenter(
 
         for _ in range(runs):
             t0 = time.perf_counter()
-            client.segment(cam0, text_prompt="bowl", point_xy=[180.0, 200.0])
-            seg_ms.append((time.perf_counter() - t0) * 1000.0)
+            client.segment(cam0, text_prompt="bowl")
+            seg_text_ms.append((time.perf_counter() - t0) * 1000.0)
+
+        for _ in range(runs):
+            t0 = time.perf_counter()
+            client.segment(cam0, point_xy=[180.0, 200.0])
+            seg_point_ms.append((time.perf_counter() - t0) * 1000.0)
 
     return {
         "role": "segmenter",
@@ -142,7 +148,8 @@ def bench_segmenter(
         "codec": codec,
         "single_cam_perceive": _summarize(single_ms),
         "dual_cam_perceive": _summarize(dual_ms),
-        "segment_prompt": _summarize(seg_ms),
+        "segment_prompt": _summarize(seg_text_ms),
+        "segment_point": _summarize(seg_point_ms),
     }
 
 

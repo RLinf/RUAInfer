@@ -65,9 +65,25 @@ def test_schemas_roundtrip_and_pixel_validation() -> None:
     assert VerifyResult.from_dict(vr.to_dict()) == vr
 
     img = np.arange(24, dtype=np.uint8).reshape(2, 4, 3)
-    frame = PerceiveFrame(camera_id="front", image=img, timestamp_s=1.25)
-    frame_rt = PerceiveFrame.from_dict(frame.to_dict())
+    depth = np.ones((2, 4), dtype=np.float32)
+    frame = PerceiveFrame(camera_id="front", image=img, depth=depth, timestamp_s=1.25)
+    wire = frame.to_dict()
+    assert set(wire) == {
+        "camera_id",
+        "image",
+        "depth",
+        "intrinsics",
+        "pose",
+        "timestamp_s",
+        "extra",
+    }
+    assert "rgb" not in wire
+    assert "valid_depth" not in wire
+    assert "camera" not in wire
+    frame_rt = PerceiveFrame.from_dict(wire)
     np.testing.assert_array_equal(frame_rt.image, img)
+    assert frame_rt.depth is not None
+    np.testing.assert_array_equal(frame_rt.depth, depth)
 
     pr = PerceiveResult(
         observation_id="obs-1",
@@ -204,3 +220,44 @@ def test_rpc_unix_domain_socket(tmp_path: Path) -> None:
             assert client.health()["role"] == "custom"
             assert client.call("custom.ping", value=42) == {"pong": 42}
     assert not sock_path.exists()
+
+
+def test_rpc_server_distinguishes_signature_typeerror_400_from_internal_typeerror_500() -> (
+    None
+):
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    def internal_type_bug(x: int) -> int:
+        return x + "not-an-int"  # type: ignore[operator]
+
+    def bad_value(x: int) -> int:
+        raise ValueError(f"invalid x={x}")
+
+    with RpcServer(role="custom") as server:
+        server.register("custom.add", add)
+        server.register("custom.bug", internal_type_bug)
+        server.register("custom.bad_val", bad_value)
+
+        with RpcClient(server.url, codec="json") as client:
+            assert client.call("custom.add", a=2, b=3) == 5
+
+            with pytest.raises(RpcError) as missing_arg_exc:
+                client.call("custom.add", a=2)
+            assert missing_arg_exc.value.status_code == 400
+            assert missing_arg_exc.value.code == "invalid_arguments"
+
+            with pytest.raises(RpcError) as extra_arg_exc:
+                client.call("custom.add", a=2, b=3, unexpected=9)
+            assert extra_arg_exc.value.status_code == 400
+            assert extra_arg_exc.value.code == "invalid_arguments"
+
+            with pytest.raises(RpcError) as runtime_type_exc:
+                client.call("custom.bug", x=1)
+            assert runtime_type_exc.value.status_code == 500
+            assert runtime_type_exc.value.code == "internal_error"
+
+            with pytest.raises(RpcError) as value_exc:
+                client.call("custom.bad_val", x=1)
+            assert value_exc.value.status_code == 400
+            assert value_exc.value.code == "invalid_arguments"
