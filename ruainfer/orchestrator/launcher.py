@@ -53,13 +53,27 @@ from ruainfer.orchestrator.state import (
     write_stack_state,
 )
 from ruainfer.orchestrator.supervisor import (
+    DEFAULT_STARTUP_TIMEOUT_S,
     ProcessSpec,
     ProcessSupervisor,
     process_identity,
+    tail_log,
 )
 from ruainfer.plugins.base import RuntimeProbe
 
 logger = logging.getLogger("ruainfer.launcher")
+
+
+def _resolve_startup_timeout(timeout_s: float | None) -> float:
+    raw = (
+        timeout_s
+        if timeout_s is not None
+        else os.environ.get("RUAINFER_STARTUP_TIMEOUT_S", DEFAULT_STARTUP_TIMEOUT_S)
+    )
+    resolved = float(raw)
+    if resolved <= 0:
+        raise ConfigError(f"startup timeout must be > 0, got {resolved}")
+    return resolved
 
 
 class _ManifestRequestHandler(BaseHTTPRequestHandler):
@@ -522,9 +536,13 @@ class StackLauncher:
         )
 
     def start(
-        self, *, wait_ready: bool = True, timeout_s: float = 180.0
+        self, *, wait_ready: bool = True, timeout_s: float | None = None
     ) -> StackManifest:
         """Run preflights, start MPS, spawn endpoint process groups, and publish manifest."""
+        eff_timeout = _resolve_startup_timeout(timeout_s)
+        if self.output_dir is None:
+            self.output_dir = get_log_dir(self.stack_name)
+        logger.info("Writing endpoint logs to %s", self.output_dir)
         plan = self.build_deployment_plan()
         self.mps = self._mps_manager_for_plan(plan)
         if plan.mps is not None and plan.mps.enabled:
@@ -553,7 +571,7 @@ class StackLauncher:
             auto_stop_on_shutdown=self.auto_stop_on_shutdown,
         )
         try:
-            self.supervisor.start_all(wait_ready=wait_ready, timeout_s=timeout_s)
+            self.supervisor.start_all(wait_ready=wait_ready, timeout_s=eff_timeout)
             if self.persist_state:
                 self._state_path = write_stack_state(
                     self._build_runtime_state(plan),
@@ -640,7 +658,7 @@ def _launch_detached(
         if exit_code is not None:
             print(
                 f"error: detached stack {resolved_name!r} exited early with code "
-                f"{exit_code}; check {gateway_log}",
+                f"{exit_code}{tail_log(str(gateway_log))}",
                 file=sys.stderr,
             )
             return int(exit_code) or 1
@@ -662,7 +680,7 @@ def _launch_detached(
 
     print(
         f"error: detached stack {resolved_name!r} did not become healthy within "
-        f"{timeout_s:.1f}s; check {gateway_log}",
+        f"{timeout_s:.1f}s{tail_log(str(gateway_log))}",
         file=sys.stderr,
     )
     return 1
@@ -677,7 +695,7 @@ def launch_stack(
     port: int | None = None,
     roles: list[str] | None = None,
     log_dir: str | Path | None = None,
-    timeout_s: float = 120.0,
+    timeout_s: float | None = None,
     detach: bool = False,
     dry_run: bool = False,
     run_preflight: bool | None = None,
@@ -685,6 +703,7 @@ def launch_stack(
     state_dir: str | Path | None = None,
 ) -> int:
     """Launch or dry-run a RUAInfer v3 stack from a validated ``RUAInferConfig``."""
+    eff_timeout = _resolve_startup_timeout(timeout_s)
     resolved_name = name or cfg.name
     effective_preflight = (
         (not dry_run) if run_preflight is None else bool(run_preflight)
@@ -719,7 +738,7 @@ def launch_stack(
             port=port,
             roles=roles,
             log_dir=resolved_log_dir,
-            timeout_s=timeout_s,
+            timeout_s=eff_timeout,
             state_dir=state_dir,
         )
 
@@ -738,7 +757,7 @@ def launch_stack(
     launcher.on_shutdown = _on_admin_shutdown
     launcher.auto_stop_on_shutdown = False
     with launcher:
-        launcher.start(wait_ready=wait_ready, timeout_s=timeout_s)
+        launcher.start(wait_ready=wait_ready, timeout_s=eff_timeout)
         assert launcher.manifest_server is not None
         print(
             f"RUAInfer stack {resolved_name!r} serving manifest at "
@@ -772,7 +791,7 @@ def serve_from_args(args: argparse.Namespace) -> int:
         port=getattr(args, "port", None),
         roles=roles,
         log_dir=getattr(args, "log_dir", None),
-        timeout_s=float(getattr(args, "timeout", 120.0)),
+        timeout_s=getattr(args, "timeout", None),
         detach=bool(getattr(args, "detach", False)),
         dry_run=dry_run,
         run_preflight=run_preflight,
@@ -791,7 +810,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--roles", type=str, default=None)
     parser.add_argument("--log-dir", type=Path, default=None)
-    parser.add_argument("--timeout", type=float, default=120.0)
+    parser.add_argument("--timeout", type=float, default=None)
     parser.add_argument("--state-dir", type=Path, default=None)
     parser.add_argument("--detach", "-d", action="store_true")
     parser.add_argument("--dry-run", action="store_true")

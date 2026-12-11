@@ -69,8 +69,8 @@ def add_serve_arguments(
     parser.add_argument(
         "--timeout",
         type=float,
-        default=120.0,
-        help="Readiness timeout in seconds (default: 120.0).",
+        default=None,
+        help="Readiness timeout in seconds (default: 600.0, or $RUAINFER_STARTUP_TIMEOUT_S).",
     )
     parser.add_argument(
         "-d",

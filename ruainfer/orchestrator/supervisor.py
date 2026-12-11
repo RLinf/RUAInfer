@@ -35,6 +35,24 @@ from typing import Any
 logger = logging.getLogger("ruainfer.supervisor")
 
 UNIX_SOCKET_MAX_PATH_BYTES = 108
+DEFAULT_STARTUP_TIMEOUT_S = 600.0
+
+
+def tail_log(log_path: str | None, max_lines: int = 20) -> str:
+    """Return formatted tail lines from ``log_path`` for failure diagnostics."""
+    if not log_path:
+        return ""
+    path = Path(log_path)
+    if not path.is_file():
+        return f" (log: {log_path})"
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return f" (log: {log_path})"
+    tail = "\n".join(lines[-max_lines:]).strip()
+    if not tail:
+        return f" (log: {log_path})"
+    return f" (log: {log_path})\n--- log tail ---\n{tail}"
 
 
 def create_short_ipc_dir(
@@ -379,10 +397,17 @@ class SupervisedProcess:
             ident["pgid"],
         )
 
+    def _flush_log(self) -> None:
+        if self._log_file is not None:
+            try:
+                self._log_file.flush()
+            except OSError:
+                pass
+
     def wait_ready(
         self,
         *,
-        timeout_s: float = 120.0,
+        timeout_s: float = DEFAULT_STARTUP_TIMEOUT_S,
         poll_interval_s: float = 0.25,
     ) -> bool:
         """Poll ``spec.healthcheck_url`` until healthy or child crashes."""
@@ -392,8 +417,10 @@ class SupervisedProcess:
         while time.monotonic() < deadline:
             exit_code = self.poll()
             if exit_code is not None:
+                self._flush_log()
                 raise RuntimeError(
                     f"service {self.spec.name!r} exited early with code {exit_code}"
+                    f"{tail_log(self.spec.log_path)}"
                 )
             try:
                 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -404,8 +431,10 @@ class SupervisedProcess:
             except (urllib.error.URLError, OSError, ValueError):
                 pass
             time.sleep(poll_interval_s)
+        self._flush_log()
         raise TimeoutError(
             f"service {self.spec.name!r} failed readiness check within {timeout_s:.1f}s"
+            f"{tail_log(self.spec.log_path)}"
         )
 
     def stop(self, *, timeout_s: float = 15.0) -> None:
@@ -466,7 +495,12 @@ class ProcessSupervisor:
         self._processes.append(proc)
         return proc
 
-    def start_all(self, *, wait_ready: bool = True, timeout_s: float = 120.0) -> None:
+    def start_all(
+        self,
+        *,
+        wait_ready: bool = True,
+        timeout_s: float = DEFAULT_STARTUP_TIMEOUT_S,
+    ) -> None:
         """Start all registered processes; roll back cleanly on startup failure."""
         started: list[SupervisedProcess] = []
         try:
