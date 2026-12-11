@@ -26,18 +26,18 @@ from ruainfer.models.registry import register_adapter
 
 
 def normalize_spec_sampling_params(params: Any) -> Any:
-    """Project non-greedy sampling parameters onto fused SpecSampler constraints.
+    """Normalize unsupported sampling params onto fused SM103a SpecSampler constraints.
 
-    Greedy requests (``temperature == 0``) remain untouched for deterministic
-    checks, while non-greedy planner requests normalize to ``temperature=1.0``
-    with penalties/top-k cleared so Blackwell DFlash2 SpecSampler can fuse.
+    Blackwell SM103a DFlash2 SpecSampler natively supports both greedy
+    (``temperature == 0.0``) and arbitrary positive temperatures (``0.0 < T <= 2.0``),
+    so client ``temperature`` and ``top_p`` are preserved while unsupported
+    top-k/min-p/penalties are cleared unless logprobs are requested.
     """
     if (
-        getattr(params, "temperature", 0.0) > 0.0
+        0.0 <= float(getattr(params, "temperature", 0.0)) <= 2.0
         and getattr(params, "logprobs", None) is None
         and getattr(params, "prompt_logprobs", None) is None
     ):
-        params.temperature = 1.0
         params.top_k = 0
         params.min_p = 0.0
         params.presence_penalty = 0.0

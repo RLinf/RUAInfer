@@ -1,0 +1,470 @@
+{
+  "benchmark": "LIBERO-Dynamic (0.03 m/s, level=l1, traj_index=0, max_episode_steps=2000, seeds=0-2)",
+  "hardware": "aws-b300-001 (GPU 2: Lento-Async + RUAInfer NVFP4, GPU 3: PEAR-Native NVFP4)",
+  "kernel_audit": {
+    "lento_planner": {
+      "total_launches": 111973,
+      "in_launch": 111973,
+      "vllm_fallback": 0
+    },
+    "lento_observer": {
+      "total_launches": 166557,
+      "in_launch": 166557,
+      "vllm_fallback": 0
+    },
+    "pear_native": {
+      "total_launches": 4847771,
+      "in_launch": 4847480,
+      "vllm_fallback": 291
+    }
+  },
+  "per_seed": [
+    {
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "seed": 0,
+      "n": 40,
+      "err": 0,
+      "succ": 21,
+      "sr_2000": 0.525,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 4,
+          "n": 10,
+          "sr": 0.4
+        },
+        "libero_object": {
+          "succ": 7,
+          "n": 10,
+          "sr": 0.7
+        },
+        "libero_goal": {
+          "succ": 7,
+          "n": 10,
+          "sr": 0.7
+        },
+        "libero_10": {
+          "succ": 3,
+          "n": 10,
+          "sr": 0.3
+        }
+      },
+      "wall_s": 190.943725,
+      "sim_lat_s": 43.911445225,
+      "coder_or_llm_s": 23.7152025,
+      "obs_lat_s": 0.1231825,
+      "mean_steps": 1272.925,
+      "obs_completed": 19293,
+      "obs_stale": 1,
+      "obs_errors": 0,
+      "obs_interrupts": 273
+    },
+    {
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "seed": 1,
+      "n": 40,
+      "err": 0,
+      "succ": 17,
+      "sr_2000": 0.425,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 2,
+          "n": 10,
+          "sr": 0.2
+        },
+        "libero_object": {
+          "succ": 7,
+          "n": 10,
+          "sr": 0.7
+        },
+        "libero_goal": {
+          "succ": 6,
+          "n": 10,
+          "sr": 0.6
+        },
+        "libero_10": {
+          "succ": 2,
+          "n": 10,
+          "sr": 0.2
+        }
+      },
+      "wall_s": 197.82935,
+      "sim_lat_s": 41.954734025,
+      "coder_or_llm_s": 22.241105,
+      "obs_lat_s": 0.1223675,
+      "mean_steps": 1337.5,
+      "obs_completed": 21072,
+      "obs_stale": 3,
+      "obs_errors": 0,
+      "obs_interrupts": 281
+    },
+    {
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "seed": 2,
+      "n": 40,
+      "err": 0,
+      "succ": 21,
+      "sr_2000": 0.525,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 3,
+          "n": 10,
+          "sr": 0.3
+        },
+        "libero_object": {
+          "succ": 7,
+          "n": 10,
+          "sr": 0.7
+        },
+        "libero_goal": {
+          "succ": 6,
+          "n": 10,
+          "sr": 0.6
+        },
+        "libero_10": {
+          "succ": 5,
+          "n": 10,
+          "sr": 0.5
+        }
+      },
+      "wall_s": 196.00005,
+      "sim_lat_s": 41.4725172,
+      "coder_or_llm_s": 21.9485925,
+      "obs_lat_s": 0.1239125,
+      "mean_steps": 1257.125,
+      "obs_completed": 20514,
+      "obs_stale": 1,
+      "obs_errors": 0,
+      "obs_interrupts": 263
+    },
+    {
+      "model": "PEAR-Native (NVFP4)",
+      "seed": 0,
+      "n": 40,
+      "err": 0,
+      "succ": 19,
+      "sr_2000": 0.475,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 4,
+          "n": 10,
+          "sr": 0.4
+        },
+        "libero_object": {
+          "succ": 6,
+          "n": 10,
+          "sr": 0.6
+        },
+        "libero_goal": {
+          "succ": 6,
+          "n": 10,
+          "sr": 0.6
+        },
+        "libero_10": {
+          "succ": 3,
+          "n": 10,
+          "sr": 0.3
+        }
+      },
+      "wall_s": 433.22805,
+      "sim_lat_s": 187.46865865,
+      "coder_or_llm_s": 221.84825,
+      "obs_lat_s": null,
+      "mean_steps": 773.45,
+      "obs_completed": null,
+      "obs_stale": null,
+      "obs_errors": null,
+      "obs_interrupts": null
+    },
+    {
+      "model": "PEAR-Native (NVFP4)",
+      "seed": 1,
+      "n": 40,
+      "err": 0,
+      "succ": 13,
+      "sr_2000": 0.325,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 5,
+          "n": 10,
+          "sr": 0.5
+        },
+        "libero_object": {
+          "succ": 4,
+          "n": 10,
+          "sr": 0.4
+        },
+        "libero_goal": {
+          "succ": 4,
+          "n": 10,
+          "sr": 0.4
+        },
+        "libero_10": {
+          "succ": 0,
+          "n": 10,
+          "sr": 0.0
+        }
+      },
+      "wall_s": 479.074025,
+      "sim_lat_s": 207.16253964999999,
+      "coder_or_llm_s": 261.901625,
+      "obs_lat_s": null,
+      "mean_steps": 838.425,
+      "obs_completed": null,
+      "obs_stale": null,
+      "obs_errors": null,
+      "obs_interrupts": null
+    },
+    {
+      "model": "PEAR-Native (NVFP4)",
+      "seed": 2,
+      "n": 40,
+      "err": 0,
+      "succ": 12,
+      "sr_2000": 0.3,
+      "by_suite": {
+        "libero_spatial": {
+          "succ": 3,
+          "n": 10,
+          "sr": 0.3
+        },
+        "libero_object": {
+          "succ": 4,
+          "n": 10,
+          "sr": 0.4
+        },
+        "libero_goal": {
+          "succ": 3,
+          "n": 10,
+          "sr": 0.3
+        },
+        "libero_10": {
+          "succ": 2,
+          "n": 10,
+          "sr": 0.2
+        }
+      },
+      "wall_s": 494.030425,
+      "sim_lat_s": 221.0664931,
+      "coder_or_llm_s": 265.70005,
+      "obs_lat_s": null,
+      "mean_steps": 902.2,
+      "obs_completed": null,
+      "obs_stale": null,
+      "obs_errors": null,
+      "obs_interrupts": null
+    }
+  ],
+  "summary": [
+    {
+      "suite": "libero_spatial",
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "n": 30,
+      "err": 0,
+      "succ": 9,
+      "sr_2000": 0.3,
+      "seed_srs": [
+        0.4,
+        0.2,
+        0.3
+      ],
+      "seed_std": 0.1,
+      "wall_s": 281.99213333333336,
+      "sim_lat_s": 50.27037213333333,
+      "coder_or_llm_s": 27.555243333333333,
+      "obs_lat_s": 0.12325333333333334,
+      "mean_steps": 1605.9333333333334
+    },
+    {
+      "suite": "libero_spatial",
+      "model": "PEAR-Native (NVFP4)",
+      "n": 30,
+      "err": 0,
+      "succ": 12,
+      "sr_2000": 0.4,
+      "seed_srs": [
+        0.4,
+        0.5,
+        0.3
+      ],
+      "seed_std": 0.1,
+      "wall_s": 547.7701333333333,
+      "sim_lat_s": 199.75056403333332,
+      "coder_or_llm_s": 242.44203333333334,
+      "obs_lat_s": null,
+      "mean_steps": 947.1
+    },
+    {
+      "suite": "libero_object",
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "n": 30,
+      "err": 0,
+      "succ": 21,
+      "sr_2000": 0.7,
+      "seed_srs": [
+        0.7,
+        0.7,
+        0.7
+      ],
+      "seed_std": 0.0,
+      "wall_s": 142.23616666666666,
+      "sim_lat_s": 30.459860866666666,
+      "coder_or_llm_s": 15.928156666666666,
+      "obs_lat_s": 0.12293,
+      "mean_steps": 878.8
+    },
+    {
+      "suite": "libero_object",
+      "model": "PEAR-Native (NVFP4)",
+      "n": 30,
+      "err": 0,
+      "succ": 14,
+      "sr_2000": 0.4666666666666667,
+      "seed_srs": [
+        0.6,
+        0.4,
+        0.4
+      ],
+      "seed_std": 0.11547005383792512,
+      "wall_s": 402.01216666666664,
+      "sim_lat_s": 186.2525905,
+      "coder_or_llm_s": 213.15133333333333,
+      "obs_lat_s": null,
+      "mean_steps": 774.1
+    },
+    {
+      "suite": "libero_goal",
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "n": 30,
+      "err": 0,
+      "succ": 19,
+      "sr_2000": 0.6333333333333333,
+      "seed_srs": [
+        0.7,
+        0.6,
+        0.6
+      ],
+      "seed_std": 0.05773502691896256,
+      "wall_s": 137.01766666666666,
+      "sim_lat_s": 34.1444057,
+      "coder_or_llm_s": 17.803256666666666,
+      "obs_lat_s": 0.12438666666666667,
+      "mean_steps": 1031.9666666666667
+    },
+    {
+      "suite": "libero_goal",
+      "model": "PEAR-Native (NVFP4)",
+      "n": 30,
+      "err": 0,
+      "succ": 13,
+      "sr_2000": 0.43333333333333335,
+      "seed_srs": [
+        0.6,
+        0.4,
+        0.3
+      ],
+      "seed_std": 0.15275252316519466,
+      "wall_s": 371.3734666666667,
+      "sim_lat_s": 178.8116475,
+      "coder_or_llm_s": 233.81323333333333,
+      "obs_lat_s": null,
+      "mean_steps": 662.1
+    },
+    {
+      "suite": "libero_10",
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "n": 30,
+      "err": 0,
+      "succ": 10,
+      "sr_2000": 0.3333333333333333,
+      "seed_srs": [
+        0.3,
+        0.2,
+        0.5
+      ],
+      "seed_std": 0.15275252316519466,
+      "wall_s": 218.45153333333334,
+      "sim_lat_s": 54.9102899,
+      "coder_or_llm_s": 29.25321,
+      "obs_lat_s": 0.12204666666666666,
+      "mean_steps": 1640.0333333333333
+    },
+    {
+      "suite": "libero_10",
+      "model": "PEAR-Native (NVFP4)",
+      "n": 30,
+      "err": 0,
+      "succ": 5,
+      "sr_2000": 0.16666666666666666,
+      "seed_srs": [
+        0.3,
+        0.0,
+        0.2
+      ],
+      "seed_std": 0.15275252316519466,
+      "wall_s": 553.9542333333334,
+      "sim_lat_s": 256.11545316666667,
+      "coder_or_llm_s": 309.85996666666665,
+      "obs_lat_s": null,
+      "mean_steps": 968.8
+    },
+    {
+      "suite": "overall",
+      "model": "Lento-Async (RUAInfer NVFP4, T=0.8)",
+      "n": 120,
+      "err": 0,
+      "succ": 59,
+      "sr_2000": 0.49166666666666664,
+      "seed_srs": [
+        0.525,
+        0.425,
+        0.525
+      ],
+      "seed_std": 0.057735026918962595,
+      "wall_s": 194.924375,
+      "sim_lat_s": 42.44623215,
+      "coder_or_llm_s": 22.634966666666667,
+      "obs_lat_s": 0.12315416666666666,
+      "mean_steps": 1289.1833333333334
+    },
+    {
+      "suite": "overall",
+      "model": "PEAR-Native (NVFP4)",
+      "n": 120,
+      "err": 0,
+      "succ": 44,
+      "sr_2000": 0.36666666666666664,
+      "seed_srs": [
+        0.475,
+        0.325,
+        0.3
+      ],
+      "seed_std": 0.09464847243000456,
+      "wall_s": 468.7775,
+      "sim_lat_s": 205.2325638,
+      "coder_or_llm_s": 249.81664166666667,
+      "obs_lat_s": null,
+      "mean_steps": 838.025
+    }
+  ],
+  "termination_reasons": {
+    "Lento-Async (RUAInfer NVFP4, T=0.8)": {
+      "native_task_success": 59,
+      "environment_terminal": 61
+    },
+    "PEAR-Native (NVFP4)": {
+      "native_task_success": 44,
+      "token_budget": 74,
+      "max_steps": 1,
+      "parse_error": 1
+    }
+  },
+  "observer_totals": {
+    "Lento-Async (RUAInfer NVFP4, T=0.8)": {
+      "observer_completed": 60879,
+      "observer_stale": 5,
+      "observer_errors": 0,
+      "observer_interrupts": 817,
+      "observer_mean_latency_s": 0.12315416666666666
+    }
+  }
+}

@@ -164,9 +164,11 @@ class SpecSampler:
             return False
 
         sampler, req_idx = rejection_sampler.sampler, int(input_batch.idx_mapping_np[0])
-        if sampler.sampling_states.temperature.np[
-            req_idx
-        ] != 1.0 or not self.is_only_top_p(sampler, req_idx):
+        temp = float(sampler.sampling_states.temperature.np[req_idx])
+        top_p = float(sampler.sampling_states.top_p.np[req_idx])
+        if not (0.0 <= temp <= 2.0) or not self.is_only_top_p(sampler, req_idx):
+            return False
+        if temp > 0.0 and not (0.0 < top_p <= 1.0):
             return False
         if sampler.compute_nans:
             return False
@@ -205,6 +207,7 @@ class SpecSampler:
         """The launch's sampling inputs: their device addresses (step.py SS_INPUTS) and the request's top_p."""
         req_idx = int(input_batch.idx_mapping_np[0])
         states = runner.rejection_sampler.sampler.sampling_states
+        temp = float(states.temperature.np[req_idx])
 
         return {
             "draft": runner.speculator.draft_logits[req_idx].data_ptr(),
@@ -212,7 +215,8 @@ class SpecSampler:
             "logits_indices": input_batch.logits_indices.data_ptr(),
             "input_ids": input_batch.input_ids.data_ptr(),
             "positions": input_batch.positions.data_ptr(),
-            "top_p": float(states.top_p.np[req_idx]),
+            "top_p": 1.0 if temp == 0.0 else float(states.top_p.np[req_idx]),
+            "temp": temp,
         }
 
     @staticmethod

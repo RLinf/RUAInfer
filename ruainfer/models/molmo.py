@@ -16,13 +16,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import threading
+import uuid
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -33,13 +37,457 @@ from ruainfer.core.roles import ModelRole
 from ruainfer.models.base import ModelAdapter
 from ruainfer.models.registry import register_adapter
 
+logger = logging.getLogger("ruainfer.models.molmo")
+
 _COORDS = re.compile(r"<(?:point|points)\b[^>]*\bcoords=[\"']([^\"']+)[\"']", re.I)
 _POINT = re.compile(r"[0-9]+[ \t]+([0-9]{3,4})[ \t]+([0-9]{3,4})")
 _SINGLE_POINT = re.compile(r"(?:1[ \t]+)?[0-9]+[ \t]+([0-9]{3,4})[ \t]+([0-9]{3,4})")
 _SURFACE_POINT = re.compile(r"\s*([0-9]+)\s+([0-9]{1,4})\s+([0-9]{1,4})\s*")
+_POINT_STOP_STRINGS = ['">', "'>", "</points>", "</point>", "/>"]
 
 SURFACE_PROMPT_VERSION = "ruainfer.surface_point_prompt.v1"
 GroundMode = Literal["point", "manipulation", "native", "surface"]
+
+
+class MolmoSpecWorkerExtension:
+    """vLLM worker extension adding lossless Molmo2 point-template proposals onto NgramProposer.
+
+    Every Molmo2 point coordinate response has the exact 16-token Qwen3 structure:
+      [27('<'), 7706('points'), 23897(' coords'), 428('="'), 16('1'), 220(' '),
+       16('1'), 220(' '), d1, d2, d3, 220(' '), d4, d5, d6, 755('">')]
+    Proposing the 7-token header after '<', ' ' after 3 X digits, and '">' after 3 Y digits
+    cuts decode steps from 16 -> ~7 with 0.00 px accuracy loss (exact greedy verification).
+    """
+
+    _POINT_PREFIX = [7706, 23897, 428, 16, 220, 16, 220]
+    _DIGITS = frozenset(range(15, 25))
+
+    def __new__(cls, **kwargs: Any) -> "MolmoSpecWorkerExtension":
+        inst = super().__new__(cls)
+        cls._patch_ngram_proposer()
+        return inst
+
+    @classmethod
+    def _patch_ngram_proposer(cls) -> None:
+        from vllm.v1.spec_decode.ngram_proposer import NgramProposer
+
+        if getattr(NgramProposer, "_rpent_molmo_point_patched", False):
+            return
+
+        prefix = cls._POINT_PREFIX
+        digits = cls._DIGITS
+
+        def propose(
+            self: Any,
+            num_speculative_tokens: int,
+            sampled_token_ids: list[list[int]],
+            num_tokens_no_spec: np.ndarray,
+            token_ids_cpu: np.ndarray,
+            slot_mappings: Any = None,
+        ) -> list[list[int]]:
+            drafts: list[list[int]] = []
+            for i, sampled_ids in enumerate(sampled_token_ids):
+                if not sampled_ids:
+                    drafts.append([])
+                    continue
+                n = int(num_tokens_no_spec[i])
+                if n <= 0 or n >= self.max_model_len:
+                    drafts.append([])
+                    continue
+                last = int(token_ids_cpu[i, n - 1])
+                if last == 27:  # '<'
+                    drafts.append(prefix[:num_speculative_tokens])
+                elif (
+                    n >= 5
+                    and int(token_ids_cpu[i, n - 5]) == 16
+                    and int(token_ids_cpu[i, n - 4]) == 220
+                    and int(token_ids_cpu[i, n - 3]) in digits
+                    and int(token_ids_cpu[i, n - 2]) in digits
+                    and last in digits
+                ):
+                    drafts.append([220])
+                elif (
+                    n >= 4
+                    and int(token_ids_cpu[i, n - 4]) == 220
+                    and (n < 5 or int(token_ids_cpu[i, n - 5]) != 16)
+                    and int(token_ids_cpu[i, n - 3]) in digits
+                    and int(token_ids_cpu[i, n - 2]) in digits
+                    and last in digits
+                ):
+                    drafts.append([755])
+                else:
+                    drafts.append([])
+            return drafts
+
+        NgramProposer.propose = propose  # type: ignore[method-assign]
+        NgramProposer._rpent_molmo_point_patched = True  # type: ignore[attr-defined]
+        logger.info(
+            "Installed MolmoSpecWorkerExtension lossless point-template proposer"
+        )
+
+
+class _VllmMolmoBackend:
+    """Thread-safe async vLLM V1 runner for Molmo2 (supports NVFP4 + point_ngram)."""
+
+    def __init__(
+        self,
+        checkpoint: str,
+        *,
+        quantization: str = "none",
+        gpu_memory_utilization: float = 0.14,
+        max_model_len: int = 4096,
+        max_num_seqs: int = 8,
+        mm_processor_cache_gb: float = 2.0,
+        speculative_method: str | None = None,
+        num_speculative_tokens: int = 7,
+        prompt_lookup_max: int = 3,
+        prompt_lookup_min: int = 2,
+        enforce_eager: bool = False,
+        local_files_only: bool = True,
+        trust_remote_code: bool = True,
+        max_image_cache: int = 32,
+        warmup: bool = True,
+    ) -> None:
+        self.checkpoint = self._resolve_checkpoint(checkpoint, quantization)
+        self.quantization = quantization
+        self.gpu_memory_utilization = float(gpu_memory_utilization)
+        self.max_model_len = int(max_model_len)
+        self.max_num_seqs = int(max_num_seqs)
+        self.mm_processor_cache_gb = float(mm_processor_cache_gb)
+        self.speculative_method = speculative_method
+        self.num_speculative_tokens = int(num_speculative_tokens or 7)
+        self.prompt_lookup_max = int(prompt_lookup_max or 3)
+        self.prompt_lookup_min = int(prompt_lookup_min or 2)
+        self.enforce_eager = bool(enforce_eager)
+        self.local_files_only = bool(local_files_only)
+        self.trust_remote_code = bool(trust_remote_code)
+
+        self._image_cache_max = max(1, int(max_image_cache))
+        self._image_cache: OrderedDict[str, tuple[Any, int, int]] = OrderedDict()
+        self._image_cache_lock = threading.Lock()
+
+        self._prompt_prefix, self._prompt_suffix = self._resolve_chat_wrapper(
+            self.checkpoint,
+            local_files_only=self.local_files_only,
+            trust_remote_code=self.trust_remote_code,
+        )
+
+        self._loop = asyncio.new_event_loop()
+        self._ready = threading.Event()
+        self._init_error: BaseException | None = None
+        self._engine: Any = None
+        self._thread = threading.Thread(
+            target=self._run_loop, name="ruainfer-molmo-vllm", daemon=True
+        )
+        self._thread.start()
+        self._ready.wait()
+        if self._init_error is not None:
+            raise RuntimeError(
+                f"failed to initialize Molmo vLLM engine: {self._init_error}"
+            ) from self._init_error
+
+        if warmup:
+            self._warmup()
+
+    @staticmethod
+    def _resolve_checkpoint(checkpoint: str, quantization: str) -> str:
+        qmode = (quantization or "none").lower()
+        p = Path(checkpoint)
+        if qmode in {"nvfp4", "w4a16_nvfp4"}:
+            cfg_path = p / "config.json"
+            has_qcfg = False
+            if cfg_path.is_file():
+                try:
+                    has_qcfg = "quantization_config" in json.loads(cfg_path.read_text())
+                except Exception:
+                    has_qcfg = False
+            if not has_qcfg:
+                sibling = Path(str(p).rstrip("/") + "-NVFP4")
+                if (sibling / "config.json").is_file():
+                    logger.info("Auto-resolved Molmo2 NVFP4 checkpoint: %s", sibling)
+                    return str(sibling)
+        return checkpoint
+
+    @staticmethod
+    def _has_serialized_quant_config(checkpoint: str) -> bool:
+        cfg_path = Path(checkpoint) / "config.json"
+        if not cfg_path.is_file():
+            return False
+        try:
+            return "quantization_config" in json.loads(cfg_path.read_text())
+        except Exception:
+            return False
+
+    @staticmethod
+    def _resolve_chat_wrapper(
+        checkpoint: str,
+        *,
+        local_files_only: bool = True,
+        trust_remote_code: bool = True,
+    ) -> tuple[str, str]:
+        try:
+            from transformers import AutoTokenizer
+
+            tokenizer = AutoTokenizer.from_pretrained(
+                checkpoint,
+                trust_remote_code=trust_remote_code,
+                local_files_only=local_files_only,
+            )
+            sentinel = "__RUAINFER_MOLMO_PROMPT_SENTINEL__"
+            rendered = tokenizer.apply_chat_template(
+                [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": sentinel},
+                            {"type": "image"},
+                        ],
+                    }
+                ],
+                tokenize=False,
+                add_generation_prompt=True,
+            )
+            if sentinel in rendered:
+                prefix, suffix = rendered.split(sentinel, 1)
+                return prefix, suffix
+        except Exception as exc:
+            logger.warning("Falling back to default Molmo2 chat wrapper (%s)", exc)
+        return "<|image|><|im_start|>user\n", "<|im_end|>\n<|im_start|>assistant\n"
+
+    def _build_engine_args(self) -> Any:
+        from vllm.engine.arg_utils import AsyncEngineArgs
+
+        kwargs: dict[str, Any] = {
+            "model": self.checkpoint,
+            "trust_remote_code": self.trust_remote_code,
+            "dtype": "bfloat16",
+            "tensor_parallel_size": 1,
+            "max_model_len": self.max_model_len,
+            "max_num_seqs": self.max_num_seqs,
+            "gpu_memory_utilization": self.gpu_memory_utilization,
+            "enable_prefix_caching": True,
+            "mm_processor_cache_gb": self.mm_processor_cache_gb,
+            "limit_mm_per_prompt": {"image": 1, "video": 0},
+            "enforce_eager": self.enforce_eager,
+            "disable_log_stats": True,
+            "seed": 0,
+        }
+        if not self.enforce_eager:
+            sizes = [s for s in (1, 2, 4, 8, 16) if s <= max(self.max_num_seqs, 8)]
+            kwargs["compilation_config"] = {
+                "cudagraph_mode": "FULL_AND_PIECEWISE",
+                "cudagraph_capture_sizes": sizes,
+            }
+
+        qmode = (self.quantization or "none").lower()
+        has_serialized = self._has_serialized_quant_config(self.checkpoint)
+        if has_serialized:
+            pass
+        elif qmode in {"fp8", "fp8_hybrid"}:
+            kwargs["quantization"] = "fp8"
+        elif qmode in {"nvfp4", "w4a16_nvfp4"}:
+            raise ValueError(
+                f"quantization={self.quantization!r} requires a pre-exported "
+                f"NVFP4 checkpoint (not found at {self.checkpoint})"
+            )
+        elif qmode not in {"none", "bf16", ""}:
+            raise ValueError(
+                f"unsupported Molmo quantization mode: {self.quantization}"
+            )
+
+        if self.speculative_method and self.speculative_method.lower() not in {
+            "none",
+            "off",
+        }:
+            sm = self.speculative_method.lower()
+            if sm == "ngram":
+                kwargs["speculative_config"] = {
+                    "method": "ngram",
+                    "num_speculative_tokens": self.num_speculative_tokens or 5,
+                    "prompt_lookup_max": self.prompt_lookup_max or 4,
+                    "prompt_lookup_min": self.prompt_lookup_min or 2,
+                }
+            elif sm == "point_ngram":
+                kwargs["speculative_config"] = {
+                    "method": "ngram",
+                    "num_speculative_tokens": self.num_speculative_tokens or 7,
+                    "prompt_lookup_max": self.prompt_lookup_max or 3,
+                    "prompt_lookup_min": self.prompt_lookup_min or 2,
+                }
+                kwargs["worker_extension_cls"] = (
+                    f"{MolmoSpecWorkerExtension.__module__}.{MolmoSpecWorkerExtension.__qualname__}"
+                )
+            elif sm == "suffix":
+                kwargs["speculative_config"] = {
+                    "method": "suffix",
+                    "num_speculative_tokens": self.num_speculative_tokens or 6,
+                }
+            else:
+                raise ValueError(
+                    f"unsupported Molmo speculative method: {self.speculative_method}"
+                )
+
+        return AsyncEngineArgs(**kwargs)
+
+    def _run_loop(self) -> None:
+        asyncio.set_event_loop(self._loop)
+        try:
+            os.environ.pop("RPENT_DEPLOY_KERNELS", None)
+            from vllm.v1.engine.async_llm import AsyncLLM
+
+            engine_args = self._build_engine_args()
+            self._engine = AsyncLLM.from_engine_args(engine_args)
+        except BaseException as exc:
+            self._init_error = exc
+            self._ready.set()
+            return
+        self._ready.set()
+        self._loop.run_forever()
+
+    def _warmup(self) -> None:
+        try:
+            from PIL import Image
+
+            dummy = Image.new("RGB", (512, 512), color=(128, 128, 128))
+            buf = io.BytesIO()
+            dummy.save(buf, format="PNG")
+            raw = buf.getvalue()
+            warm_uuid = f"__warmup_{hashlib.sha256(raw).hexdigest()[:12]}"
+            for w_prompt in (
+                "Point to the visible object surface away from edges. Return one point only.",
+                "Point to the visible target object surface in this robot camera image, away from edges and occlusions. Return one point only.",
+            ):
+                fut = asyncio.run_coroutine_threadsafe(
+                    self._generate_async(
+                        dummy,
+                        warm_uuid,
+                        w_prompt,
+                        16,
+                        point_only=True,
+                        skip_special_tokens=False,
+                    ),
+                    self._loop,
+                )
+                _ = fut.result(timeout=120.0)
+            logger.info("Molmo2 vLLM startup warmup completed")
+        except Exception as exc:
+            logger.warning("Molmo2 startup warmup skipped (%s)", exc)
+
+    def _cache_pil(self, image: Any) -> tuple[Any, str]:
+        from PIL import Image
+
+        if isinstance(image, np.ndarray):
+            arr = np.ascontiguousarray(image, dtype=np.uint8)
+            if arr.ndim != 3 or arr.shape[2] != 3:
+                raise ValueError(f"expected HxWx3 RGB array, got {arr.shape}")
+            h = hashlib.blake2b(digest_size=16)
+            h.update(f"{arr.shape[0]}x{arr.shape[1]}x{arr.shape[2]}:".encode("ascii"))
+            h.update(memoryview(arr))
+            digest = h.hexdigest()
+            with self._image_cache_lock:
+                cached = self._image_cache.get(digest)
+                if cached is not None:
+                    self._image_cache.move_to_end(digest)
+                    return cached[0], digest
+            pil_img = Image.fromarray(arr, mode="RGB")
+            w, height = pil_img.size
+        else:
+            pil_img = (
+                image.convert("RGB")
+                if getattr(image, "mode", "RGB") != "RGB"
+                else image
+            )
+            w, height = pil_img.size
+            h = hashlib.blake2b(digest_size=16)
+            h.update(f"pil:{w}x{height}:".encode("ascii"))
+            h.update(pil_img.tobytes())
+            digest = h.hexdigest()
+            with self._image_cache_lock:
+                cached = self._image_cache.get(digest)
+                if cached is not None:
+                    self._image_cache.move_to_end(digest)
+                    return cached[0], digest
+        with self._image_cache_lock:
+            self._image_cache[digest] = (pil_img, w, height)
+            self._image_cache.move_to_end(digest)
+            while len(self._image_cache) > self._image_cache_max:
+                self._image_cache.popitem(last=False)
+        return pil_img, digest
+
+    async def _generate_async(
+        self,
+        image: Any,
+        image_uuid: str,
+        prompt: str,
+        max_new_tokens: int,
+        *,
+        point_only: bool = False,
+        skip_special_tokens: bool = False,
+    ) -> str:
+        from vllm import SamplingParams
+        from vllm.sampling_params import RequestOutputKind
+
+        full_prompt = f"{self._prompt_prefix}{prompt}{self._prompt_suffix}"
+        vllm_input: dict[str, Any] = {
+            "prompt": full_prompt,
+            "multi_modal_data": {"image": image},
+            "multi_modal_uuids": {"image": image_uuid},
+        }
+        sp_kwargs: dict[str, Any] = {
+            "temperature": 0.0,
+            "max_tokens": min(int(max_new_tokens), 28)
+            if point_only
+            else int(max_new_tokens),
+            "skip_special_tokens": bool(skip_special_tokens),
+            "output_kind": RequestOutputKind.FINAL_ONLY,
+        }
+        if point_only:
+            sp_kwargs["stop"] = _POINT_STOP_STRINGS
+            sp_kwargs["include_stop_str_in_output"] = True
+
+        sampling_params = SamplingParams(**sp_kwargs)
+        request_id = f"molmo-{uuid.uuid4().hex}"
+        final_output = None
+        async for out in self._engine.generate(vllm_input, sampling_params, request_id):
+            final_output = out
+        if final_output is None or not final_output.outputs:
+            return ""
+        return str(final_output.outputs[0].text)
+
+    def generate(
+        self,
+        image: Any,
+        prompt: str,
+        max_new_tokens: int,
+        *,
+        point_only: bool = False,
+        skip_special_tokens: bool = False,
+    ) -> str:
+        pil_img, digest = self._cache_pil(image)
+        fut = asyncio.run_coroutine_threadsafe(
+            self._generate_async(
+                pil_img,
+                digest,
+                prompt,
+                max_new_tokens,
+                point_only=point_only,
+                skip_special_tokens=skip_special_tokens,
+            ),
+            self._loop,
+        )
+        return fut.result()
+
+    def close(self) -> None:
+        if self._engine is not None:
+            try:
+                self._engine.shutdown()
+            except Exception:
+                pass
+            self._engine = None
+        if self._loop.is_running():
+            self._loop.call_soon_threadsafe(self._loop.stop)
+        if self._thread.is_alive():
+            self._thread.join(timeout=5.0)
 
 
 def surface_point_prompt(query: str) -> str:
@@ -250,6 +698,7 @@ class MolmoAdapter(ModelAdapter):
     ) -> None:
         super().__init__(config)
         self._generate_fn = generate_fn
+        self._vllm: _VllmMolmoBackend | None = None
         self._torch: Any = None
         self._model: Any = None
         self._processor: Any = None
@@ -258,22 +707,67 @@ class MolmoAdapter(ModelAdapter):
             self._loaded = True
 
     def load(self) -> None:
-        """Lazily load Molmo2 on GPU via PyTorch/Transformers unless a custom hook is set."""
+        """Lazily load Molmo2 on GPU via vLLM or PyTorch/Transformers."""
         if self._loaded:
             return
-        import torch
-        from transformers import AutoModelForImageTextToText, AutoProcessor
-
-        if not torch.cuda.is_available():
-            raise RuntimeError("MolmoAdapter requires a CUDA-capable GPU")
         max_crops = self.config.engine_args.get("max_crops")
         checkpoint = prepare_max_crops_overlay(self.model_id, max_crops)
         local_only = bool(self.config.engine_args.get("local_files_only", True))
         # transformers>=5 ships Molmo2 natively and rejects the checkpoint's 4.x remote code.
         remote_code = bool(self.config.engine_args.get("trust_remote_code", True))
-        self._processor = AutoProcessor.from_pretrained(
-            checkpoint, trust_remote_code=remote_code, local_files_only=local_only
-        )
+
+        if (self.config.engine or "").lower() == "vllm":
+            spec_cfg = self.config.speculative
+            spec_method = spec_cfg.method if spec_cfg.enabled else None
+            spec_extra = spec_cfg.extra or {}
+            qmode = self.config.quantization.method or "none"
+            self._vllm = _VllmMolmoBackend(
+                checkpoint,
+                quantization=qmode,
+                gpu_memory_utilization=float(
+                    self.config.gpu_memory_utilization or 0.14
+                ),
+                max_model_len=int(self.config.max_model_len or 4096),
+                max_num_seqs=int(self.config.max_num_seqs or 8),
+                mm_processor_cache_gb=float(
+                    self.config.engine_args.get("mm_processor_cache_gb", 2.0)
+                ),
+                speculative_method=spec_method,
+                num_speculative_tokens=int(spec_cfg.num_speculative_tokens or 7),
+                prompt_lookup_max=int(spec_extra.get("prompt_lookup_max", 3)),
+                prompt_lookup_min=int(spec_extra.get("prompt_lookup_min", 2)),
+                enforce_eager=not bool(self.config.enable_cuda_graph),
+                local_files_only=local_only,
+                trust_remote_code=remote_code,
+            )
+            self._loaded = True
+            return
+
+        import torch
+        from transformers import AutoModelForImageTextToText, AutoProcessor
+        from transformers.processing_utils import ProcessorMixin
+
+        if not torch.cuda.is_available():
+            raise RuntimeError("MolmoAdapter requires a CUDA-capable GPU")
+
+        orig_proc_init = ProcessorMixin.__init__
+
+        def _compat_proc_init(self_proc: Any, *args: Any, **kwargs: Any) -> Any:
+            valid = set(getattr(self_proc, "attributes", ())) | {
+                "chat_template",
+                "audio_tokenizer",
+            }
+            filtered = {k: v for k, v in kwargs.items() if k in valid}
+            return orig_proc_init(self_proc, *args, **filtered)
+
+        ProcessorMixin.__init__ = _compat_proc_init  # type: ignore[method-assign]
+        try:
+            self._processor = AutoProcessor.from_pretrained(
+                checkpoint, trust_remote_code=remote_code, local_files_only=local_only
+            )
+        finally:
+            ProcessorMixin.__init__ = orig_proc_init  # type: ignore[method-assign]
+
         self._model = (
             AutoModelForImageTextToText.from_pretrained(
                 checkpoint,
@@ -287,6 +781,12 @@ class MolmoAdapter(ModelAdapter):
         self._torch = torch
         self._loaded = True
 
+    def close(self) -> None:
+        if self._vllm is not None:
+            self._vllm.close()
+            self._vllm = None
+        self._loaded = False
+
     def _run_generate(
         self,
         image: Any,
@@ -294,6 +794,7 @@ class MolmoAdapter(ModelAdapter):
         max_tokens: int,
         *,
         skip_special_tokens: bool = False,
+        point_only: bool = False,
     ) -> str:
         if self._generate_fn is not None:
             return str(
@@ -301,6 +802,14 @@ class MolmoAdapter(ModelAdapter):
             )
         if not self._loaded:
             self.load()
+        if self._vllm is not None:
+            return self._vllm.generate(
+                image,
+                prompt,
+                max_tokens,
+                point_only=point_only,
+                skip_special_tokens=skip_special_tokens,
+            )
         inputs = self._processor.apply_chat_template(
             [
                 {
@@ -350,7 +859,9 @@ class MolmoAdapter(ModelAdapter):
         prompt = grounding_prompt(query, mode=mode)
         require_single = mode in {"native", "surface"}
         img_obj, width, height = self._unpack_image(image)
-        answer = self._run_generate(img_obj, prompt, 48, skip_special_tokens=False)
+        answer = self._run_generate(
+            img_obj, prompt, 48, skip_special_tokens=False, point_only=True
+        )
         normalized = (
             parse_surface_point(answer)
             if mode == "surface"
@@ -390,6 +901,7 @@ class MolmoAdapter(ModelAdapter):
             identity_prompt(cleaned, isolated=isolated),
             max_tokens,
             skip_special_tokens=True,
+            point_only=False,
         )
         norm_point = (
             [float(point_xy[0]), float(point_xy[1])] if point_xy is not None else None

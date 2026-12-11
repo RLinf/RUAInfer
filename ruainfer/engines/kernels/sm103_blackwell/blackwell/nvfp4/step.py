@@ -57,7 +57,7 @@ SR_NTOK = 15
 SR_GDNT = 32  # OP_GDNT's step words (csrc/gdn_t.cuh GdnStepWord)
 SR_POS_PTR = 80  # the step's first position on the device (uint64 address of an int32)
 SR_ATT_BT = 82  # per attention KV cache group its block-table row on the device (uint64 addresses)
-SR_SS = 96  # the spec sampler's step words (spec_sample.cuh SsStepWord)
+SR_SS = 94  # the spec sampler's step words (spec_sample.cuh SsStepWord)
 SR_BK = 108  # the step's inputs written by the launch (step.cuh BookWord)
 # BookWord: the request's row, whether OP_BOOK writes the step's inputs, the previous launched step, its host flag value
 BK_REQ, BK_ON, BK_PREV, BK_SEQ = 0, 1, 2, 3
@@ -73,7 +73,16 @@ PREV_SLOT_SHIFT, PREV_T_SHIFT, PREV_REQ_SHIFT = (
 MAX_ATT_GROUPS = (SR_SS - SR_ATT_BT) // 2
 # SsStepWord: the inputs' device addresses (uint64), the output ring slot, the request's top_p (fp32 bits; 0: the launch
 # leaves the sampling to vLLM)
-SS_DRAFT, SS_LIDX, SS_SEED, SS_IDS, SS_POSV, SS_SLOT, SS_TOP_P = 0, 2, 4, 6, 8, 10, 11
+SS_DRAFT, SS_LIDX, SS_SEED, SS_IDS, SS_POSV, SS_SLOT, SS_TOP_P, SS_TEMP = (
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    11,
+    12,
+)
 SS_INPUTS = {
     SS_DRAFT: "draft",
     SS_LIDX: "logits_indices",
@@ -636,12 +645,15 @@ class DecodeStep:
             words[SR_BK + BK_SEQ] = self.int32(prev_launch["seq"])
         # (spec_sample.cuh SsStepWord) the request's sampling inputs, this launch's ring slot
         if spec_inputs is not None:
-            sampler_words = words[SR_SS:REC_HDR]
+            sampler_words = words[SR_SS:SR_BK]
             for word, key in SS_INPUTS.items():
                 sampler_words[word : word + 2].view(np.int64)[0] = spec_inputs[key]
             sampler_words[SS_SLOT] = slot
             sampler_words[SS_TOP_P : SS_TOP_P + 1].view(np.float32)[0] = spec_inputs[
                 "top_p"
+            ]
+            sampler_words[SS_TEMP : SS_TEMP + 1].view(np.float32)[0] = spec_inputs[
+                "temp"
             ]
 
         tensors = self.tensors

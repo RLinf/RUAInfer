@@ -35,6 +35,7 @@ from ruainfer.models import (
     get_adapter,
     list_adapters,
 )
+from ruainfer.models import molmo as molmo_module
 from ruainfer.models.fast_perception import (
     accepted_label,
     decode_bool_mask,
@@ -90,17 +91,20 @@ def test_qwen_vlm_adapter_evict_and_spec_sampling() -> None:
     assert adapter.describe()["evictions_recorded"] == 1
 
     class _Params:
-        temperature = 0.7
-        top_k = 20
-        min_p = 0.05
-        presence_penalty = 0.2
-        frequency_penalty = 0.1
-        repetition_penalty = 1.1
-        logprobs = None
-        prompt_logprobs = None
+        def __init__(self, temperature: float) -> None:
+            self.temperature = temperature
+            self.top_k = 20
+            self.min_p = 0.05
+            self.presence_penalty = 0.2
+            self.frequency_penalty = 0.1
+            self.repetition_penalty = 1.1
+            self.logprobs = None
+            self.prompt_logprobs = None
 
-    p = normalize_spec_sampling_params(_Params())
-    assert (p.temperature, p.top_k, p.min_p) == (1.0, 0, 0.0)
+    p_sampled = normalize_spec_sampling_params(_Params(0.8))
+    assert (p_sampled.temperature, p_sampled.top_k, p_sampled.min_p) == (0.8, 0, 0.0)
+    p_greedy = normalize_spec_sampling_params(_Params(0.0))
+    assert (p_greedy.temperature, p_greedy.top_k, p_greedy.min_p) == (0.0, 0, 0.0)
 
 
 def test_molmo_adapter_grounding_coords_and_verify() -> None:
@@ -142,6 +146,32 @@ def test_molmo_adapter_grounding_coords_and_verify() -> None:
     ("engine_args", "expected"),
     [({}, True), ({"trust_remote_code": False}, False)],
 )
+def test_molmo_adapter_trust_remote_code_switch_vllm(
+    monkeypatch: pytest.MonkeyPatch, engine_args: dict, expected: bool
+) -> None:
+    calls: list[bool] = []
+
+    def backend(checkpoint: str, **kwargs: object) -> object:
+        del checkpoint
+        calls.append(bool(kwargs["trust_remote_code"]))
+        return SimpleNamespace(close=lambda: None)
+
+    monkeypatch.setattr(molmo_module, "_VllmMolmoBackend", backend)
+
+    cfg = ModelConfig(
+        role=ModelRole.GROUNDER,
+        model_id="allenai/Molmo2-8B",
+        engine="vllm",
+        engine_args=engine_args,
+    )
+    MolmoAdapter(cfg).load()
+    assert calls == [expected]
+
+
+@pytest.mark.parametrize(
+    ("engine_args", "expected"),
+    [({}, True), ({"trust_remote_code": False}, False)],
+)
 def test_molmo_adapter_trust_remote_code_switch(
     monkeypatch: pytest.MonkeyPatch, engine_args: dict, expected: bool
 ) -> None:
@@ -164,14 +194,23 @@ def test_molmo_adapter_trust_remote_code_switch(
     fake_transformers = SimpleNamespace(
         AutoProcessor=auto, AutoModelForImageTextToText=auto
     )
+    fake_processing_utils = SimpleNamespace(
+        ProcessorMixin=type("ProcessorMixin", (), {})
+    )
     fake_torch = SimpleNamespace(
         cuda=SimpleNamespace(is_available=lambda: True), bfloat16="bf16"
     )
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
     monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
+    monkeypatch.setitem(
+        sys.modules, "transformers.processing_utils", fake_processing_utils
+    )
 
     cfg = ModelConfig(
-        role=ModelRole.GROUNDER, model_id="allenai/Molmo2-8B", engine_args=engine_args
+        role=ModelRole.GROUNDER,
+        model_id="allenai/Molmo2-8B",
+        engine="transformers",
+        engine_args=engine_args,
     )
     MolmoAdapter(cfg).load()
     assert calls == [expected, expected]
