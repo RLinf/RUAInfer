@@ -1,0 +1,11 @@
+profile: mi325x
+arch: cdna3
+sm: gfx942
+max_gpus: 8
+gpu_ids: [0, 1, 2, 3, 4, 5, 6, 7]
+precision: bf16
+vram_gb_per_gpu: 256
+interconnect: xgmi
+supported_precisions: [bf16, fp8]
+mps:
+  enabled: false

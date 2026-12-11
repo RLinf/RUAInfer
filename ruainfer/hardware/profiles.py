@@ -93,6 +93,22 @@ HARDWARE_PROFILES: dict[str, HardwareProfile] = {
             "co-located MPS enabled by default)."
         ),
     ),
+    "mi325x": HardwareProfile(
+        name="mi325x",
+        arch="amd_cdna3",
+        sm_version="gfx942",
+        gpu_model="AMD Instinct MI325X",
+        vram_gb=256,
+        max_gpus=8,
+        supported_precisions=("bf16", "fp8"),
+        default_precision="bf16",
+        supports_fp8=True,
+        supports_nvfp4=False,
+        supports_fa3=False,
+        mps_default_enabled=False,
+        status="tbd",
+        notes="8x MI325X-256GB gfx942 ROCm profile using upstream vLLM AITER backends; no MPS.",
+    ),
     "rtx4090": HardwareProfile(
         name="rtx4090",
         arch="nvidia_ada",

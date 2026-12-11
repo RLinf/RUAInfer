@@ -230,6 +230,25 @@ def test_request_metrics_and_scheduler_span_join(tmp_path: Path) -> None:
     assert json.loads(jsonl[0])["role"] == "planner"
 
 
+def test_stack_launcher_children_inherit_parent_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/opt/rocm/lib")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "99")
+    cfg = LentoStack.default_config("h100")
+    cfg.gateway_port = 0
+    launcher = StackLauncher(cfg)
+    monkeypatch.setattr(launcher.supervisor, "start_all", lambda **_: None)
+    monkeypatch.setattr(launcher, "start_manifest_only", lambda: None)
+    launcher.start(wait_ready=False)
+
+    procs = launcher.supervisor.processes
+    assert procs
+    for proc in procs:
+        assert proc.spec.env["LD_LIBRARY_PATH"] == "/opt/rocm/lib"
+        assert proc.spec.env["CUDA_VISIBLE_DEVICES"] != "99"
+
+
 @pytest.mark.parametrize("hardware", ["b300", "h100", "a800"])
 def test_stack_launcher_dry_run_and_manifest_discovery(hardware: str) -> None:
     cfg = LentoStack.default_config(hardware)
