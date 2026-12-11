@@ -289,6 +289,7 @@ class ProcessSpec:
     match_token: str | None = None
     port: int | None = None
     cmdline_markers: list[str] = field(default_factory=list)
+    inherit_env: bool = True
 
 
 class SupervisedProcess:
@@ -329,7 +330,11 @@ class SupervisedProcess:
         """Spawn the supervised child process in its own session and process group."""
         if self._proc is not None and self._proc.poll() is None:
             return
-        env = dict(self.spec.env)
+        env = (
+            {**os.environ, **self.spec.env}
+            if self.spec.inherit_env
+            else dict(self.spec.env)
+        )
         if self.use_short_ipc:
             self._ipc_dir = create_short_ipc_dir(prefix=f"rua-{self.spec.name}-")
             env = apply_short_ipc_env(env, self._ipc_dir.name)
