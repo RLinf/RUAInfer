@@ -7,7 +7,7 @@ RUAInfer 简介
 --------------
 
 1. **与上层框架严格解耦** ： ``ruainfer/`` 目录内绝不导入 ``rpent`` 或 ``robots`` 。上层规划器、异步观测循环与机器人控制器通过标准化的多模态与角色推理协议（如 OpenAI 兼容 HTTP、二进制角色 RPC 与 ``/dev/shm`` 共享内存传输等）接入，使 RUAInfer 能够独立部署、升级与评测。
-2. **纯角色抽象** （ ``ModelRole`` ） ：
+2. **纯角色抽象（ ``ModelRole`` ）** ：
 
    - **内置角色** ： ``planner``、``observer``、``grounder``、``segmenter``
    - **预留扩展角色** ： ``am_actor`` （动作模型 / VLA）与 ``custom``
@@ -21,8 +21,8 @@ RUAInfer 简介
 4. **多引擎与分硬件算子加速** ：
 
    - 支持多推理引擎插拔： ``vllm`` （默认数据中心引擎）、``sglang`` （插件槽位）、``strata9`` （端侧推理引擎）与 ``pytorch`` （直接推理）。
-   - 为 **A800（SM80 BF16）**、**H100（SM90 BF16/FP8 + Hopper CUDA 算子）** 与 **B300（集成上游 PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2）** 提供开箱即用配置，并为 **RTX 4090** 与 **国产加速卡** 预留配置模板（ ``TBD`` ）。
-   - 通用 CUDA MPS 管理器（ ``ruainfer/orchestrator/mps.py`` ）支持按硬件 YAML 配置开关，并在 B300 单卡上默认开启。
+   - 为 **A800（SM80 BF16） **、**H100（SM90 BF16/FP8 + Hopper CUDA 算子） ** 与**B300（集成上游 PEAR SM103a Persistent Megakernel + Four-Six NVFP4 + DFlash2）** 提供开箱即用配置，并为**RTX 4090** 与 ** 国产加速卡 ** 预留配置模板（ ``TBD`` ）。
+   - 通用 CUDA MPS 管理器（ ``ruainfer/orchestrator/mps.py`` ）支持按端点 YAML 配置开关，并在 B300 单卡上默认开启。
 
 RUA 专属推理基建能力与演进路线
 ------------------------------
@@ -39,15 +39,12 @@ RUA 专属推理基建能力与演进路线
    * - 入口媒体流管道（ ``ruainfer/media/`` ）
      - **已实现**
      - 同机 ``/dev/shm`` 零拷贝与服务端统一解码/缩放/压缩及 SHA-256 去重缓存
-   * - 会话观测环形缓冲（ ``ruainfer/session/`` ）
+   * - ``/dev/shm`` 零拷贝共享内存媒体层（ ``ruainfer/media/`` ）
      - **已实现**
-     - 跨角色共享 ``ruainfer://frame/<id>`` 与 Observer/VLA 时序滑窗供给
-   * - 请求中断与陈旧丢弃（ ``supersede_group`` ）
+     - 内容寻址 ``file://`` 图像（直连 VLM）与 ``shm://`` ``np.memmap`` 零拷贝（感知 RPC）
+   * - 轻量 v3 控制面网关与 SDK（ ``ruainfer.connect()`` ）
      - **已实现**
-     - 会话级 abort 控制面与入口 HTTP ``409`` 陈旧帧拦截及在途请求主动取消
-   * - Episode 级 KV Cache 驱逐
-     - **已实现**
-     - 支持轮末与会话末 KV 清理（ ``/v1/ruainfer/evict`` 、 ``/sessions/{id}/evict`` ）
+     - ``GET /v1/ruainfer/manifest``、``GET /health``、``GET /v1/ruainfer/metrics``、``POST /v1/admin/shutdown`` 与直连句柄
    * - 多引擎支持与硬件算子 / CUDA MPS
      - **已实现**
      - ``vllm`` 、 ``sglang`` 、 ``strata9`` 、 ``pytorch`` ；SM80/SM90/SM103a 优化（未测项标 ``TBD`` ）
@@ -64,4 +61,4 @@ RUA 专属推理基建能力与演进路线
 致谢与参考项目
 --------------
 
-RUAInfer 明确区分上游开源组件与自身工程贡献：其中 ``ruainfer/engines/kernels/sm103_blackwell/`` 直接集成并适配自 **PEAR** （`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_，Apache-2.0，提供 Blackwell SM103a/SM120 Persistent Megakernel）、 **RPent** 、 **vLLM** 、 **SGLang** 、 **Strata9** （端侧推理引擎目标）、 **DFlash / DFlash2** 、 **Four-Six** 、 **FlashInfer** 以及上游基座与感知模型（ **Qwen3.8** 、 **Molmo 2** 、 **FastSAM** 、 **SigLIP 2** 与 **SAM 3** ）。完整归属说明请见仓库根目录 ``NOTICE`` 与 ``CITATION.cff`` 。
+RUAInfer 明确区分上游开源组件与自身工程贡献：其中 ``ruainfer/engines/kernels/sm103_blackwell/`` 与 ``ruainfer/engines/kernels/sm120_rtx/`` 直接集成并适配自 **PEAR**（`mit-han-lab/pear <https://github.com/mit-han-lab/pear>`_，Apache-2.0，提供 Blackwell SM103a/SM120 Persistent Megakernel）、 **RPent** 、 **vLLM** 、 **SGLang** 、 **Strata9** （端侧推理引擎目标）、 **DFlash / DFlash2** 、 **Four-Six** 、 **FlashInfer** 以及上游基座与感知模型（ **Qwen3.8** 、 **Molmo 2** 、 **FastSAM** 、 **SigLIP 2** 与 **SAM 3** ）。完整归属说明请见仓库根目录 ``NOTICE`` 与 ``CITATION.cff`` 。

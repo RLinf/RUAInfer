@@ -38,6 +38,8 @@ from ruainfer.orchestrator.state import (
 )
 from ruainfer.orchestrator.supervisor import process_identity
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
 
 def test_cli_version_and_subcommands(capsys: pytest.CaptureFixture[str]) -> None:
     parser = cli_main.build_parser()
@@ -52,27 +54,40 @@ def test_cli_version_and_subcommands(capsys: pytest.CaptureFixture[str]) -> None
     assert "ruainfer 0.1.0" in capsys.readouterr().out
 
 
-def test_cli_doctor_json(capsys: pytest.CaptureFixture[str]) -> None:
-    rc = doctor.main(["--json", "--profile", "b300"])
+def test_cli_doctor_json_and_config_preflight(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    rc = doctor.main(["--json"])
     assert rc == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["profile"]["name"] == "b300"
-    assert payload["profile"]["max_gpus"] == 1
+    assert payload["config"] is None
     assert all(payload["core_dependencies"].values())
 
+    # On CPU-only CI without B300/vllm, doctor --config surfaces plugin preflight failure
+    preset = REPO_ROOT / "configs" / "lento" / "b300_1gpu.yaml"
+    rc_cfg = doctor.main(["--json", "--config", str(preset)])
+    cfg_payload = json.loads(capsys.readouterr().out)
+    assert cfg_payload["config"]["name"] == "lento"
+    assert cfg_payload["config_error"] is None
+    assert len(cfg_payload["plugin_preflights"]) == 2
+    assert rc_cfg in (0, 1)
 
-def test_cli_serve_flags_and_delegation(
+
+def test_cli_serve_requires_config_and_delegates(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    called: dict[str, object] = {}
+    with pytest.raises(SystemExit) as exc_info:
+        serve.main(["--dry-run"])
+    assert exc_info.value.code == 2
 
+    cfg_path = REPO_ROOT / "configs" / "lento" / "a800_8gpu.yaml"
+    called: dict[str, object] = {}
     fake_launcher = SimpleNamespace(
         serve_from_args=lambda args: (
             called.update(
                 {
-                    "stack": args.stack,
+                    "config": args.config,
                     "name": args.name,
-                    "hardware": args.hardware,
                     "host": args.host,
                     "port": args.port,
                     "log_dir": args.log_dir,
@@ -87,12 +102,10 @@ def test_cli_serve_flags_and_delegation(
     monkeypatch.setitem(sys.modules, "ruainfer.orchestrator.launcher", fake_launcher)
     rc = serve.main(
         [
-            "--stack",
-            "lento",
+            "-c",
+            str(cfg_path),
             "--name",
             "demo",
-            "--hardware",
-            "b300",
             "--host",
             "127.0.0.1",
             "--port",
@@ -107,9 +120,8 @@ def test_cli_serve_flags_and_delegation(
     )
     assert rc == 0
     assert called == {
-        "stack": "lento",
+        "config": cfg_path,
         "name": "demo",
-        "hardware": "b300",
         "host": "127.0.0.1",
         "port": 18080,
         "log_dir": tmp_path / "logs",
@@ -117,6 +129,16 @@ def test_cli_serve_flags_and_delegation(
         "detach": True,
         "dry_run": True,
     }
+
+
+def test_cli_serve_dry_run_end_to_end(capsys: pytest.CaptureFixture[str]) -> None:
+    cfg_path = REPO_ROOT / "configs" / "lento" / "b300_1gpu.yaml"
+    rc = cli_main.main(["serve", "-c", str(cfg_path), "--dry-run"])
+    assert rc == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["stack_name"] == "lento"
+    assert set(plan["endpoints"]) == {"qwen27b", "molmo", "fastseg"}
+    assert plan["endpoints"]["qwen27b"]["applied_plugins"] == ["blackwell_megakernel"]
 
 
 def test_cli_status_and_stop_lifecycle(
@@ -134,7 +156,7 @@ def test_cli_status_and_stop_lifecycle(
         shutdown_calls: list[dict[str, object]] = []
         manifest = StackManifest(
             stack="test-stack",
-            hardware="b300",
+            hardware="v3",
             roles={
                 "planner": RoleEndpoint(
                     url="http://127.0.0.1:26793/v1",
@@ -180,7 +202,6 @@ def test_cli_status_and_stop_lifecycle(
             assert stack_entry["endpoints"][0]["alive"] is True
             assert stack_entry["endpoints"][0]["owned"] is True
 
-            # Direct --gateway status probe
             rc = status.main(
                 ["--gateway", srv.url, "--json", "--state-dir", str(state_dir)]
             )
@@ -188,7 +209,6 @@ def test_cli_status_and_stop_lifecycle(
             gw_payload = json.loads(capsys.readouterr().out)
             assert gw_payload["stacks"][0]["gateway_healthy"] is True
 
-            # Stop triggers HTTP shutdown AND ensures pgid cleanup + state removal
             rc = stop.main(
                 [
                     "--name",

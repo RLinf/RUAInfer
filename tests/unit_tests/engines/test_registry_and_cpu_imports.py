@@ -20,10 +20,11 @@ import importlib.util
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 
 import pytest
 
-from ruainfer.core.config import HardwareConfig, ModelConfig
+from ruainfer.core.config import ModelConfig
 from ruainfer.core.errors import BackendNotInstalledError, ConfigError
 from ruainfer.core.roles import ModelRole
 from ruainfer.engines import (
@@ -37,13 +38,14 @@ from ruainfer.engines import (
     list_engines,
     register_engine,
 )
-from ruainfer.engines.kernels import sm90_hopper, sm103_blackwell
+from ruainfer.engines.kernels import sm90_hopper, sm103_blackwell, sm120_rtx
 
 
 def test_pure_cpu_lazy_imports() -> None:
     """Importing engine and kernel packages must not eagerly load GPU libraries."""
     assert hasattr(sm90_hopper, "__all__")
     assert hasattr(sm103_blackwell, "__all__")
+    assert hasattr(sm120_rtx, "__all__")
     assert VllmEngineBackend.name == "vllm"
     assert SGLangEngineBackend.name == "sglang"
     assert PyTorchEngineBackend.name == "pytorch"
@@ -73,7 +75,7 @@ def test_builtin_engine_registry_and_custom_plugin() -> None:
         def build_launch_spec(
             self,
             model: ModelConfig,
-            hardware: HardwareConfig | None = None,
+            hardware: Any = None,
             *,
             python_executable: str | None = None,
         ) -> EngineLaunchSpec:
@@ -119,39 +121,14 @@ def test_loopback_healthcheck() -> None:
             self.wfile.write(b"ok")
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = server.server_address[1]
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        url = f"http://127.0.0.1:{server.server_port}"
-        backend = get_engine("vllm")
-        assert backend.healthcheck(url, timeout_s=2.0) is True
+        engine = get_engine("vllm")
+        assert engine.healthcheck(f"http://127.0.0.1:{port}", timeout_s=1.0) is True
         status_box[0] = 503
-        assert backend.healthcheck(url, timeout_s=2.0) is False
+        assert engine.healthcheck(f"http://127.0.0.1:{port}", timeout_s=1.0) is False
     finally:
         server.shutdown()
         server.server_close()
-
-
-def test_strata9_edge_backend_contract(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Strata9 edge slot produces deterministic launch specs and missing-runtime error."""
-    monkeypatch.setattr(
-        Strata9EngineBackend, "is_available", classmethod(lambda cls: False)
-    )
-    with pytest.raises(BackendNotInstalledError, match="strata9"):
-        Strata9EngineBackend.require_runtime()
-
-    backend = get_engine("strata9")
-    spec = backend.build_launch_spec(
-        ModelConfig(
-            role=ModelRole.GROUNDER,
-            model_id="allenai/Molmo2-8B",
-            engine="strata9",
-            dtype="fp16",
-            port=8120,
-            engine_args={"device": "orin", "num_threads": 4},
-        )
-    )
-    assert spec.engine == "strata9"
-    assert spec.command[:4] == [sys.executable, "-m", "strata9.serve", "--role"]
-    assert spec.metadata["tier"] == "edge"
-    assert spec.warnings

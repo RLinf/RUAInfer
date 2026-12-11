@@ -19,13 +19,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from . import sm90_hopper, sm103_blackwell
+    from . import sm90_hopper, sm103_blackwell, sm120_rtx
 
-__all__ = ["sm90_hopper", "sm103_blackwell"]
+__all__ = ["sm90_hopper", "sm103_blackwell", "sm120_rtx"]
 
 
 def __getattr__(name: str) -> Any:
-    if name in ("sm90_hopper", "sm103_blackwell"):
+    if name in ("sm90_hopper", "sm103_blackwell", "sm120_rtx"):
         import importlib
 
         return importlib.import_module(f".{name}", __name__)

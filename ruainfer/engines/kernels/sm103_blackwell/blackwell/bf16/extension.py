@@ -22,7 +22,7 @@ class BlackwellBf16Extension(CudaExtension):
 
     OP_NAMESPACE = "rpent_deploy_blackwell_bf16"
     # the variable of a test build's extra nvcc flags, e.g. -DMK_NEG_ACT=5, a numerical negative control
-    EXTRA_FLAGS_ENV = "RPENT_DEPLOY_EXTRA_CUDA_FLAGS"
+    EXTRA_FLAGS_ENV = "RUAINFER_DEPLOY_EXTRA_CUDA_FLAGS"
     # no fast math: the kernel reproduces the lowerings of the kernels it replaces (div.full, ex2.approx, rsqrt.approx)
     # no -std: torch adds the C++ standard its headers need
     CUDA_FLAGS = ("-O3", "-lineinfo") + tuple(

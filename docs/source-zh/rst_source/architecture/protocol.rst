@@ -77,11 +77,7 @@ RUAInfer 网关提供 ``GET /v1/ruainfer/manifest``，返回 ``StackManifest`` J
 ------------------------------------------------------------------------
 
 - 标准化多模态 HTTP 端点（以 OpenAI 兼容 REST 接口为例，亦可扩展其他协议）： ``POST /v1/chat/completions``、``POST /v1/completions``、``GET /v1/models``、``GET /health`` 。
-- 可选会话级观测缓冲与控制面端点：
-
-  - ``POST /v1/ruainfer/evict`` 与 ``POST /v1/ruainfer/sessions/{session_id}/evict`` （轮末/会话末 KV 与观测缓存释放）
-  - ``POST /v1/ruainfer/observations`` 与 ``GET /v1/ruainfer/observations/{session_id}/window`` （统一媒体解码与跨角色 ``ruainfer://frame/<id>`` 环形滑窗）
-  - ``POST /v1/ruainfer/sessions/{session_id}/abort`` （主动请求中断与 ``supersede_group`` HTTP ``409`` 陈旧观测丢弃）
+- 直连原生 OpenAI 服务端点（通过 ``rua.endpoints.planner.base_url`` 直连，流式断开即自动中止推理并保留 LRU prefix cache）；网关控制面仅保留轻量发现与生命周期接口（``GET /v1/ruainfer/manifest``、``GET /health``、``GET /v1/ruainfer/metrics``、``POST /v1/admin/shutdown``）。
 
 4. 角色 RPC 端点（ ``grounder.*``、``segmenter.*``、``am_actor.*``、``custom.*`` ）
 -------------------------------------------------------------------------------------------

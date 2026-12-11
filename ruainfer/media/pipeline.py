@@ -19,11 +19,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
-import struct
 import threading
 import time
 import uuid
-import zlib
 from collections import OrderedDict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -31,106 +29,15 @@ from typing import Any
 
 import numpy as np
 
-
-def detect_media_type(data: bytes) -> str:
-    """Detect image MIME subtype from raw encoded bytes."""
-    if data.startswith(b"\xff\xd8\xff"):
-        return "image/jpeg"
-    if data.startswith(b"\x89PNG\r\n\x1a\n"):
-        return "image/png"
-    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return "application/octet-stream"
-
-
-def _png_dimensions(data: bytes) -> tuple[int, int]:
-    if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) >= 24:
-        w, h = struct.unpack(">II", data[16:24])
-        return int(w), int(h)
-    return (0, 0)
-
-
-def _encode_png_stdlib(rgb: np.ndarray) -> bytes:
-    """Encode an HxWx3 uint8 array to PNG without requiring Pillow."""
-    arr = np.ascontiguousarray(rgb, dtype=np.uint8)
-    if arr.ndim == 2:
-        arr = np.repeat(arr[:, :, None], 3, axis=2)
-    height, width = arr.shape[:2]
-    if arr.shape[2] == 4:
-        arr = arr[:, :, :3]
-    rows = b"".join(b"\x00" + arr[y].tobytes() for y in range(height))
-    compressed = zlib.compress(rows, level=1)
-
-    def _chunk(tag: bytes, payload: bytes) -> bytes:
-        crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
-        return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
-
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + _chunk(b"IHDR", ihdr)
-        + _chunk(b"IDAT", compressed)
-        + _chunk(b"IEND", b"")
-    )
-
-
-def _resize_rgb_array(rgb: np.ndarray, max_side: int | None) -> np.ndarray:
-    if max_side is None or max_side <= 0:
-        return rgb
-    h, w = rgb.shape[:2]
-    longest = max(h, w)
-    if longest <= max_side:
-        return rgb
-    scale = float(max_side) / float(longest)
-    new_h = max(1, int(round(h * scale)))
-    new_w = max(1, int(round(w * scale)))
-    try:
-        from PIL import Image
-
-        pil = Image.fromarray(np.ascontiguousarray(rgb, dtype=np.uint8))
-        resized = pil.resize((new_w, new_h), Image.Resampling.BILINEAR)
-        return np.asarray(resized, dtype=np.uint8)
-    except ImportError:
-        row_idx = np.linspace(0, h - 1, new_h, dtype=np.intp)
-        col_idx = np.linspace(0, w - 1, new_w, dtype=np.intp)
-        return np.ascontiguousarray(rgb[row_idx][:, col_idx], dtype=np.uint8)
-
-
-def _decode_bytes_to_rgb(raw: bytes) -> np.ndarray:
-    try:
-        from PIL import Image
-
-        with Image.open(io.BytesIO(raw)) as img:
-            return np.asarray(img.convert("RGB"), dtype=np.uint8)
-    except ImportError as exc:
-        raise ValueError(
-            "Pillow is required to decode compressed image bytes into RGB arrays"
-        ) from exc
-
-
-def _encode_rgb_bytes(
-    rgb: np.ndarray, *, image_format: str, jpeg_quality: int
-) -> tuple[str, bytes]:
-    fmt = image_format.lower().strip()
-    if fmt == "jpg":
-        fmt = "jpeg"
-    if fmt not in {"jpeg", "png", "webp"}:
-        fmt = "jpeg"
-    try:
-        from PIL import Image
-
-        pil = Image.fromarray(np.ascontiguousarray(rgb, dtype=np.uint8))
-        buf = io.BytesIO()
-        if fmt == "jpeg":
-            pil.convert("RGB").save(buf, format="JPEG", quality=int(jpeg_quality))
-            return "image/jpeg", buf.getvalue()
-        if fmt == "webp":
-            pil.convert("RGB").save(buf, format="WEBP", quality=int(jpeg_quality))
-            return "image/webp", buf.getvalue()
-        pil.save(buf, format="PNG")
-        return "image/png", buf.getvalue()
-    except ImportError:
-        return "image/png", _encode_png_stdlib(rgb)
+from .image_io import (
+    decode_bytes_to_rgb,
+    decode_image_bytes,
+    detect_media_type,
+    encode_rgb_bytes,
+    normalize_rgb_array,
+    png_dimensions,
+    resize_rgb_array,
+)
 
 
 @dataclass
@@ -183,23 +90,15 @@ class IngressMediaPipeline:
         height = 0
 
         if isinstance(payload, np.ndarray):
-            arr = np.asarray(payload)
-            if arr.ndim == 2:
-                arr = np.repeat(arr[:, :, None], 3, axis=2)
-            elif arr.ndim == 3 and arr.shape[2] == 4:
-                arr = arr[:, :, :3]
-            if arr.ndim != 3 or arr.shape[2] < 3:
-                raise ValueError(f"expected HxWx3 numpy image, got shape {arr.shape}")
-            if arr.dtype != np.uint8:
-                arr = np.clip(arr, 0, 255).astype(np.uint8)
+            arr = normalize_rgb_array(payload)
             if max_side is not None:
-                arr = _resize_rgb_array(arr, max_side)
-            rgb = arr if arr.flags["C_CONTIGUOUS"] else np.ascontiguousarray(arr)
+                arr = normalize_rgb_array(resize_rgb_array(arr, max_side))
+            rgb = arr
             height, width = rgb.shape[:2]
             media_type = "image/x-raw-rgb"
             sha_input = rgb.tobytes()
             if target_format is not None:
-                media_type, encoded_bytes = _encode_rgb_bytes(
+                media_type, encoded_bytes = encode_rgb_bytes(
                     rgb, image_format=target_format, jpeg_quality=jpeg_quality
                 )
         else:
@@ -241,14 +140,11 @@ class IngressMediaPipeline:
                 media_type = detect_media_type(raw_bytes)
             elif isinstance(payload, str):
                 text = payload.strip()
-                if text.startswith("data:") and ";base64," in text:
-                    header, b64_part = text.split(";base64,", 1)
-                    media_type = header[5:] or "application/octet-stream"
-                    raw_bytes = base64.b64decode(b64_part)
-                else:
+                if not (text.startswith("data:") and ";base64," in text):
                     raise ValueError(
                         "string media payload must be a base64 'data:image/...' URL"
                     )
+                raw_bytes, media_type = decode_image_bytes(text)
             else:
                 raise TypeError(
                     f"unsupported media payload type {type(payload).__name__}"
@@ -257,14 +153,14 @@ class IngressMediaPipeline:
             encoded_bytes = raw_bytes
             if media_type == "application/octet-stream":
                 media_type = detect_media_type(raw_bytes)
-            width, height = _png_dimensions(raw_bytes)
+            width, height = png_dimensions(raw_bytes)
             if max_side is not None or target_format is not None:
                 try:
-                    decoded = _decode_bytes_to_rgb(raw_bytes)
-                    rgb = _resize_rgb_array(decoded, max_side)
+                    decoded = decode_bytes_to_rgb(raw_bytes)
+                    rgb = resize_rgb_array(decoded, max_side)
                     height, width = rgb.shape[:2]
                     if target_format is not None:
-                        media_type, encoded_bytes = _encode_rgb_bytes(
+                        media_type, encoded_bytes = encode_rgb_bytes(
                             rgb, image_format=target_format, jpeg_quality=jpeg_quality
                         )
                 except ValueError:
@@ -300,7 +196,7 @@ class IngressMediaPipeline:
         if frame.rgb is not None:
             return frame.rgb
         if frame.encoded_bytes is not None:
-            rgb = _decode_bytes_to_rgb(frame.encoded_bytes)
+            rgb = decode_bytes_to_rgb(frame.encoded_bytes)
             frame.rgb = rgb
             frame.height, frame.width = rgb.shape[:2]
             return rgb
@@ -340,8 +236,8 @@ class IngressMediaPipeline:
             try:
                 rgb = self.to_rgb_array(frame)
                 if max_side is not None:
-                    rgb = _resize_rgb_array(rgb, max_side)
-                mime, raw = _encode_rgb_bytes(
+                    rgb = resize_rgb_array(rgb, max_side)
+                mime, raw = encode_rgb_bytes(
                     rgb, image_format=req_fmt, jpeg_quality=jpeg_quality
                 )
             except ValueError:

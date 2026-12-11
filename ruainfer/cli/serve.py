@@ -33,26 +33,14 @@ def add_serve_arguments(
         "-c",
         "--config",
         type=Path,
-        default=None,
-        help="Path to stack YAML config (e.g. configs/stacks/lento/b300_1gpu.yaml).",
+        required=True,
+        help="Path to strict v3 YAML config (e.g. configs/lento/b300_1gpu.yaml).",
     )
     parser.add_argument(
         "--name",
         type=str,
         default=None,
         help="Override stack name used for runtime state and logs.",
-    )
-    parser.add_argument(
-        "--stack",
-        type=str,
-        default="lento",
-        help="Registered stack name when --config is omitted (default: lento).",
-    )
-    parser.add_argument(
-        "--hardware",
-        type=str,
-        default="auto",
-        help="Target hardware profile (auto, a800, h100, b300, rtx4090, domestic).",
     )
     parser.add_argument(
         "--host",
@@ -93,7 +81,12 @@ def add_serve_arguments(
     parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Print resolved launch commands and exit without spawning processes.",
+        help="Print resolved DeploymentPlan JSON and exit without spawning processes.",
+    )
+    parser.add_argument(
+        "--preflight",
+        action="store_true",
+        help="Run live plugin preflight checks even when --dry-run is set.",
     )
     parser.add_argument(
         "--state-dir",
@@ -108,7 +101,7 @@ def build_parser() -> argparse.ArgumentParser:
     """Build parser for ``ruainfer serve``."""
     parser = argparse.ArgumentParser(
         prog="ruainfer serve",
-        description="Launch a RUAInfer multi-role inference stack.",
+        description="Launch a RUAInfer multi-endpoint inference stack.",
     )
     return add_serve_arguments(parser)
 

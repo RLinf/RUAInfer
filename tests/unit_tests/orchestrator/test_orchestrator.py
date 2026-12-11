@@ -25,14 +25,10 @@ import httpx
 import pytest
 
 from ruainfer.client import RUAInferClient
-from ruainfer.core.config import HardwareConfig, ModelConfig, MpsConfig
-from ruainfer.core.roles import ModelRole
-from ruainfer.gateways import OpenAIHttpGateway
-from ruainfer.models import QwenVLMAdapter
+from ruainfer.config import MpsConfig, MpsPlan, load_config, load_config_dict
 from ruainfer.orchestrator import (
     CudaMpsManager,
     EndpointProcessState,
-    EvictionCoordinator,
     ManifestHttpServer,
     ProcessSpec,
     ProcessSupervisor,
@@ -55,24 +51,21 @@ from ruainfer.orchestrator.supervisor import (
     UNIX_SOCKET_MAX_PATH_BYTES,
     apply_short_ipc_env,
 )
-from ruainfer.stacks import LentoStack
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_mps_manager_commands_and_env() -> None:
     assert CudaMpsManager.build_start_command() == ["nvidia-cuda-mps-control", "-d"]
     assert CudaMpsManager.build_stop_command() == ["nvidia-cuda-mps-control"]
 
-    hw_on = HardwareConfig(
-        profile="b300",
-        gpu_ids=[0],
-        mps=MpsConfig(
-            enabled=True,
-            active_thread_percentage=100,
-            pipe_directory="/tmp/test-mps-pipe",
-            log_directory="/tmp/test-mps-log",
-        ),
+    plan_on = MpsPlan(
+        enabled=True,
+        pipe_directory="/tmp/test-mps-pipe",
+        log_directory="/tmp/test-mps-log",
+        endpoints={"qwen27b": 100},
     )
-    mgr = CudaMpsManager.from_hardware(hw_on)
+    mgr = CudaMpsManager.from_plan(plan_on, cuda_visible_devices="0")
     dry = mgr.start(dry_run=True)
     assert dry["enabled"] is True
     assert dry["command"] == ["nvidia-cuda-mps-control", "-d"]
@@ -89,10 +82,7 @@ def test_mps_manager_commands_and_env() -> None:
     with pytest.raises(ValueError):
         mgr.env_for_role(active_thread_percentage=120)
 
-    hw_off = HardwareConfig(
-        profile="rtx4090", gpu_ids=[0], mps=MpsConfig(enabled=False)
-    )
-    mgr_off = CudaMpsManager.from_hardware(hw_off)
+    mgr_off = CudaMpsManager(MpsConfig(enabled=False), cuda_visible_devices="0")
     env_off = mgr_off.env_for_role(
         base_env={
             "CUDA_MPS_PIPE_DIRECTORY": "/old",
@@ -127,7 +117,7 @@ def test_supervisor_short_ipc_and_ownership(monkeypatch: pytest.MonkeyPatch) -> 
             "pid": 456,
             "pgid": 456,
             "start_ticks": "77",
-            "cmdline": "python -m ruainfer.orchestrator.launcher --serve-role grounder --config stack.yaml",
+            "cmdline": "python -m ruainfer.endpoint.role_worker --endpoint molmo --api grounder",
         },
     }
     monkeypatch.setattr(
@@ -143,20 +133,18 @@ def test_supervisor_short_ipc_and_ownership(monkeypatch: pytest.MonkeyPatch) -> 
             "port": 28320,
         }
     )
-    # --serve-role workers have no --port flag on cmdline and must still match
     assert is_owned_process(
         {
             "pid": 456,
             "pgid": 456,
             "start_ticks": "77",
             "cmdline_markers": [
-                "ruainfer.orchestrator.launcher",
-                "--serve-role grounder",
+                "ruainfer.endpoint.role_worker",
+                "--endpoint molmo",
             ],
             "port": 28320,
         }
     )
-    # Strict pgid, start_ticks, and cmdline marker enforcement
     assert not is_owned_process({"pid": 123, "start_ticks": "42", "port": 28320})
     assert not is_owned_process(
         {"pid": 123, "pgid": 999, "start_ticks": "42", "port": 28320}
@@ -207,15 +195,38 @@ def test_supervisor_launches_and_stops_real_subprocess() -> None:
     assert sup.processes[0].pid is None
 
 
-def test_eviction_coordinator_http_forward() -> None:
-    gw = OpenAIHttpGateway(
-        QwenVLMAdapter(ModelConfig(role=ModelRole.PLANNER, model_id="qwen", port=0))
-    )
-    coord = EvictionCoordinator()
-    with gw:
-        res = coord.evict_endpoint("planner", gw.url, episode_id="ep-7", turn=2)
-        assert res["ok"] is True
-        assert len(coord.history()) == 1
+def test_manifest_http_server_v3_routes_only() -> None:
+    cfg = load_config(REPO_ROOT / "configs" / "lento" / "b300_1gpu.yaml")
+    launcher = StackLauncher(cfg, port=0, run_preflight=False)
+    with launcher.start_manifest_only(auto_stop_on_shutdown=False) as srv:
+        assert (
+            httpx.get(f"{srv.url}/v1/ruainfer/manifest", trust_env=False).status_code
+            == 200
+        )
+        assert httpx.get(f"{srv.url}/health", trust_env=False).status_code == 200
+        assert (
+            httpx.get(f"{srv.url}/v1/ruainfer/metrics", trust_env=False).status_code
+            == 200
+        )
+        # Legacy Option-A / session / eviction routes must return 404
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/evict", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/observations", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
+        assert (
+            httpx.post(
+                f"{srv.url}/v1/ruainfer/sessions/s1/abort", json={}, trust_env=False
+            ).status_code
+            == 404
+        )
 
 
 def test_request_metrics_and_scheduler_span_join(tmp_path: Path) -> None:
@@ -244,16 +255,25 @@ def test_request_metrics_and_scheduler_span_join(tmp_path: Path) -> None:
     assert json.loads(jsonl[0])["role"] == "planner"
 
 
-@pytest.mark.parametrize("hardware", ["b300", "h100", "a800"])
-def test_stack_launcher_dry_run_and_manifest_discovery(hardware: str) -> None:
-    cfg = LentoStack.default_config(hardware)
-    cfg.gateway_port = 0
-    launcher = StackLauncher(cfg)
-    plan = launcher.build_plan()
+@pytest.mark.parametrize(
+    ("preset_name", "expect_mps"),
+    [
+        ("b300_1gpu.yaml", True),
+        ("h100_8gpu.yaml", False),
+        ("a800_8gpu.yaml", False),
+    ],
+)
+def test_stack_launcher_dry_run_and_manifest_discovery(
+    preset_name: str, expect_mps: bool
+) -> None:
+    cfg_path = REPO_ROOT / "configs" / "lento" / preset_name
+    cfg = load_config(cfg_path)
+    launcher = StackLauncher(cfg, config_path=cfg_path, port=0, run_preflight=False)
+    plan = launcher.build_plan(run_preflight=False)
 
-    assert plan["stack"]["stack"] == "lento"
-    assert plan["mps"]["enabled"] is (hardware == "b300")
-    assert len(plan["processes"]) == 3  # planner, grounder, segmenter (observer shared)
+    assert plan["stack_name"] == "lento"
+    assert plan["mps_dry_run"]["enabled"] is expect_mps
+    assert len(plan["endpoints"]) == 3
     assert set(plan["manifest"]["roles"]) == {
         "planner",
         "observer",
@@ -267,10 +287,45 @@ def test_stack_launcher_dry_run_and_manifest_discovery(hardware: str) -> None:
         assert resp.status_code == 200
         with RUAInferClient.from_url(srv.url) as client:
             assert client.manifest.stack == "lento"
-            assert client.manifest.hardware == hardware
             assert client.manifest.require_role("observer").url == (
                 client.manifest.require_role("planner").url
             )
+            assert client.manifest.require_role("planner").endpoint_id == "qwen27b"
+
+
+def test_stack_launcher_variant_roles_manifest() -> None:
+    cfg = load_config_dict(
+        {
+            "name": "variant-test",
+            "endpoints": {
+                "qwen27b": {
+                    "backend": "vllm",
+                    "model": "Qwen/Qwen3.8-27B",
+                    "port": 33710,
+                },
+                "sam3": {
+                    "backend": "role_worker",
+                    "api": "segmenter",
+                    "adapter": "sam3",
+                    "runtime": "torch",
+                    "model": "facebook/sam3",
+                    "port": 29325,
+                    "capabilities": ["segment", "point_prompt"],
+                },
+            },
+            "roles": {
+                "planner": "qwen27b",
+                "segmenter.sam3": "sam3",
+            },
+        }
+    )
+    launcher = StackLauncher(cfg, port=0, run_preflight=False)
+    with launcher.start_manifest_only() as srv:
+        with RUAInferClient.from_url(srv.url) as client:
+            sam3_ep = client.manifest.require_role("segmenter.sam3")
+            assert sam3_ep.endpoint_id == "sam3"
+            assert sam3_ep.api == "segmenter"
+            assert sam3_ep.url == "http://127.0.0.1:29325"
 
 
 def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
@@ -322,7 +377,6 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
     res = stop_owned_processes(entries, timeout_s=0.15)
     assert res["stopped_owned_pids"] == [200, 100]
     assert res["absent_or_identity_mismatch_pids"] == []
-    # Reverse startup order for initial SIGTERM, then SIGKILL escalation
     assert calls[:2] == [(200, signal.SIGTERM), (100, signal.SIGTERM)]
     assert (200, signal.SIGKILL) in calls
     assert (100, signal.SIGKILL) in calls
@@ -374,13 +428,13 @@ def test_state_persistence_roundtrip_and_admin_shutdown(tmp_path: Path) -> None:
         gateway_cmdline_markers=["ruainfer"],
         endpoints=[
             EndpointProcessState(
-                name="grounder",
+                name="molmo",
                 pid=202,
                 pgid=202,
                 start_ticks="666",
                 cmdline_markers=[
-                    "ruainfer.orchestrator.launcher",
-                    "--serve-role grounder",
+                    "ruainfer.endpoint.role_worker",
+                    "--endpoint molmo",
                 ],
                 port=28320,
                 url="http://127.0.0.1:28320",
@@ -388,7 +442,7 @@ def test_state_persistence_roundtrip_and_admin_shutdown(tmp_path: Path) -> None:
         ],
         log_dir=str(tmp_path / "logs"),
         mps={"enabled": False},
-        shm={"root": "/dev/shm/ruainfer"},
+        shm={"root": "/dev/shm/ruainfer/media"},
     )
     path = write_stack_state(st, state_dir=state_dir)
     assert path.is_file()
@@ -396,8 +450,8 @@ def test_state_persistence_roundtrip_and_admin_shutdown(tmp_path: Path) -> None:
     assert loaded is not None
     assert loaded.gateway_url == "http://127.0.0.1:18080"
     assert loaded.endpoints[0].cmdline_markers == [
-        "ruainfer.orchestrator.launcher",
-        "--serve-role grounder",
+        "ruainfer.endpoint.role_worker",
+        "--endpoint molmo",
     ]
     assert [s.name for s in list_stack_states(state_dir=state_dir)] == ["unit-stack"]
     assert remove_stack_state("unit-stack", state_dir=state_dir) is True
@@ -408,9 +462,8 @@ def test_state_persistence_roundtrip_and_admin_shutdown(tmp_path: Path) -> None:
             state_dir=state_dir,
         )
 
-    cfg = LentoStack.default_config("b300")
-    cfg.gateway_port = 0
-    launcher = StackLauncher(cfg, state_dir=state_dir)
+    cfg = load_config(REPO_ROOT / "configs" / "lento" / "b300_1gpu.yaml")
+    launcher = StackLauncher(cfg, port=0, state_dir=state_dir, run_preflight=False)
     shutdown_events: list[dict[str, object]] = []
     with launcher.start_manifest_only(
         on_shutdown=lambda req: shutdown_events.append(req) or {"ok": True},

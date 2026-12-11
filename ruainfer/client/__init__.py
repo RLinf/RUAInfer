@@ -12,24 +12,30 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Standalone zero-GPU Python client SDK for RUAInfer Protocol v1."""
+"""Standalone zero-GPU Python client SDK for RUAInfer v3."""
 
-from ruainfer.client.discovery import RUAInferClient, fetch_manifest
+from ruainfer.client.discovery import (
+    EndpointCatalog,
+    OpenAIEndpointHandle,
+    RUAInferClient,
+    connect,
+    fetch_manifest,
+)
 from ruainfer.client.roles import (
     AMActorClient,
     CustomRoleClient,
     GrounderClient,
     SegmenterClient,
 )
-from ruainfer.client.session import ObservationClient, SessionControlClient
 
 __all__ = [
     "AMActorClient",
     "CustomRoleClient",
+    "EndpointCatalog",
     "GrounderClient",
-    "ObservationClient",
-    "SessionControlClient",
+    "OpenAIEndpointHandle",
     "RUAInferClient",
     "SegmenterClient",
+    "connect",
     "fetch_manifest",
 ]

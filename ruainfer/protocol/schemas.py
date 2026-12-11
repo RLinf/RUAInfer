@@ -144,18 +144,22 @@ class PerceiveFrame:
     """Single camera observation frame sent to ``segmenter.perceive``."""
 
     camera_id: str
-    image: np.ndarray
+    image: np.ndarray | Any | None = None
     depth: np.ndarray | None = None
     intrinsics: dict[str, Any] | None = None
     pose: list[float] | None = None
     timestamp_s: float = 0.0
     extra: dict[str, Any] = field(default_factory=dict)
+    frame_ref: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to a wire-compatible dictionary without duplicating arrays."""
-        return {
+        shm_uri = getattr(self.image, "shm_uri", None)
+        wire_ref = self.frame_ref or (str(shm_uri) if shm_uri else None)
+        wire_image = None if wire_ref is not None and shm_uri else self.image
+        payload: dict[str, Any] = {
             "camera_id": self.camera_id,
-            "image": self.image,
+            "image": wire_image,
             "depth": self.depth,
             "intrinsics": dict(self.intrinsics)
             if self.intrinsics is not None
@@ -164,16 +168,24 @@ class PerceiveFrame:
             "timestamp_s": float(self.timestamp_s),
             "extra": dict(self.extra),
         }
+        if wire_ref is not None:
+            payload["frame_ref"] = wire_ref
+        return payload
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> PerceiveFrame:
         """Deserialize from a dictionary."""
         intrinsics = data.get("intrinsics")
         pose = data.get("pose")
+        frame_ref = data.get("frame_ref")
         image = data.get("image", data.get("rgb"))
-        if image is None:
+        if image is None and frame_ref is None:
             raise KeyError("image")
-        if not isinstance(image, np.ndarray):
+        if (
+            image is not None
+            and not isinstance(image, (np.ndarray, str))
+            and getattr(image, "shm_uri", None) is None
+        ):
             image = np.asarray(image)
         depth = data.get("depth", data.get("valid_depth"))
         if depth is not None and not isinstance(depth, np.ndarray):
@@ -187,6 +199,7 @@ class PerceiveFrame:
             pose=[float(v) for v in pose] if pose is not None else None,
             timestamp_s=float(data.get("timestamp_s", 0.0)),
             extra=dict(data.get("extra", {})),
+            frame_ref=str(frame_ref) if frame_ref is not None else None,
         )
 
 

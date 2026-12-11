@@ -12,10 +12,55 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Server-side ingress media decoding, resizing, and compression pipeline."""
+"""Server-side ingress media decoding, resizing, compression, and ``/dev/shm`` store."""
 
 from __future__ import annotations
 
-from .pipeline import IngressMediaPipeline, MediaFrame, detect_media_type
+from .image_io import (
+    decode_bytes_to_rgb,
+    decode_image_bytes,
+    decode_image_pil,
+    decode_image_rgb,
+    detect_media_type,
+    encode_png_stdlib,
+    encode_rgb_bytes,
+    image_sha256,
+    normalize_rgb_array,
+    resize_rgb_array,
+)
+from .pipeline import IngressMediaPipeline, MediaFrame
+from .shm_store import (
+    DEFAULT_SHM_MEDIA_ROOT,
+    SHM_MEDIA_ROOT_ENV,
+    SHM_URI_SCHEME,
+    ShmFrameRef,
+    ShmMediaStore,
+    get_default_shm_store,
+    is_shm_media_uri,
+    parse_frame_ref,
+    parse_frame_uri_options,
+)
 
-__all__ = ["IngressMediaPipeline", "MediaFrame", "detect_media_type"]
+__all__ = [
+    "DEFAULT_SHM_MEDIA_ROOT",
+    "IngressMediaPipeline",
+    "MediaFrame",
+    "SHM_MEDIA_ROOT_ENV",
+    "SHM_URI_SCHEME",
+    "ShmFrameRef",
+    "ShmMediaStore",
+    "decode_bytes_to_rgb",
+    "decode_image_bytes",
+    "decode_image_pil",
+    "decode_image_rgb",
+    "detect_media_type",
+    "encode_png_stdlib",
+    "encode_rgb_bytes",
+    "get_default_shm_store",
+    "image_sha256",
+    "is_shm_media_uri",
+    "normalize_rgb_array",
+    "parse_frame_ref",
+    "parse_frame_uri_options",
+    "resize_rgb_array",
+]
