@@ -16,9 +16,6 @@
 
 from __future__ import annotations
 
-import sys
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
 
@@ -35,7 +32,6 @@ from ruainfer.models import (
     get_adapter,
     list_adapters,
 )
-from ruainfer.models import molmo as molmo_module
 from ruainfer.models.fast_perception import (
     accepted_label,
     decode_bool_mask,
@@ -140,80 +136,6 @@ def test_molmo_adapter_grounding_coords_and_verify() -> None:
     v = adapter.verify(rgb, "red mug", point_xy=[160.0, 50.0], isolated=True)
     assert v["verified"] is True
     assert v["point_xy"] == [160.0, 50.0]
-
-
-@pytest.mark.parametrize(
-    ("engine_args", "expected"),
-    [({}, True), ({"trust_remote_code": False}, False)],
-)
-def test_molmo_adapter_trust_remote_code_switch_vllm(
-    monkeypatch: pytest.MonkeyPatch, engine_args: dict, expected: bool
-) -> None:
-    calls: list[bool] = []
-
-    def backend(checkpoint: str, **kwargs: object) -> object:
-        del checkpoint
-        calls.append(bool(kwargs["trust_remote_code"]))
-        return SimpleNamespace(close=lambda: None)
-
-    monkeypatch.setattr(molmo_module, "_VllmMolmoBackend", backend)
-
-    cfg = ModelConfig(
-        role=ModelRole.GROUNDER,
-        model_id="allenai/Molmo2-8B",
-        engine="vllm",
-        engine_args=engine_args,
-    )
-    MolmoAdapter(cfg).load()
-    assert calls == [expected]
-
-
-@pytest.mark.parametrize(
-    ("engine_args", "expected"),
-    [({}, True), ({"trust_remote_code": False}, False)],
-)
-def test_molmo_adapter_trust_remote_code_switch(
-    monkeypatch: pytest.MonkeyPatch, engine_args: dict, expected: bool
-) -> None:
-    calls: list[bool] = []
-
-    class _Loaded:
-        def to(self, device: str) -> _Loaded:
-            del device
-            return self
-
-        def eval(self) -> _Loaded:
-            return self
-
-    def from_pretrained(checkpoint: str, **kwargs: object) -> _Loaded:
-        del checkpoint
-        calls.append(bool(kwargs["trust_remote_code"]))
-        return _Loaded()
-
-    auto = SimpleNamespace(from_pretrained=from_pretrained)
-    fake_transformers = SimpleNamespace(
-        AutoProcessor=auto, AutoModelForImageTextToText=auto
-    )
-    fake_processing_utils = SimpleNamespace(
-        ProcessorMixin=type("ProcessorMixin", (), {})
-    )
-    fake_torch = SimpleNamespace(
-        cuda=SimpleNamespace(is_available=lambda: True), bfloat16="bf16"
-    )
-    monkeypatch.setitem(sys.modules, "torch", fake_torch)
-    monkeypatch.setitem(sys.modules, "transformers", fake_transformers)
-    monkeypatch.setitem(
-        sys.modules, "transformers.processing_utils", fake_processing_utils
-    )
-
-    cfg = ModelConfig(
-        role=ModelRole.GROUNDER,
-        model_id="allenai/Molmo2-8B",
-        engine="transformers",
-        engine_args=engine_args,
-    )
-    MolmoAdapter(cfg).load()
-    assert calls == [expected, expected]
 
 
 def test_fast_perception_adapter_and_helpers() -> None:

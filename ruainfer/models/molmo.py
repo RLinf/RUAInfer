@@ -144,7 +144,6 @@ class _VllmMolmoBackend:
         prompt_lookup_min: int = 2,
         enforce_eager: bool = False,
         local_files_only: bool = True,
-        trust_remote_code: bool = True,
         max_image_cache: int = 32,
         warmup: bool = True,
     ) -> None:
@@ -160,16 +159,13 @@ class _VllmMolmoBackend:
         self.prompt_lookup_min = int(prompt_lookup_min or 2)
         self.enforce_eager = bool(enforce_eager)
         self.local_files_only = bool(local_files_only)
-        self.trust_remote_code = bool(trust_remote_code)
 
         self._image_cache_max = max(1, int(max_image_cache))
         self._image_cache: OrderedDict[str, tuple[Any, int, int]] = OrderedDict()
         self._image_cache_lock = threading.Lock()
 
         self._prompt_prefix, self._prompt_suffix = self._resolve_chat_wrapper(
-            self.checkpoint,
-            local_files_only=self.local_files_only,
-            trust_remote_code=self.trust_remote_code,
+            self.checkpoint, local_files_only=self.local_files_only
         )
 
         self._loop = asyncio.new_event_loop()
@@ -220,17 +216,14 @@ class _VllmMolmoBackend:
 
     @staticmethod
     def _resolve_chat_wrapper(
-        checkpoint: str,
-        *,
-        local_files_only: bool = True,
-        trust_remote_code: bool = True,
+        checkpoint: str, *, local_files_only: bool = True
     ) -> tuple[str, str]:
         try:
             from transformers import AutoTokenizer
 
             tokenizer = AutoTokenizer.from_pretrained(
                 checkpoint,
-                trust_remote_code=trust_remote_code,
+                trust_remote_code=True,
                 local_files_only=local_files_only,
             )
             sentinel = "__RUAINFER_MOLMO_PROMPT_SENTINEL__"
@@ -259,7 +252,7 @@ class _VllmMolmoBackend:
 
         kwargs: dict[str, Any] = {
             "model": self.checkpoint,
-            "trust_remote_code": self.trust_remote_code,
+            "trust_remote_code": True,
             "dtype": "bfloat16",
             "tensor_parallel_size": 1,
             "max_model_len": self.max_model_len,
@@ -713,8 +706,6 @@ class MolmoAdapter(ModelAdapter):
         max_crops = self.config.engine_args.get("max_crops")
         checkpoint = prepare_max_crops_overlay(self.model_id, max_crops)
         local_only = bool(self.config.engine_args.get("local_files_only", True))
-        # transformers>=5 ships Molmo2 natively and rejects the checkpoint's 4.x remote code.
-        remote_code = bool(self.config.engine_args.get("trust_remote_code", True))
 
         if (self.config.engine or "").lower() == "vllm":
             spec_cfg = self.config.speculative
@@ -738,7 +729,6 @@ class MolmoAdapter(ModelAdapter):
                 prompt_lookup_min=int(spec_extra.get("prompt_lookup_min", 2)),
                 enforce_eager=not bool(self.config.enable_cuda_graph),
                 local_files_only=local_only,
-                trust_remote_code=remote_code,
             )
             self._loaded = True
             return
@@ -763,7 +753,7 @@ class MolmoAdapter(ModelAdapter):
         ProcessorMixin.__init__ = _compat_proc_init  # type: ignore[method-assign]
         try:
             self._processor = AutoProcessor.from_pretrained(
-                checkpoint, trust_remote_code=remote_code, local_files_only=local_only
+                checkpoint, trust_remote_code=True, local_files_only=local_only
             )
         finally:
             ProcessorMixin.__init__ = orig_proc_init  # type: ignore[method-assign]
@@ -771,7 +761,7 @@ class MolmoAdapter(ModelAdapter):
         self._model = (
             AutoModelForImageTextToText.from_pretrained(
                 checkpoint,
-                trust_remote_code=remote_code,
+                trust_remote_code=True,
                 local_files_only=local_only,
                 dtype=torch.bfloat16,
             )

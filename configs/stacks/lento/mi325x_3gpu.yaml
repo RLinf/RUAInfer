@@ -89,7 +89,6 @@ models:
     engine_args:
       mm_encoder_cudagraph: true
       compile_mm_encoder: false
-      trust_remote_code: false
       rpc_codec: msgpack
     env:
       OMP_NUM_THREADS: "1"
