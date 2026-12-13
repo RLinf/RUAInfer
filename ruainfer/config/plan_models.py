@@ -56,6 +56,7 @@ class GatewayPlan(PlanModel):
     health_url: str
     manifest_url: str
     shutdown_url: str
+    shim_url: str | None = None
 
 
 class MpsPlan(PlanModel):
@@ -190,6 +191,7 @@ class RoleManifestBinding(PlanModel):
     model: str
     capabilities: list[str] = Field(default_factory=list)
     overrides: dict[str, Any] = Field(default_factory=dict)
+    qos: dict[str, Any] | None = None
 
 
 class DeploymentPlan(PlanModel):

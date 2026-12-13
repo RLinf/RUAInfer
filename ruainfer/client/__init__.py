@@ -27,6 +27,7 @@ from ruainfer.client.roles import (
     GrounderClient,
     SegmenterClient,
 )
+from ruainfer.client.shim import raise_for_shim_error, shim_headers
 
 __all__ = [
     "AMActorClient",
@@ -38,4 +39,6 @@ __all__ = [
     "SegmenterClient",
     "connect",
     "fetch_manifest",
+    "raise_for_shim_error",
+    "shim_headers",
 ]

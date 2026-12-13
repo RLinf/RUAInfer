@@ -31,6 +31,7 @@ from ruainfer.core.errors import (
     RoleNotFoundError,
     RpcError,
     RUAInferError,
+    ShimRejectedError,
 )
 from ruainfer.core.manifest import (
     MANIFEST_PATH,
@@ -73,6 +74,7 @@ __all__ = [
     "RoleNotFoundError",
     "RoleProtocol",
     "RpcError",
+    "ShimRejectedError",
     "SpeculativeConfig",
     "StackManifest",
     "default_protocol_for_role",

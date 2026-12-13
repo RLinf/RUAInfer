@@ -62,6 +62,24 @@ class RpcError(ProtocolError):
         super().__init__(f"{method} [{code}]: {message}")
 
 
+class ShimRejectedError(RUAInferError):
+    """Raised when the LocalControlShim terminates a request.
+
+    ``kind`` is ``stale_dropped`` (a newer frame of the same group arrived),
+    ``epoch_fenced`` (the session's epoch moved past the request) or ``upstream_error``.
+    """
+
+    def __init__(
+        self, kind: str, superseded_by: int | None = None, message: str = ""
+    ) -> None:
+        self.kind = kind
+        self.superseded_by = superseded_by
+        detail = (
+            f" (superseded_by={superseded_by})" if superseded_by is not None else ""
+        )
+        super().__init__(f"{kind}{detail}{': ' + message if message else ''}")
+
+
 class HardwareError(RUAInferError):
     """Raised when GPU detection or hardware validation fails."""
 
