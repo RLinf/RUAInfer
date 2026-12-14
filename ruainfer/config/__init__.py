@@ -36,11 +36,13 @@ from ruainfer.config.schema import (
     GatewayConfig,
     MpsConfig,
     PluginConfig,
+    QosConfig,
     QuantizationConfig,
     RoleBinding,
     RUAInferConfig,
     SpeculativeConfig,
     StrictConfigModel,
+    resolve_shim_port,
     validate_port_assignments,
 )
 
@@ -55,6 +57,7 @@ __all__ = [
     "MpsPlan",
     "PluginConfig",
     "PluginHookRecord",
+    "QosConfig",
     "QuantizationConfig",
     "RUAInferConfig",
     "RoleBinding",
@@ -65,5 +68,6 @@ __all__ = [
     "load_config",
     "load_config_dict",
     "load_config_yaml",
+    "resolve_shim_port",
     "validate_port_assignments",
 ]

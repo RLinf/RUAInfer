@@ -45,6 +45,7 @@ class GatewayConfig(StrictConfigModel):
     cors_origins: list[str] = Field(default_factory=list)
     request_timeout_s: float = Field(default=30.0, gt=0.0)
     health_interval_s: float = Field(default=5.0, gt=0.0)
+    shim_port: int | None = Field(default=None, ge=1, le=65535)
 
     def resolved_cors_origins(self) -> list[str]:
         """Return the effective list of CORS allowed origins."""
@@ -217,6 +218,19 @@ class EndpointConfig(StrictConfigModel):
         return self
 
 
+class QosConfig(StrictConfigModel):
+    """LocalControlShim admission and supersede policy for one ``openai`` role.
+
+    ``priority`` follows RFC #14 (0 action ... 4 prefetch; lower runs first). Roles at
+    priority 3 and 4 may hold at most ``max_num_seqs - reserved_fast_slots`` of their
+    endpoint's slots.
+    """
+
+    priority: int = Field(ge=0, le=4)
+    policy: Literal["none", "latest_wins"] = "none"
+    supersede_group: str | None = Field(default=None, min_length=1)
+
+
 class RoleBinding(StrictConfigModel):
     """Binding from a logical role (or ``role.<variant>``) to an endpoint."""
 
@@ -224,6 +238,7 @@ class RoleBinding(StrictConfigModel):
     capabilities: list[str] | None = None
     options: dict[str, Any] = Field(default_factory=dict)
     overrides: dict[str, Any] = Field(default_factory=dict)
+    qos: QosConfig | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -237,6 +252,18 @@ def _hosts_conflict(host_a: str, host_b: str) -> bool:
     a = host_a.strip().lower()
     b = host_b.strip().lower()
     return a == b or a in _WILDCARD_HOSTS or b in _WILDCARD_HOSTS
+
+
+def resolve_shim_port(config: RUAInferConfig, gateway_port: int) -> int | None:
+    """Return the LocalControlShim port, or ``None`` when no role sets ``qos``.
+
+    The shim binds ``gateway.shim_port`` or, by default, the port after the gateway's.
+    """
+    if not any(binding.qos is not None for binding in config.roles.values()):
+        return None
+    if config.gateway.shim_port is not None:
+        return config.gateway.shim_port
+    return gateway_port + 1
 
 
 def validate_port_assignments(
@@ -259,6 +286,11 @@ def validate_port_assignments(
     gw_port = gateway_port if gateway_port is not None else config.gateway.port
 
     bound_ports: list[tuple[str, str, int]] = [("gateway", gw_host, gw_port)]
+    shim_port = resolve_shim_port(config, gw_port)
+    if shim_port is not None:
+        if shim_port == gw_port:
+            raise ValueError(f"shim port {shim_port} collides with the gateway port")
+        bound_ports.append(("shim", gw_host, shim_port))
     seen_sockets: dict[str, str] = {}
 
     for name, ep in config.endpoints.items():
@@ -316,6 +348,25 @@ class RUAInferConfig(StrictConfigModel):
                     f"role {role_name!r} binds to unknown endpoint "
                     f"{binding.endpoint!r}; available endpoints: [{available}]"
                 )
+            if binding.qos is not None:
+                ep = self.endpoints[binding.endpoint]
+                if ep.api != "openai":
+                    raise ValueError(
+                        f"role {role_name!r} sets qos but endpoint "
+                        f"{binding.endpoint!r} serves api={ep.api!r}; the shim only "
+                        "proxies openai endpoints"
+                    )
+                if ep.max_num_seqs is None:
+                    raise ValueError(
+                        f"role {role_name!r} sets qos, so endpoint "
+                        f"{binding.endpoint!r} must set max_num_seqs"
+                    )
+                reserved = ep.options.get("reserved_fast_slots", 0)
+                if not isinstance(reserved, int) or not 0 <= reserved < ep.max_num_seqs:
+                    raise ValueError(
+                        f"endpoint {binding.endpoint!r}: reserved_fast_slots must be an "
+                        f"integer in [0, max_num_seqs={ep.max_num_seqs}), got {reserved!r}"
+                    )
 
         validate_port_assignments(self)
 
