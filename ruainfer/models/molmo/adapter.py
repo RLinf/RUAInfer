@@ -216,7 +216,7 @@ class MolmoAdapter(ModelAdapter):
             else parse_point(answer, require_single=require_single)
         )
         point_xy = (
-            scale_normalized_point(normalized, width, height, clamp=require_single)
+            scale_normalized_point(normalized, width, height, clamp=True)
             if normalized is not None
             else None
         )

@@ -42,6 +42,7 @@ from ruainfer.models.fast_perception import (
     validate_vocabulary,
 )
 from ruainfer.models.molmo import (
+    GroundMode,
     parse_point,
     parse_surface_point,
     scale_normalized_point,
@@ -136,6 +137,20 @@ def test_molmo_adapter_grounding_coords_and_verify() -> None:
     v = adapter.verify(rgb, "red mug", point_xy=[160.0, 50.0], isolated=True)
     assert v["verified"] is True
     assert v["point_xy"] == [160.0, 50.0]
+
+
+@pytest.mark.parametrize("mode", ["manipulation", "point"])
+def test_molmo_ground_keeps_edge_points_in_bounds(mode: GroundMode) -> None:
+    cfg = ModelConfig(role=ModelRole.GROUNDER, model_id="allenai/Molmo2-8B")
+    adapter = MolmoAdapter(
+        cfg, generate_fn=lambda *_: '<points coords="1 1 1000 999">mug</points>'
+    )
+    rgb = np.zeros((200, 320, 3), dtype=np.uint8)
+
+    # x scales to width and y rounds to height when used as a mask index.
+    result = adapter.ground(rgb, "mug", mode=mode)
+    assert result["found"] is True
+    assert result["point_xy"] == [319.0, 199.0]
 
 
 def test_fast_perception_adapter_and_helpers() -> None:
