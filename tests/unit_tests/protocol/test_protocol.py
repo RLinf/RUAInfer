@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import socket
 from pathlib import Path
 
 import httpx
@@ -44,6 +45,7 @@ from ruainfer.utils.rpc import (
     encode_payload,
     is_shm_available,
 )
+from ruainfer.utils.rpc.rpc import _RpcHttpRequestHandler
 
 
 def test_schemas_roundtrip_and_pixel_validation() -> None:
@@ -210,6 +212,24 @@ def test_rpc_server_and_client_json_msgpack_and_shm() -> None:
         )
         assert resp.status_code == 200
         assert resp.json()["result"]["point_xy"] == [128.0, 128.0]
+
+
+def test_rpc_tcp_disables_nagle(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Inspect the accepted socket instead of relying on a timing threshold.
+    nodelay: list[int] = []
+    do_post = _RpcHttpRequestHandler.do_POST
+
+    def record_nodelay(handler: _RpcHttpRequestHandler) -> None:
+        nodelay.append(
+            handler.connection.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY)
+        )
+        do_post(handler)
+
+    monkeypatch.setattr(_RpcHttpRequestHandler, "do_POST", record_nodelay)
+    with RpcServer() as server, RpcClient(server.url) as client:
+        server.register("custom.ping", lambda value: value)
+        assert client.call("custom.ping", value=42) == 42
+    assert nodelay == [1]
 
 
 def test_rpc_unix_domain_socket(tmp_path: Path) -> None:
