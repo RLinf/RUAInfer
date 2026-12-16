@@ -87,3 +87,7 @@ See ``examples/minimal_harness.py`` for a minimal v3 Function-Calling Robot-Use-
 
    # Connect to live GPU services launched with ruainfer serve
    python examples/minimal_harness.py --gateway-url http://127.0.0.1:8080
+
+.. tip::
+
+   When sending forced ``tool_choice`` requests to OpenAI-compatible ``planner`` or ``observer`` endpoints, avoid large string ``maxLength`` bounds in tool parameter JSON Schemas so constrained decoding (e.g., ``xgrammar``) does not degrade decode latency. Enforce byte/length limits on the client side instead; see :doc:`../architecture/protocol`.

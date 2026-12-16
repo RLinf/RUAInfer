@@ -79,6 +79,12 @@ A running RUAInfer gateway exposes ``GET /v1/ruainfer/manifest`` returning ``Sta
 - Standardized multimodal HTTP endpoints (OpenAI-compatible REST example): ``POST /v1/chat/completions``, ``POST /v1/completions``, ``GET /v1/models``, ``GET /health``.
 - Native OpenAI server process supervision (direct connection via ``rua.endpoints.planner.base_url`` with client-disconnect abort and automatic LRU prefix caching); gateway control plane stays strictly lightweight (``GET /v1/ruainfer/manifest``, ``GET /health``, ``GET /v1/ruainfer/metrics``, ``POST /v1/admin/shutdown``).
 
+.. warning::
+
+   When calling OpenAI-compatible ``planner`` or ``observer`` endpoints backed by vLLM or SGLang with forced tool calling (for example, named ``tool_choice={"type": "function", "function": {"name": "..."}}``, ``tool_choice="required"``, or strict structured outputs), the serving engine compiles the tool parameter JSON Schema into a constrained-decoding grammar / FSM (such as ``xgrammar``).
+
+   Avoid large string ``maxLength`` bounds (such as ``"maxLength": 65536`` on free-form code or text arguments) inside tool parameter JSON Schemas, as large character-length constraints cause severe per-token decode slowdowns on longer tool outputs. Keep tool parameter schemas lightweight (for example ``{"type": "string", "minLength": 1}`` without large ``maxLength``) and enforce exact byte or length limits on the client side after parsing, or use ``tool_choice="auto"`` with a configured ``tool_call_parser`` when grammar-enforced tool selection is not required.
+
 4. Role RPC Endpoints (``grounder.*``, ``segmenter.*``, ``am_actor.*``, ``custom.*``)
 ---------------------------------------------------------------------------------------
 

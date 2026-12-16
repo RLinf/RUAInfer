@@ -79,6 +79,12 @@ RUAInfer 网关提供 ``GET /v1/ruainfer/manifest``，返回 ``StackManifest`` J
 - 标准化多模态 HTTP 端点（以 OpenAI 兼容 REST 接口为例，亦可扩展其他协议）： ``POST /v1/chat/completions``、``POST /v1/completions``、``GET /v1/models``、``GET /health`` 。
 - 直连原生 OpenAI 服务端点（通过 ``rua.endpoints.planner.base_url`` 直连，流式断开即自动中止推理并保留 LRU prefix cache）；网关控制面仅保留轻量发现与生命周期接口（``GET /v1/ruainfer/manifest``、``GET /health``、``GET /v1/ruainfer/metrics``、``POST /v1/admin/shutdown``）。
 
+.. warning::
+
+   向 vLLM 或 SGLang 托管的 OpenAI 兼容 ``planner`` / ``observer`` 端点发起强制工具调用（例如指定具名 ``tool_choice={"type": "function", "function": {"name": "..."}}``、``tool_choice="required"`` 或开启严格结构化输出）时，推理引擎会将工具参数的 JSON Schema 编译为受限解码文法／状态机（如 ``xgrammar``）。
+
+   请勿在工具参数的 JSON Schema 中设置很大的字符串 ``maxLength`` 约束（例如对自由代码或长文本参数配置 ``"maxLength": 65536``），超大字符长度限制会在较长输出时显著拖慢逐 token 解码性能。请保持工具参数 Schema 简洁（例如仅使用 ``{"type": "string", "minLength": 1}``），在客户端解析后再执行精确字节／长度校验；若无需通过受限解码强约束工具格式，也可在配置 ``tool_call_parser`` 后使用 ``tool_choice="auto"``。
+
 4. 角色 RPC 端点（ ``grounder.*``、``segmenter.*``、``am_actor.*``、``custom.*`` ）
 -------------------------------------------------------------------------------------------
 

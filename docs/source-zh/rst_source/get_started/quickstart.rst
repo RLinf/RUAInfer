@@ -87,3 +87,7 @@
 
    # 对接运行中的 GPU 服务网关（http://127.0.0.1:8080）
    python examples/minimal_harness.py --gateway-url http://127.0.0.1:8080
+
+.. tip::
+
+   对接 OpenAI 兼容 ``planner`` / ``observer`` 端点并使用强制 ``tool_choice`` 时，请避免在工具参数 JSON Schema 中设置较大的 ``maxLength`` 约束，以免受限解码（如 ``xgrammar``）显著拖慢解码速度；建议将精确字节／长度校验放在客户端执行，详见 :doc:`../architecture/protocol` 。
