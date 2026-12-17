@@ -334,7 +334,7 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
     import signal
 
     calls: list[tuple[int, int]] = []
-    alive = {100, 200}
+    alive = {999100, 999200}
 
     def fake_identity(pid: int) -> dict[str, object] | None:
         if pid not in alive:
@@ -351,6 +351,9 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
         if sig == signal.SIGKILL:
             alive.discard(pgid)
 
+    def fail_kill(*args: object) -> None:
+        raise AssertionError("must not fall through to os.kill")
+
     monkeypatch.setattr(
         "ruainfer.orchestrator.supervisor.process_identity", fake_identity
     )
@@ -358,28 +361,30 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
         "ruainfer.orchestrator.supervisor.list_pgid_pids",
         lambda pgid: [pgid] if pgid in alive else [],
     )
+    monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.getpgrp", lambda: 1)
     monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.killpg", fake_killpg)
+    monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.kill", fail_kill)
 
     entries = [
         {
-            "pid": 100,
-            "pgid": 100,
-            "start_ticks": "t-100",
-            "cmdline_markers": ["worker_100"],
+            "pid": 999100,
+            "pgid": 999100,
+            "start_ticks": "t-999100",
+            "cmdline_markers": ["worker_999100"],
         },
         {
-            "pid": 200,
-            "pgid": 200,
-            "start_ticks": "t-200",
-            "cmdline_markers": ["worker_200"],
+            "pid": 999200,
+            "pgid": 999200,
+            "start_ticks": "t-999200",
+            "cmdline_markers": ["worker_999200"],
         },
     ]
     res = stop_owned_processes(entries, timeout_s=0.15)
-    assert res["stopped_owned_pids"] == [200, 100]
+    assert res["stopped_owned_pids"] == [999200, 999100]
     assert res["absent_or_identity_mismatch_pids"] == []
-    assert calls[:2] == [(200, signal.SIGTERM), (100, signal.SIGTERM)]
-    assert (200, signal.SIGKILL) in calls
-    assert (100, signal.SIGKILL) in calls
+    assert calls[:2] == [(999200, signal.SIGTERM), (999100, signal.SIGTERM)]
+    assert (999200, signal.SIGKILL) in calls
+    assert (999100, signal.SIGKILL) in calls
 
 
 def test_supervised_process_stop_kills_entire_process_group(tmp_path: Path) -> None:
