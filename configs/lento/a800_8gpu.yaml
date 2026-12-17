@@ -17,7 +17,7 @@ endpoints:
     gpu_memory_utilization: 0.50
     max_model_len: 65536
     max_num_seqs: 2
-    max_num_batched_tokens: 4160
+    max_num_batched_tokens: 32768
     dtype: bfloat16
     enable_prefix_caching: true
     enable_cuda_graph: true
@@ -113,6 +113,30 @@ endpoints:
       matcher_checkpoint: google/siglip2-base-patch16-224
       detector_dtype: fp16
       prompt_mode: sam3_replace
+      include_unknown: false
+      max_regions_per_frame: 12
+      max_mask_area_ratio: 0.35
+      mask_nms_iou: 0.70
+      label_policy: margin
+      reject_margin: 0.01
+      allowed_categories:
+        - bowl
+        - plate
+        - mug
+        - cup
+        - bottle
+        - can
+        - box
+        - basket
+        - unknown
+      negative_prompts:
+        - a photo of a robot arm.
+        - a photo of a robot gripper.
+        - a photo of an empty background.
+        - a photo of a flat table or counter surface.
+        - a photo of a wall or floor.
+        - a photo of a wooden cabinet or drawer.
+        - a close-up of printed text or a label.
       fastsam_cudagraph: true
       siglip_cudagraph: true
       rpc_codec: msgpack
