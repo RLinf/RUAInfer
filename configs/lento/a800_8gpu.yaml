@@ -118,7 +118,7 @@ endpoints:
       max_mask_area_ratio: 0.35
       mask_nms_iou: 0.70
       label_policy: margin
-      reject_margin: 0.01
+      reject_margin: 0.02
       allowed_categories:
         - bowl
         - plate
