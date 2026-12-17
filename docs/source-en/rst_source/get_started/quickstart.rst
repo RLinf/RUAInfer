@@ -41,6 +41,12 @@ Launch all four built-in roles (``planner``, ``observer``, ``grounder``, ``segme
 Connecting RPent
 ~~~~~~~~~~~~~~~~~~
 
+Pass ``--harness rpent`` to ``ruainfer serve`` to mount the optional additive ``POST /call`` compatibility glue alongside native ``POST /rpc``:
+
+.. code-block:: bash
+
+   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
+
 .. code-block:: bash
 
    # Mode 1: Auto-discover all roles via GET /v1/ruainfer/manifest
