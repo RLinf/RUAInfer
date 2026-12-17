@@ -28,6 +28,9 @@ COPYRIGHT_RE = re.compile(r"Copyright 20\d{2} The (RUAInfer|RPent) Authors\.")
 FORBIDDEN_IMPORTS = frozenset({"rpent", "robots"})
 HEAVY_GPU_ROOTS = frozenset({"torch", "vllm", "sglang"})
 LEGACY_RPC_PREFIXES = ("molmo.", "fast_perception.", "sam3.")
+# Opt-in compatibility harness modules permitted to declare external RPC method names.
+# Forbidden imports (rpent/robots) and lazy GPU import rules still apply everywhere.
+COMPAT_HARNESS_MODULES = frozenset({("ruainfer", "harnesses", "rpent", "adapter.py")})
 FORBIDDEN_INTERNAL_PATTERNS = (
     "/dev/shm/fuxu",
     "/home/weijing",
@@ -269,7 +272,11 @@ def check_boundaries_and_legacy_strings(root: Path) -> list[Finding]:
                             f"forbidden dynamic import {target!r} inside ruainfer/",
                         )
                     )
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            elif (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and rel_parts not in COMPAT_HARNESS_MODULES
+            ):
                 if _is_legacy_rpc_string(node.value):
                     findings.append(
                         Finding(

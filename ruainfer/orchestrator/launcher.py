@@ -397,6 +397,7 @@ class StackLauncher:
         output_dir: str | Path | None = None,
         state_dir: str | Path | None = None,
         persist_state: bool = True,
+        harness: str | None = None,
         run_preflight: bool = True,
         probe: RuntimeProbe | None = None,
         on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
@@ -413,6 +414,7 @@ class StackLauncher:
         self.output_dir = Path(output_dir) if output_dir is not None else None
         self.state_dir = Path(state_dir) if state_dir is not None else None
         self.persist_state = persist_state
+        self.harness = harness
         self.run_preflight = run_preflight
         self.probe = probe
         self.on_shutdown = on_shutdown
@@ -584,8 +586,11 @@ class StackLauncher:
         for ep_name, ep_spec in plan.endpoints.items():
             Path(ep_spec.log_file).parent.mkdir(parents=True, exist_ok=True)
             cmd = list(ep_spec.argv)
-            if ep_spec.backend == "role_worker" and "--parent-watch" not in cmd:
-                cmd.append("--parent-watch")
+            if ep_spec.backend == "role_worker":
+                if "--parent-watch" not in cmd:
+                    cmd.append("--parent-watch")
+                if self.harness and "--harness" not in cmd:
+                    cmd.extend(["--harness", self.harness])
             self.supervisor.add(
                 ProcessSpec(
                     name=ep_name,
@@ -650,6 +655,7 @@ def _launch_detached(
     log_dir: str | Path | None,
     timeout_s: float,
     state_dir: str | Path | None,
+    harness: str | None = None,
 ) -> int:
     resolved_log_dir = get_log_dir(resolved_name, log_dir)
     resolved_log_dir.mkdir(parents=True, exist_ok=True)
@@ -675,6 +681,8 @@ def _launch_detached(
         cmd.extend(["--roles", ",".join(roles)])
     if state_dir is not None:
         cmd.extend(["--state-dir", str(state_dir)])
+    if harness:
+        cmd.extend(["--harness", harness])
 
     with open(gateway_log, "ab") as log_handle:
         proc = subprocess.Popen(
@@ -734,6 +742,7 @@ def launch_stack(
     run_preflight: bool | None = None,
     wait_ready: bool = True,
     state_dir: str | Path | None = None,
+    harness: str | None = None,
 ) -> int:
     """Launch or dry-run a RUAInfer v3 stack from a validated ``RUAInferConfig``."""
     resolved_name = name or cfg.name
@@ -752,6 +761,7 @@ def launch_stack(
         output_dir=resolved_log_dir,
         state_dir=state_dir,
         run_preflight=effective_preflight,
+        harness=harness,
     )
     if dry_run:
         plan_dict = launcher.build_plan(run_preflight=effective_preflight)
@@ -772,6 +782,7 @@ def launch_stack(
             log_dir=resolved_log_dir,
             timeout_s=timeout_s,
             state_dir=state_dir,
+            harness=harness,
         )
 
     stop_event = threading.Event()
@@ -815,6 +826,9 @@ def serve_from_args(args: argparse.Namespace) -> int:
     dry_run = bool(getattr(args, "dry_run", False))
     preflight_flag = bool(getattr(args, "preflight", False))
     run_preflight = True if preflight_flag else (not dry_run)
+    from ruainfer.harnesses import normalize_harness
+
+    harness = normalize_harness(getattr(args, "harness", None))
     return launch_stack(
         cfg,
         config_path=config_path,
@@ -828,6 +842,7 @@ def serve_from_args(args: argparse.Namespace) -> int:
         dry_run=dry_run,
         run_preflight=run_preflight,
         state_dir=getattr(args, "state_dir", None),
+        harness=harness,
     )
 
 
@@ -847,6 +862,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--detach", "-d", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--harness", type=str, default=None)
     return parser
 
 
