@@ -31,17 +31,10 @@ LEGACY_RPC_PREFIXES = ("molmo.", "fast_perception.", "sam3.")
 # Opt-in compatibility harness modules permitted to declare external RPC method names.
 # Forbidden imports (rpent/robots) and lazy GPU import rules still apply everywhere.
 COMPAT_HARNESS_MODULES = frozenset({("ruainfer", "harnesses", "rpent", "adapter.py")})
-FORBIDDEN_INTERNAL_PATTERNS = (
-    "/dev/shm/fuxu",
-    "/home/weijing",
-    "/mnt/nvme/",
-    "/mnt/public/",
-    "nicsefc",
-    "eva5-weijing",
-    "zhangyixian",
-    "huzhipeng",
-    "nieyi",
-    "weijing/",
+FORBIDDEN_INTERNAL_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"/home/[A-Za-z0-9._-]+/"),
+    re.compile(r"/Users/[A-Za-z0-9._-]+/"),
+    re.compile(r"/mnt/(?:nvme|public)/"),
 )
 _INTERNAL_SCAN_SUFFIXES = frozenset(
     {".py", ".sh", ".yaml", ".yml", ".json", ".rst", ".md", ".toml"}
@@ -358,12 +351,12 @@ def check_no_internal_paths(root: Path) -> list[Finding]:
         text = path.read_text(encoding="utf-8", errors="replace")
         for lineno, line in enumerate(text.splitlines(), start=1):
             for pat in FORBIDDEN_INTERNAL_PATTERNS:
-                if pat in line:
+                if (match := pat.search(line)) is not None:
                     findings.append(
                         Finding(
                             path,
                             lineno,
-                            f"forbidden internal path/identifier {pat!r}",
+                            f"forbidden internal path/identifier {match.group(0)!r}",
                         )
                     )
     return findings
