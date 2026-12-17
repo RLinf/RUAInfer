@@ -33,6 +33,7 @@ from ruainfer.models.perception_common import (
     accepted_label,
     decode_bool_mask,
     encode_bool_mask,
+    filter_and_cap_regions,
     image_sector,
     mask_to_box_xyxy,
     rank_regions,
@@ -40,6 +41,20 @@ from ruainfer.models.perception_common import (
     validate_vocabulary,
 )
 from ruainfer.models.registry import register_adapter
+
+
+def _negative_prompts(args: dict[str, Any]) -> list[str]:
+    prompts = args.get("negative_prompts", NEGATIVE_PROMPTS)
+    if (
+        not isinstance(prompts, (list, tuple))
+        or not prompts
+        or not all(isinstance(prompt, str) and prompt.strip() for prompt in prompts)
+    ):
+        raise ValueError(
+            "negative_prompts must be a non-empty sequence of non-blank strings"
+        )
+    return list(prompts)
+
 
 __all__ = [
     "DEFAULT_ALLOWED_CATEGORIES",
@@ -55,6 +70,16 @@ __all__ = [
     "region_crops",
     "validate_vocabulary",
 ]
+
+
+def _region_options(args: dict[str, Any]) -> tuple[bool, int]:
+    include = args.get("include_unknown", True)
+    limit = args.get("max_regions_per_frame", 0)
+    if not isinstance(include, bool):
+        raise ValueError("include_unknown must be a boolean")
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+        raise ValueError("max_regions_per_frame must be a non-negative integer")
+    return include, limit
 
 
 class _PyTorchRegionFrontend:
@@ -84,15 +109,18 @@ class _PyTorchRegionFrontend:
             args.get("allowed_categories", DEFAULT_ALLOWED_CATEGORIES)
         )
         assert vocab is not None
+        negatives = _negative_prompts(args)
         self.device = str(
             args.get("device") or ("cuda:0" if torch.cuda.is_available() else "cpu")
         )
+        self.max_mask_area_ratio, self.mask_nms_iou = _mask_options(args)
         self.image_size = int(args.get("image_size", 640))
         self.proposal_confidence = float(args.get("proposal_confidence", 0.4))
         self.max_proposals = int(args.get("max_proposals", 100))
         self.min_mask_pixels = int(args.get("min_mask_pixels", 24))
         self.label_policy = str(args.get("label_policy", "negative_only"))
         self.reject_margin = float(args.get("reject_margin", 0.02))
+        self.include_unknown, self.max_regions_per_frame = _region_options(args)
         self.labels = [c for c in vocab if c != "unknown"]
 
         self._torch = torch
@@ -109,9 +137,7 @@ class _PyTorchRegionFrontend:
             .eval()
             .to(self.device)
         )
-        prompts = [f"a photo of a {label}." for label in self.labels] + list(
-            NEGATIVE_PROMPTS
-        )
+        prompts = [f"a photo of a {label}." for label in self.labels] + negatives
         text = self.processor(
             text=prompts, padding="max_length", truncation=True, return_tensors="pt"
         ).to(self.device)
@@ -158,7 +184,9 @@ class _PyTorchRegionFrontend:
                 if int(valid.sum()) < self.min_mask_pixels:
                     continue
                 kept.append((mask, float(box[4]), valid))
-            proposals.append(kept)
+            proposals.append(
+                _select_masks(kept, self.max_mask_area_ratio, self.mask_nms_iou)
+            )
 
         crops = [
             crop
@@ -206,7 +234,13 @@ class _PyTorchRegionFrontend:
                         "image_sector": image_sector(mask),
                     }
                 )
-            per_frame.append(recognized)
+            per_frame.append(
+                filter_and_cap_regions(
+                    recognized,
+                    include_unknown=self.include_unknown,
+                    max_regions_per_frame=self.max_regions_per_frame,
+                )
+            )
 
         elapsed = time.perf_counter() - started
         return per_frame, {
@@ -251,11 +285,17 @@ class FastPerceptionAdapter(ModelAdapter):
     def describe(self) -> dict[str, Any]:
         """Return adapter metadata and closed-set vocabulary summary."""
         base = super().describe()
+        args = self.config.engine_args
+        if "include_unknown" in args or "max_regions_per_frame" in args:
+            include, limit = _region_options(args)
+            base.update(include_unknown=include, max_regions_per_frame=limit)
         vocab = list(
             self.config.engine_args.get(
                 "allowed_categories", DEFAULT_ALLOWED_CATEGORIES
             )
         )
+        if "negative_prompts" in self.config.engine_args:
+            base["negative_prompts"] = _negative_prompts(self.config.engine_args)
         base.update(
             {
                 "allowed_categories": vocab,
@@ -265,6 +305,12 @@ class FastPerceptionAdapter(ModelAdapter):
                 "image_size": int(self.config.engine_args.get("image_size", 640)),
             }
         )
+        if (
+            "max_mask_area_ratio" in self.config.engine_args
+            or "mask_nms_iou" in self.config.engine_args
+        ):
+            area, iou = _mask_options(self.config.engine_args)
+            base.update(max_mask_area_ratio=area, mask_nms_iou=iou)
         return base
 
     def perceive(
@@ -437,3 +483,47 @@ class FastPerceptionAdapter(ModelAdapter):
             "mask_shape": [height, width],
             "reason": None,
         }
+
+
+def _mask_options(args: dict[str, Any]) -> tuple[float, float]:
+    area = args.get("max_mask_area_ratio", 1.0)
+    iou = args.get("mask_nms_iou", 1.0)
+    for key, value in (("max_mask_area_ratio", area), ("mask_nms_iou", iou)):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not 0 <= value <= 1
+        ):
+            raise ValueError(f"{key} must be a number between 0 and 1")
+    if area == 0:
+        raise ValueError("max_mask_area_ratio must be positive")
+    return area, iou
+
+
+def _select_masks(
+    proposals: list[tuple[np.ndarray, float, np.ndarray]],
+    area_ratio: float,
+    iou_threshold: float,
+) -> list[tuple[np.ndarray, float, np.ndarray]]:
+    """Filter raw masks before cropping, preserving the associated depth masks."""
+    if area_ratio == iou_threshold == 1:
+        return proposals
+    candidates = []
+    for proposal in proposals:
+        mask = proposal[0]
+        area = int(mask.sum())
+        if area <= area_ratio * mask.size:
+            candidates.append((proposal, area))
+    if iou_threshold == 1:
+        return [p for p, _ in candidates]
+    candidates.sort(key=lambda item: item[0][1], reverse=True)
+    kept = []
+    for proposal, area in candidates:
+        for other, other_area in kept:
+            intersection = int((proposal[0] & other[0]).sum())
+            union = area + other_area - intersection
+            if union and intersection / union > iou_threshold:
+                break
+        else:
+            kept.append((proposal, area))
+    return [p for p, _ in kept]
