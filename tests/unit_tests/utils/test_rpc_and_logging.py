@@ -17,7 +17,9 @@
 from __future__ import annotations
 
 import ruainfer.utils
+from ruainfer.orchestrator.launcher import _ManifestRequestHandler
 from ruainfer.utils import RpcClient, RpcServer, get_logger
+from ruainfer.utils.rpc.rpc import _RpcHttpRequestHandler, _TcpRpcHttpRequestHandler
 
 
 def test_utils_exports_and_logger() -> None:
@@ -25,3 +27,21 @@ def test_utils_exports_and_logger() -> None:
     assert logger.name == "ruainfer.rpc_test"
     assert RpcClient is ruainfer.utils.rpc.RpcClient
     assert RpcServer is ruainfer.utils.rpc.RpcServer
+
+
+def test_tcp_http_servers_enable_tcp_nodelay() -> None:
+    assert _TcpRpcHttpRequestHandler.disable_nagle_algorithm is True
+    assert _ManifestRequestHandler.disable_nagle_algorithm is True
+    assert _RpcHttpRequestHandler.disable_nagle_algorithm is False
+
+    srv = RpcServer(role="test", host="127.0.0.1", port=0)
+    srv.register("ping", lambda: {"ok": True})
+    srv.start()
+    try:
+        assert srv._httpd is not None
+        assert srv._httpd.RequestHandlerClass is _TcpRpcHttpRequestHandler
+        with RpcClient(srv.url) as client:
+            assert client.call("ping") == {"ok": True}
+            assert client.call("ping") == {"ok": True}
+    finally:
+        srv.stop()

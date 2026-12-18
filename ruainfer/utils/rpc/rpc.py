@@ -291,6 +291,10 @@ class _BaseRpcHttpServer:
         return payload
 
 
+class _TcpRpcHttpRequestHandler(_RpcHttpRequestHandler):
+    disable_nagle_algorithm = True
+
+
 class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -311,7 +315,7 @@ class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
         self.shm_reader = shm_reader
         self.shm_arena = shm_arena
         self.health_callback = health_callback
-        super().__init__(server_address, _RpcHttpRequestHandler)
+        super().__init__(server_address, _TcpRpcHttpRequestHandler)
 
 
 if hasattr(socketserver, "UnixStreamServer"):
