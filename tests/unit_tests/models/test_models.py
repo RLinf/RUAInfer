@@ -284,3 +284,43 @@ def test_molmo_package_split_and_perception_common_decoupling() -> None:
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 assert "fast_perception" not in alias.name
+
+
+def test_molmo_vllm_backend_forwards_mm_encoder_cudagraph(monkeypatch) -> None:
+    import sys
+    import types
+
+    from ruainfer.models.molmo.vllm_backend import VllmMolmoBackend
+
+    captured: dict[str, object] = {}
+
+    class _FakeAsyncEngineArgs:
+        def __init__(self, **kwargs: object) -> None:
+            captured.update(kwargs)
+
+    fake_arg_utils = types.ModuleType("vllm.engine.arg_utils")
+    fake_arg_utils.AsyncEngineArgs = _FakeAsyncEngineArgs  # type: ignore[attr-defined]
+    fake_engine = types.ModuleType("vllm.engine")
+    fake_engine.arg_utils = fake_arg_utils  # type: ignore[attr-defined]
+    fake_vllm = types.ModuleType("vllm")
+    fake_vllm.engine = fake_engine  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm.engine", fake_engine)
+    monkeypatch.setitem(sys.modules, "vllm.engine.arg_utils", fake_arg_utils)
+
+    backend = object.__new__(VllmMolmoBackend)
+    backend.checkpoint = "/models/Molmo2-8B"
+    backend.quantization = "none"
+    backend.gpu_memory_utilization = 0.26
+    backend.max_model_len = 4096
+    backend.max_num_seqs = 16
+    backend.mm_processor_cache_gb = 2.0
+    backend.speculative_method = None
+    backend.num_speculative_tokens = 7
+    backend.prompt_lookup_max = 3
+    backend.prompt_lookup_min = 2
+    backend.enforce_eager = False
+    backend.mm_encoder_cudagraph = True
+
+    backend._build_engine_args()
+    assert captured["compilation_config"]["cudagraph_mm_encoder"] is True
