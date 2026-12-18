@@ -95,11 +95,12 @@ RUAInfer 网关提供 ``GET /v1/ruainfer/manifest``，返回 ``StackManifest`` J
 
   - ``point_xy = [x, y]`` （即 ``[col, row]`` ）
   - ``box_xyxy = [x1, y1, x2, y2]``
+  - Molmo2 将有效点的横、纵坐标分别限制在 ``[0, width - 1]`` 和 ``[0, height - 1]`` 内，返回的 ``point_xy`` 可直接用于同一帧的 ``segmenter.segment`` 调用。
 
 标准 RPC 方法一览
 ~~~~~~~~~~~~~~~~~~~
 
-- ``grounder``：``grounder.describe``、``grounder.ground(image, query, mode="point")``、``grounder.verify(image, query, point_xy)``
+- ``grounder``：``grounder.describe``、``grounder.ground(image, query, mode="manipulation")``、``grounder.verify(image, query, point_xy)``
 - ``segmenter``：``segmenter.describe``、``segmenter.perceive(observation_id, frames)``、``segmenter.segment(image, text_prompt=None, point_xy=None, box_xyxy=None, min_score=0.2)``
 - ``am_actor``：``am_actor.describe``、``am_actor.act(observation, instruction="", session_id=None)``、``am_actor.reset(session_id=None)``
 - ``custom``：``custom.describe``、``custom.invoke(action, payload=None)``
