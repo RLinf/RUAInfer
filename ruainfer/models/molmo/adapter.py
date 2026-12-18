@@ -85,6 +85,10 @@ class MolmoAdapter(ModelAdapter):
                 prompt_lookup_max=int(spec_extra.get("prompt_lookup_max", 3)),
                 prompt_lookup_min=int(spec_extra.get("prompt_lookup_min", 2)),
                 enforce_eager=not bool(self.config.enable_cuda_graph),
+                mm_encoder_cudagraph=bool(
+                    self.config.engine_args.get("mm_encoder_cudagraph")
+                    or self.config.engine_args.get("cudagraph_mm_encoder", False)
+                ),
                 local_files_only=local_only,
             )
             self._loaded = True
