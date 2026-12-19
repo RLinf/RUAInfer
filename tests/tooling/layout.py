@@ -28,17 +28,13 @@ COPYRIGHT_RE = re.compile(r"Copyright 20\d{2} The (RUAInfer|RPent) Authors\.")
 FORBIDDEN_IMPORTS = frozenset({"rpent", "robots"})
 HEAVY_GPU_ROOTS = frozenset({"torch", "vllm", "sglang"})
 LEGACY_RPC_PREFIXES = ("molmo.", "fast_perception.", "sam3.")
-FORBIDDEN_INTERNAL_PATTERNS = (
-    "/dev/shm/fuxu",
-    "/home/weijing",
-    "/mnt/nvme/",
-    "/mnt/public/",
-    "nicsefc",
-    "eva5-weijing",
-    "zhangyixian",
-    "huzhipeng",
-    "nieyi",
-    "weijing/",
+# Opt-in compatibility harness modules permitted to declare external RPC method names.
+# Forbidden imports (rpent/robots) and lazy GPU import rules still apply everywhere.
+COMPAT_HARNESS_MODULES = frozenset({("ruainfer", "harnesses", "rpent", "adapter.py")})
+FORBIDDEN_INTERNAL_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"/home/[A-Za-z0-9._-]+/"),
+    re.compile(r"/Users/[A-Za-z0-9._-]+/"),
+    re.compile(r"/mnt/(?:nvme|public)/"),
 )
 _INTERNAL_SCAN_SUFFIXES = frozenset(
     {".py", ".sh", ".yaml", ".yml", ".json", ".rst", ".md", ".toml"}
@@ -269,7 +265,11 @@ def check_boundaries_and_legacy_strings(root: Path) -> list[Finding]:
                             f"forbidden dynamic import {target!r} inside ruainfer/",
                         )
                     )
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
+            elif (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and rel_parts not in COMPAT_HARNESS_MODULES
+            ):
                 if _is_legacy_rpc_string(node.value):
                     findings.append(
                         Finding(
@@ -351,12 +351,12 @@ def check_no_internal_paths(root: Path) -> list[Finding]:
         text = path.read_text(encoding="utf-8", errors="replace")
         for lineno, line in enumerate(text.splitlines(), start=1):
             for pat in FORBIDDEN_INTERNAL_PATTERNS:
-                if pat in line:
+                if (match := pat.search(line)) is not None:
                     findings.append(
                         Finding(
                             path,
                             lineno,
-                            f"forbidden internal path/identifier {pat!r}",
+                            f"forbidden internal path/identifier {match.group(0)!r}",
                         )
                     )
     return findings

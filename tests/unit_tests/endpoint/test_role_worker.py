@@ -149,3 +149,12 @@ def test_molmo_point_ngram_env_activation(monkeypatch: pytest.MonkeyPatch) -> No
         f"{MolmoSpecWorkerExtension.__module__}.{MolmoSpecWorkerExtension.__qualname__}"
     )
     assert captured["worker_extension_cls"] == expected_ext
+
+
+def test_role_worker_parser_accepts_harness_flag() -> None:
+    parser = build_parser()
+    assert parser.parse_args(["--endpoint", "molmo"]).harness is None
+    assert (
+        parser.parse_args(["--endpoint", "molmo", "--harness", "rpent"]).harness
+        == "rpent"
+    )

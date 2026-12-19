@@ -48,6 +48,7 @@ _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 RpcHandler = Callable[..., Any]
 GetHandler = Callable[[], tuple[int, dict[str, Any]]]
+PostRouteHandler = Callable[[Any], None]
 
 
 def is_same_host_url(url: str) -> bool:
@@ -134,6 +135,9 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         server: _BaseRpcHttpServer = self.server  # type: ignore[assignment]
+        if (post_route := server.post_routes.get(path)) is not None:
+            post_route(self)
+            return
         if path not in {"/rpc", "/"}:
             self._send_error_payload(
                 404,
@@ -275,6 +279,7 @@ class _BaseRpcHttpServer:
     role: str
     handlers: dict[str, RpcHandler]
     get_routes: dict[str, GetHandler]
+    post_routes: dict[str, PostRouteHandler]
     shm_reader: ShmReaderCache
     shm_arena: ShmArena | None
     health_callback: Callable[[], dict[str, Any]] | None
@@ -308,8 +313,10 @@ class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
         shm_reader: ShmReaderCache,
         shm_arena: ShmArena | None,
         health_callback: Callable[[], dict[str, Any]] | None,
+        post_routes: dict[str, PostRouteHandler] | None = None,
     ) -> None:
         self.role = role
+        self.post_routes = post_routes if post_routes is not None else {}
         self.handlers = handlers
         self.get_routes = get_routes
         self.shm_reader = shm_reader
@@ -338,8 +345,10 @@ if hasattr(socketserver, "UnixStreamServer"):
             shm_reader: ShmReaderCache,
             shm_arena: ShmArena | None,
             health_callback: Callable[[], dict[str, Any]] | None,
+            post_routes: dict[str, PostRouteHandler] | None = None,
         ) -> None:
             self.role = role
+            self.post_routes = post_routes if post_routes is not None else {}
             self.handlers = handlers
             self.get_routes = get_routes
             self.shm_reader = shm_reader
@@ -370,6 +379,7 @@ class RpcServer:
         self.unix_socket = str(unix_socket) if unix_socket is not None else None
         self._handlers: dict[str, RpcHandler] = {}
         self._get_routes: dict[str, GetHandler] = {}
+        self._post_routes: dict[str, PostRouteHandler] = {}
         self._shm_reader = ShmReaderCache()
         self._shm_arena = ShmArena() if enable_shm_responses else None
         self._health_callback = health_callback
@@ -388,6 +398,10 @@ class RpcServer:
     def register_get(self, path: str, handler: GetHandler) -> None:
         """Register an additional HTTP GET JSON route."""
         self._get_routes[path] = handler
+
+    def register_post_route(self, path: str, handler: PostRouteHandler) -> None:
+        """Register an additive custom HTTP POST route handler."""
+        self._post_routes[path] = handler
 
     @property
     def url(self) -> str:
@@ -418,6 +432,7 @@ class RpcServer:
                 self._shm_reader,
                 self._shm_arena,
                 self._health_callback,
+                self._post_routes,
             )
         else:
             self._httpd = _TcpRpcServer(
@@ -428,6 +443,7 @@ class RpcServer:
                 self._shm_reader,
                 self._shm_arena,
                 self._health_callback,
+                self._post_routes,
             )
             self.port = int(self._httpd.server_address[1])
         self._thread = threading.Thread(

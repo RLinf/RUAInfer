@@ -41,6 +41,12 @@
 从 RPent 接入
 ~~~~~~~~~~~~~~~
 
+在 ``ruainfer serve`` 中传入 ``--harness rpent`` ，可在不改变原生 ``POST /rpc`` 的前提下按需挂载 ``POST /call`` 兼容胶水层：
+
+.. code-block:: bash
+
+   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
+
 .. code-block:: bash
 
    # 模式 1：通过 GET /v1/ruainfer/manifest 自动发现所有角色
