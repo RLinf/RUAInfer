@@ -42,6 +42,7 @@ mkdir -p "$(dirname "$VENV_DIR")"
     "httpx>=0.27" \
     "pytest>=8.0"
 
+"$REPO_ROOT/scripts/env_setup/apply_vllm_patches.sh" "$VENV_DIR/bin/python"
 "$UV_BIN" pip install --python "$VENV_DIR/bin/python" -e "$REPO_ROOT" --no-deps
 
 export TORCH_CUDA_ARCH_LIST="${TORCH_CUDA_ARCH_LIST:-10.3a}"

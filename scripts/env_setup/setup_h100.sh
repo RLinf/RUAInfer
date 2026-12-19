@@ -74,5 +74,6 @@ PYEOF
 
 cd "$SRC_DIR"
 "$VENV_DIR/bin/pip" install --no-build-isolation --no-deps -e .
+"$REPO_ROOT/scripts/env_setup/apply_vllm_patches.sh" "$VENV_DIR/bin/python"
 "$VENV_DIR/bin/pip" install --no-deps -e "$REPO_ROOT"
 echo "H100 SM90a vLLM 0.28.0 + RUAInfer environment ready at $VENV_DIR"
