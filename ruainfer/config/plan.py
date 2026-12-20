@@ -323,7 +323,12 @@ def _build_vllm_omni_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[st
     if ep.enforce_eager or not ep.enable_cuda_graph:
         argv.append("--enforce-eager")
     skip_keys = (
-        {"deploy_config", "trust_remote_code", "allowed_local_media_path"}
+        {
+            "deploy_config",
+            "trust_remote_code",
+            "allowed_local_media_path",
+            "ws_stream_path",
+        }
         | _VLLM_COMPILATION_ARG_KEYS
         | _VLLM_SPECIAL_ARG_KEYS
     )
@@ -611,8 +616,10 @@ def build_deployment_plan(
         else:
             base_url = f"http://{_format_http_host(ep.host)}:{ep_port}"
             health_url = f"http://{_connectable_local_host(ep.host)}:{ep_port}/health"
+            raw_ws_path = str(ep.args.get("ws_stream_path") or "/v1/video/chat/stream").strip()
+            ws_path = raw_ws_path if raw_ws_path.startswith("/") else f"/{raw_ws_path}"
             ws_url = (
-                f"ws://{_format_http_host(ep.host)}:{ep_port}/v1/video/chat/stream"
+                f"ws://{_format_http_host(ep.host)}:{ep_port}{ws_path}"
                 if ep.backend == "vllm_omni"
                 else None
             )
