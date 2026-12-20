@@ -788,7 +788,7 @@ def launch_stack(
             log_dir=resolved_log_dir,
             timeout_s=timeout_s,
             state_dir=state_dir,
-            harness=harness,
+            harness=launcher.harness,
         )
 
     stop_event = threading.Event()
@@ -832,9 +832,6 @@ def serve_from_args(args: argparse.Namespace) -> int:
     dry_run = bool(getattr(args, "dry_run", False))
     preflight_flag = bool(getattr(args, "preflight", False))
     run_preflight = True if preflight_flag else (not dry_run)
-    from ruainfer.harnesses import normalize_harness
-
-    harness = normalize_harness(getattr(args, "harness", None))
     return launch_stack(
         cfg,
         config_path=config_path,
@@ -848,7 +845,7 @@ def serve_from_args(args: argparse.Namespace) -> int:
         dry_run=dry_run,
         run_preflight=run_preflight,
         state_dir=getattr(args, "state_dir", None),
-        harness=harness,
+        harness=getattr(args, "harness", None),
     )
 
 
