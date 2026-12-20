@@ -40,10 +40,17 @@ class VllmVideoCompatPlugin(EndpointPlugin):
     )
 
     def supports_endpoint(self, endpoint: EndpointConfig) -> bool:
-        """Return whether ``endpoint`` launches vLLM directly or via role_worker."""
-        return endpoint.backend == "vllm" or (
+        """Return whether ``endpoint`` launches vLLM/vLLM-Omni directly or via role_worker."""
+        return endpoint.backend in ("vllm", "vllm_omni") or (
             endpoint.backend == "role_worker" and (endpoint.runtime or "vllm") == "vllm"
         )
+
+    def _require_supported_endpoint(self, endpoint: EndpointConfig) -> None:
+        if not self.supports_endpoint(endpoint):
+            raise PluginPreflightError(
+                f"plugin 'vllm_video_compat' requires vLLM/vLLM-Omni backend/runtime, "
+                f"got backend={endpoint.backend!r} runtime={endpoint.runtime!r}"
+            )
 
     def preflight_check(
         self,
@@ -54,11 +61,7 @@ class VllmVideoCompatPlugin(EndpointPlugin):
     ) -> None:
         """Verify Python availability and compat shim presence."""
         del plugin_config
-        if not self.supports_endpoint(endpoint):
-            raise PluginPreflightError(
-                f"plugin 'vllm_video_compat' requires vLLM backend/runtime, "
-                f"got backend={endpoint.backend!r} runtime={endpoint.runtime!r}"
-            )
+        self._require_supported_endpoint(endpoint)
         if not (Path(VLLM_VIDEO_COMPAT_DIR) / "sitecustomize.py").is_file():
             raise PluginPreflightError(
                 f"missing vllm video compat shim under {VLLM_VIDEO_COMPAT_DIR}"
@@ -77,11 +80,7 @@ class VllmVideoCompatPlugin(EndpointPlugin):
     ) -> EndpointLaunchSpec:
         """Prepend compat directory and package root to endpoint ``PYTHONPATH``."""
         del plugin_config
-        if not self.supports_endpoint(endpoint):
-            raise PluginPreflightError(
-                f"plugin 'vllm_video_compat' requires vLLM backend/runtime, "
-                f"got backend={endpoint.backend!r} runtime={endpoint.runtime!r}"
-            )
+        self._require_supported_endpoint(endpoint)
         existing = [
             part
             for part in endpoint_spec.env.get("PYTHONPATH", "").split(os.pathsep)

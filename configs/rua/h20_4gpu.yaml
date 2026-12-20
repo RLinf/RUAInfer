@@ -11,13 +11,13 @@ endpoints:
   omni_planner:
     api: omni_stream
     backend: vllm_omni
-    model: Qwen/Qwen2.5-Omni-7B
+    model: Qwen/Qwen3-Omni-30B-A3B-Instruct
     host: 127.0.0.1
     port: 26794
-    gpus: [0, 1]
-    tp: 2
-    gpu_memory_utilization: 0.72
-    max_model_len: 16384
+    gpus: [0]
+    tp: 1
+    gpu_memory_utilization: 0.85
+    max_model_len: 32768
     max_num_seqs: 8
     dtype: bfloat16
     capabilities:
@@ -28,6 +28,7 @@ endpoints:
     args:
       trust_remote_code: true
       allowed_local_media_path: /dev/shm/ruainfer/media
+      ws_stream_path: /v1/video/chat/stream
     env:
       OMP_NUM_THREADS: "1"
       VLLM_WORKER_MULTIPROC_METHOD: spawn

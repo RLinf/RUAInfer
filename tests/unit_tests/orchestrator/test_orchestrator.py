@@ -681,3 +681,22 @@ def test_omni_stream_plan_manifest_and_discovery() -> None:
         assert handle.base_url == "http://127.0.0.1:26801/v1"
         assert handle.ws_url == "ws://127.0.0.1:26801/v1/realtime?duplex=1"
         assert client.openai_base_url("custom.omni") == "http://127.0.0.1:26801/v1"
+
+
+def test_vllm_omni_backend_shares_cli_and_ws_stream_path() -> None:
+    from ruainfer.core.config import ModelConfig
+    from ruainfer.core.roles import ModelRole
+    from ruainfer.engines.vllm_omni.backend import VllmOmniEngineBackend
+
+    backend = VllmOmniEngineBackend()
+    mc = ModelConfig(
+        role=ModelRole.PLANNER,
+        engine="vllm_omni",
+        model_id="Qwen/Qwen3-Omni-30B-A3B-Instruct",
+        host="127.0.0.1",
+        port=26801,
+        engine_args={"ws_stream_path": "v1/realtime?duplex=1"},
+    )
+    spec = backend.build_launch_spec(mc, python_executable=sys.executable)
+    assert "--omni" in spec.command
+    assert spec.metadata["ws_stream_path"] == "/v1/realtime?duplex=1"

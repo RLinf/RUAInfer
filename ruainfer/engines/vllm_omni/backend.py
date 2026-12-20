@@ -29,6 +29,10 @@ from ruainfer.engines.base import (
     _apply_mps_env,
 )
 from ruainfer.engines.registry import register_engine
+from ruainfer.engines.vllm_omni.cli import (
+    build_vllm_omni_serve_argv,
+    resolve_ws_stream_path,
+)
 
 
 @register_engine("vllm_omni")
@@ -87,36 +91,20 @@ class VllmOmniEngineBackend(EngineBackend):
             env["CUDA_VISIBLE_DEVICES"] = ",".join(str(g) for g in model.gpus)
         _apply_mps_env(env, model, hardware)
 
-        cmd: list[str] = [
-            py_bin,
-            "-m",
-            "vllm.entrypoints.cli.main",
-            "serve",
-            model.model_id,
-            "--omni",
-            "--host",
-            model.host,
-            "--port",
-            str(model.port),
-            "--tensor-parallel-size",
-            str(model.tensor_parallel_size),
-            "--dtype",
-            model.dtype,
-            "--gpu-memory-utilization",
-            str(model.gpu_memory_utilization),
-        ]
-        if model.max_model_len is not None:
-            cmd.extend(["--max-model-len", str(model.max_model_len)])
-        if model.max_num_seqs is not None:
-            cmd.extend(["--max-num-seqs", str(model.max_num_seqs)])
-        if deploy_cfg := args.get("deploy_config"):
-            cmd.extend(["--deploy-config", str(deploy_cfg)])
-        if args.get("trust_remote_code", True):
-            cmd.append("--trust-remote-code")
-        if media_path := args.get("allowed_local_media_path"):
-            cmd.extend(["--allowed-local-media-path", str(media_path)])
-        if args.get("enforce_eager", False):
-            cmd.append("--enforce-eager")
+        cmd = build_vllm_omni_serve_argv(
+            python=py_bin,
+            model=model.model_id,
+            host=model.host,
+            port=model.port,
+            tp=model.tensor_parallel_size,
+            dtype=model.dtype,
+            gpu_memory_utilization=model.gpu_memory_utilization,
+            max_model_len=model.max_model_len,
+            max_num_seqs=model.max_num_seqs,
+            args=args,
+        )
+        ws_stream_path = resolve_ws_stream_path(args)
+        deploy_cfg = args.get("deploy_config")
 
         return EngineLaunchSpec(
             engine=self.name,
@@ -131,7 +119,7 @@ class VllmOmniEngineBackend(EngineBackend):
             capabilities=list(model.capabilities),
             warnings=warnings,
             metadata={
-                "ws_stream_path": "/v1/video/chat/stream",
+                "ws_stream_path": ws_stream_path,
                 "deploy_config": deploy_cfg,
                 "tensor_parallel_size": model.tensor_parallel_size,
             },

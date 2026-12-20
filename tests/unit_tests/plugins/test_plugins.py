@@ -447,3 +447,35 @@ def test_vllm_video_compat_plugin_preflight_and_apply() -> None:
         cfg.endpoints["planner"],
         probe=RuntimeProbe(),
     )
+
+
+def test_vllm_video_compat_plugin_supports_vllm_omni() -> None:
+    """vllm_video_compat supports vllm_omni endpoints as well as vllm."""
+    import sys
+
+    from ruainfer.plugins.vllm_video_compat import VLLM_VIDEO_COMPAT_DIR
+
+    cfg = load_config_dict(
+        {
+            "name": "video-compat-omni",
+            "endpoints": {
+                "omni": {
+                    "api": "omni_stream",
+                    "backend": "vllm_omni",
+                    "model": "Qwen/Qwen3-Omni-30B-A3B-Instruct",
+                    "python": sys.executable,
+                    "port": 33716,
+                    "plugins": ["vllm_video_compat"],
+                }
+            },
+            "roles": {"planner": "omni"},
+        }
+    )
+    plan = build_deployment_plan(cfg)
+    spec = plan.endpoints["omni"]
+    assert spec.applied_plugins == ["vllm_video_compat"]
+    assert VLLM_VIDEO_COMPAT_DIR in spec.env["PYTHONPATH"]
+    get_plugin("vllm_video_compat").preflight_check(
+        cfg.endpoints["omni"],
+        probe=RuntimeProbe(),
+    )

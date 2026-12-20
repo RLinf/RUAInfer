@@ -35,6 +35,11 @@ from ruainfer.config.schema import (
     validate_port_assignments,
 )
 from ruainfer.core.errors import ConfigError
+from ruainfer.engines.vllm_omni.cli import (
+    OMNI_RESERVED_ARGS,
+    build_vllm_omni_serve_argv,
+    resolve_ws_stream_path,
+)
 from ruainfer.plugins.base import EndpointPlugin, PluginPreflightError, RuntimeProbe
 from ruainfer.plugins.registry import get_plugin
 
@@ -286,49 +291,24 @@ def _build_vllm_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
 
 def _build_vllm_omni_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
     args = ep.args
-    argv: list[str] = [
-        py_bin,
-        "-m",
-        "vllm.entrypoints.cli.main",
-        "serve",
-        ep.model,
-        "--omni",
-        "--host",
-        ep.host,
-        "--port",
-        str(port),
-        "--tensor-parallel-size",
-        str(ep.tp),
-        "--dtype",
-        ep.dtype,
-        "--gpu-memory-utilization",
-        str(ep.gpu_memory_utilization),
-    ]
-    if ep.dp > 1:
-        argv.extend(["--data-parallel-size", str(ep.dp)])
-    if ep.max_model_len is not None:
-        argv.extend(["--max-model-len", str(ep.max_model_len)])
-    if ep.max_num_seqs is not None:
-        argv.extend(["--max-num-seqs", str(ep.max_num_seqs)])
-    if ep.max_num_batched_tokens is not None:
-        argv.extend(["--max-num-batched-tokens", str(ep.max_num_batched_tokens)])
-    if deploy_cfg := args.get("deploy_config"):
-        argv.extend(["--deploy-config", str(deploy_cfg)])
-    if args.get("trust_remote_code", True):
-        argv.append("--trust-remote-code")
-    if media_path := args.get(
-        "allowed_local_media_path", _DEFAULT_ALLOWED_LOCAL_MEDIA_PATH
-    ):
-        argv.extend(["--allowed-local-media-path", str(media_path)])
-    if ep.enforce_eager or not ep.enable_cuda_graph:
-        argv.append("--enforce-eager")
+    argv = build_vllm_omni_serve_argv(
+        python=py_bin,
+        model=ep.model,
+        host=ep.host,
+        port=port,
+        tp=ep.tp,
+        dtype=ep.dtype,
+        gpu_memory_utilization=ep.gpu_memory_utilization,
+        dp=ep.dp,
+        max_model_len=ep.max_model_len,
+        max_num_seqs=ep.max_num_seqs,
+        max_num_batched_tokens=ep.max_num_batched_tokens,
+        enforce_eager=ep.enforce_eager or not ep.enable_cuda_graph,
+        default_allowed_local_media_path=_DEFAULT_ALLOWED_LOCAL_MEDIA_PATH,
+        args=args,
+    )
     skip_keys = (
-        {
-            "deploy_config",
-            "trust_remote_code",
-            "allowed_local_media_path",
-            "ws_stream_path",
-        }
+        OMNI_RESERVED_ARGS
         | _VLLM_COMPILATION_ARG_KEYS
         | _VLLM_SPECIAL_ARG_KEYS
     )
@@ -616,8 +596,7 @@ def build_deployment_plan(
         else:
             base_url = f"http://{_format_http_host(ep.host)}:{ep_port}"
             health_url = f"http://{_connectable_local_host(ep.host)}:{ep_port}/health"
-            raw_ws_path = str(ep.args.get("ws_stream_path") or "/v1/video/chat/stream").strip()
-            ws_path = raw_ws_path if raw_ws_path.startswith("/") else f"/{raw_ws_path}"
+            ws_path = resolve_ws_stream_path(ep.args)
             ws_url = (
                 f"ws://{_format_http_host(ep.host)}:{ep_port}{ws_path}"
                 if ep.backend == "vllm_omni"
