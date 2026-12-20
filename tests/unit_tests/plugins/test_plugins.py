@@ -71,6 +71,7 @@ def test_plugin_registry_builtins() -> None:
         "blackwell_megakernel",
         "hopper_fused",
         "molmo_point_ngram",
+        "vllm_video_compat",
     ]
     assert has_plugin("blackwell_megakernel")
     assert not has_plugin("nonexistent_plugin")
@@ -413,3 +414,36 @@ def test_runtime_probe_custom_python_exe_and_cuda_visible_devices(
         env={"CUDA_VISIBLE_DEVICES": "2"},
     )
     get_plugin("blackwell_megakernel").preflight_check(ep_gpu2, probe=gpu_probe)
+
+
+def test_vllm_video_compat_plugin_preflight_and_apply() -> None:
+    """vllm_video_compat prepends its sitecustomize shim dir onto PYTHONPATH."""
+    import sys
+
+    from ruainfer.plugins.vllm_video_compat import VLLM_VIDEO_COMPAT_DIR
+
+    cfg = load_config_dict(
+        {
+            "name": "video-compat",
+            "endpoints": {
+                "planner": {
+                    "backend": "vllm",
+                    "model": "Qwen/Qwen3-VL-4B-Instruct",
+                    "python": sys.executable,
+                    "port": 33715,
+                    "plugins": ["vllm_video_compat"],
+                }
+            },
+            "roles": {"planner": "planner"},
+        }
+    )
+    plan = build_deployment_plan(cfg)
+    spec = plan.endpoints["planner"]
+    assert spec.applied_plugins == ["vllm_video_compat"]
+    assert spec.env["PYTHONPATH"].split(":")[0].startswith(
+        VLLM_VIDEO_COMPAT_DIR
+    ) or VLLM_VIDEO_COMPAT_DIR in spec.env["PYTHONPATH"]
+    get_plugin("vllm_video_compat").preflight_check(
+        cfg.endpoints["planner"],
+        probe=RuntimeProbe(),
+    )
