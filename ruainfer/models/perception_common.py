@@ -241,3 +241,25 @@ def decode_bool_mask(
         )
     bits = np.unpackbits(np.frombuffer(raw, dtype=np.uint8), bitorder="little")
     return bits[: h * w].reshape((h, w)).astype(bool)
+
+
+def filter_and_cap_regions(
+    regions: list[dict[str, Any]],
+    *,
+    include_unknown: bool,
+    max_regions_per_frame: int,
+) -> list[dict[str, Any]]:
+    """Select one frame's matches. Zero disables the cap. Preserve ties in detector order."""
+    if include_unknown and not max_regions_per_frame:
+        return regions
+    kept = [
+        r for r in regions if include_unknown or r["label"]["category"] != "unknown"
+    ]
+    if 0 < max_regions_per_frame < len(kept):
+        kept.sort(
+            key=lambda r: (r["matching"]["cosine_margin"], r["score"]), reverse=True
+        )
+        kept = kept[:max_regions_per_frame]
+    return [
+        {**r, "label": {**r["label"], "region_id": f"r{i}"}} for i, r in enumerate(kept)
+    ]

@@ -178,6 +178,11 @@ def test_lento_presets_load_and_build_valid_plans(
             == "ruainfer.engines.kernels.sm90_hopper.worker_extension.HopperQwen38WorkerExtension"
         )
         assert qwen_spec.env["VLLM_H100_GDN_SPLITV"] == "1"
+        assert qwen_spec.get_cli_option("--mm-encoder-tp-mode") == "data"
+        fastseg_opts = cfg.endpoints["fastseg"].options
+        assert fastseg_opts["include_unknown"] is False
+        assert fastseg_opts["max_regions_per_frame"] == 12
+        assert fastseg_opts["reject_margin"] == 0.02
     else:
         assert plan.mps is None
 

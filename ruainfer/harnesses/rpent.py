@@ -49,34 +49,33 @@ def _restore_rpent_value(value: Any) -> Any:
     return value
 
 
-class _RpentJsonEncoder(json.JSONEncoder):
-    def default(self, obj: Any) -> Any:
-        if isinstance(obj, np.ndarray):
-            arr = np.ascontiguousarray(obj)
-            return {
-                "__ndarray__": base64.b64encode(arr.tobytes()).decode("ascii"),
-                "dtype": str(arr.dtype),
-                "shape": list(arr.shape),
-            }
-        if isinstance(obj, (bytes, bytearray, memoryview)):
-            return {
-                "__bytes__": True,
-                "data": base64.b64encode(bytes(obj)).decode("ascii"),
-            }
-        if isinstance(obj, np.generic):
-            item = obj.item()
-            return (
-                {"__npscalar__": item, "dtype": str(obj.dtype)}
-                if obj.dtype.kind in "biuf"
-                else item
-            )
-        return super().default(obj)
+def _json_default(obj: Any) -> Any:
+    if isinstance(obj, np.ndarray):
+        arr = np.ascontiguousarray(obj)
+        return {
+            "__ndarray__": base64.b64encode(arr.tobytes()).decode("ascii"),
+            "dtype": str(arr.dtype),
+            "shape": list(arr.shape),
+        }
+    if isinstance(obj, (bytes, bytearray, memoryview)):
+        return {
+            "__bytes__": True,
+            "data": base64.b64encode(bytes(obj)).decode("ascii"),
+        }
+    if isinstance(obj, np.generic):
+        item = obj.item()
+        return (
+            {"__npscalar__": item, "dtype": str(obj.dtype)}
+            if obj.dtype.kind in "biuf"
+            else item
+        )
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
 
 
 def _encode_rpent_response(obj: dict[str, Any], codec_ct: str) -> bytes:
     if codec_ct == MSGPACK_CONTENT_TYPE:
         return encode_payload(obj, MSGPACK_CONTENT_TYPE, shm_arena=None)
-    return json.dumps(obj, cls=_RpentJsonEncoder).encode("utf-8")
+    return json.dumps(obj, default=_json_default).encode("utf-8")
 
 
 def _mask_to_png_b64(mask: np.ndarray) -> str:
@@ -201,11 +200,17 @@ def attach_rpent_compat(gateway: Any) -> None:
             .strip()
             .lower()
         )
+        raw_body, body_err = req.read_validated_body()
+        if body_err is not None or raw_body is None:
+            err_status, err_msg = body_err or (400, "invalid request body")
+            err_body = _encode_rpent_response(
+                {"ok": False, "error": err_msg}, JSON_CONTENT_TYPE
+            )
+            req.send_response_bytes(err_status, JSON_CONTENT_TYPE, err_body, close=True)
+            return
+
         codec_ct = _CT_MAP.get(raw_ct)
         if codec_ct is None:
-            content_len, err = req.parse_content_length()
-            if err is None and content_len:
-                req.drain_body(content_len)
             err_body = _encode_rpent_response(
                 {"ok": False, "error": f"unsupported Content-Type: {raw_ct!r}"},
                 JSON_CONTENT_TYPE,
@@ -217,11 +222,6 @@ def attach_rpent_compat(gateway: Any) -> None:
             req.send_response_bytes(
                 status, raw_ct, _encode_rpent_response(obj, codec_ct), close=close
             )
-
-        raw_body, body_err = req.read_validated_body()
-        if body_err is not None or raw_body is None:
-            err_status, err_msg = body_err or (400, "invalid request body")
-            return send(err_status, {"ok": False, "error": err_msg}, close=True)
 
         try:
             payload = _restore_rpent_value(

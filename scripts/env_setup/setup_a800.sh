@@ -21,6 +21,7 @@ PYTHON_BASE="${PYTHON_BASE:-python3.12}"
 UV_BIN="${UV_BIN:-$(command -v uv)}"
 INDEX_URL="${INDEX_URL:-https://pypi.org/simple}"
 CUDA_HOME="${CUDA_HOME:-/usr/local/cuda-13.0}"
+REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 
 mkdir -p "$(dirname "$VENV_DIR")"
 "$UV_BIN" venv --python "$PYTHON_BASE" --allow-existing "$VENV_DIR"
@@ -43,7 +44,8 @@ mkdir -p "$(dirname "$VENV_DIR")"
     "httpx>=0.27" \
     "pytest>=8.0"
 
-"$UV_BIN" pip install --python "$VENV_DIR/bin/python" -e "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)" --no-deps
+"$REPO_ROOT/scripts/env_setup/apply_vllm_patches.sh" "$VENV_DIR/bin/python"
+"$UV_BIN" pip install --python "$VENV_DIR/bin/python" -e "$REPO_ROOT" --no-deps
 
 if [[ -d "${CUDA_HOME}/compat" ]]; then
     export LD_LIBRARY_PATH="${CUDA_HOME}/compat:${CUDA_HOME}/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

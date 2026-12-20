@@ -114,6 +114,7 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
     """HTTP handler for v3 manifest discovery, health, metrics, and admin shutdown."""
 
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return

@@ -19,7 +19,6 @@ from __future__ import annotations
 import inspect
 import json
 import os
-import socket
 import socketserver
 import threading
 import urllib.parse
@@ -79,14 +78,6 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
     """HTTP handler serving ``GET /health``, ``POST /rpc``, and ``POST /``."""
 
     protocol_version = "HTTP/1.1"
-    disable_nagle_algorithm = True
-
-    def setup(self) -> None:
-        self.disable_nagle_algorithm = getattr(self.request, "family", None) in (
-            socket.AF_INET,
-            socket.AF_INET6,
-        )
-        super().setup()
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -117,36 +108,18 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
         """Write an HTTP response body with optional ``Connection: close``."""
         self._send_bytes(status, content_type, body, close=close)
 
-    def drain_body(self, remaining: int, *, max_bytes: int = 16 * 1024 * 1024) -> None:
-        """Discard up to *max_bytes* of unread request body to avoid TCP RST."""
-        left = min(max(remaining, 0), max_bytes)
-        while left > 0:
-            chunk = self.rfile.read(min(left, 65536))
-            if not chunk:
-                break
-            left -= len(chunk)
-
-    def parse_content_length(self) -> tuple[int | None, tuple[int, str] | None]:
-        """Validate ``Transfer-Encoding`` and ``Content-Length`` headers."""
-        te = (self.headers.get("Transfer-Encoding") or "").lower()
-        if "chunked" in te:
+    def read_validated_body(self) -> tuple[bytes | None, tuple[int, str] | None]:
+        """Validate headers and read the HTTP request body (rejects chunked/oversized)."""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
             return None, (400, "Transfer-Encoding: chunked is not supported")
-        raw_len = self.headers.get("Content-Length", "0")
         try:
-            content_length = int(raw_len)
+            content_length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return None, (400, "invalid Content-Length header")
         if content_length < 0:
             return None, (400, "invalid Content-Length header")
         if content_length > MAX_BODY_BYTES:
             return None, (413, f"request exceeds max size {MAX_BODY_BYTES}")
-        return content_length, None
-
-    def read_validated_body(self) -> tuple[bytes | None, tuple[int, str] | None]:
-        """Read and return a size-validated HTTP request body."""
-        content_length, err = self.parse_content_length()
-        if err is not None or content_length is None:
-            return None, err
         return (self.rfile.read(content_length) if content_length > 0 else b""), None
 
     def _send_error_payload(
@@ -349,6 +322,10 @@ class _BaseRpcHttpServer:
         return payload
 
 
+class _TcpRpcHttpRequestHandler(_RpcHttpRequestHandler):
+    disable_nagle_algorithm = True
+
+
 class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
     allow_reuse_address = True
     daemon_threads = True
@@ -371,7 +348,7 @@ class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
         self.shm_reader = shm_reader
         self.shm_arena = shm_arena
         self.health_callback = health_callback
-        super().__init__(server_address, _RpcHttpRequestHandler)
+        super().__init__(server_address, _TcpRpcHttpRequestHandler)
 
 
 if hasattr(socketserver, "UnixStreamServer"):

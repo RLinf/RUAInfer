@@ -39,7 +39,7 @@ from ruainfer.harnesses.rpent import _RPENT_MSGPACK_CT
 from ruainfer.media.image_io import encode_png_stdlib
 from ruainfer.orchestrator.launcher import StackLauncher
 from ruainfer.utils.rpc.codec import JSON_CONTENT_TYPE, decode_payload
-from ruainfer.utils.rpc.rpc import MAX_BODY_BYTES, _RpcHttpRequestHandler
+from ruainfer.utils.rpc.rpc import MAX_BODY_BYTES
 
 
 class _FakeGrounderAdapter:
@@ -186,7 +186,6 @@ def test_normalize_harness_validation() -> None:
 
 
 def test_grounder_compat_msgpack_and_3key_json_roundtrip() -> None:
-    assert _RpcHttpRequestHandler.disable_nagle_algorithm is True
     gw = GrounderGateway(_FakeGrounderAdapter(), enable_shm_responses=False)
     attach_harness(gw, "rpent")
     img = np.zeros((10, 20, 3), dtype=np.uint8)
