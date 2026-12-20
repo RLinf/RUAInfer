@@ -58,14 +58,14 @@
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
 
-旧版 ``POST /call`` 兼容模式（ ``--harness rpent`` ，对接 ``RLinf/RPent#479`` ）：
+RPent ``POST /call`` 兼容模式（ ``--harness rpent`` ），可将 RUAInfer 暴露的 HTTP URL 直接填到 RPent 侧：
 
 .. code-block:: bash
 
-   # 1. 启动 RUAInfer（仅按角色暴露端口，可用 `ruainfer status` 查看端口）
+   # 1. 启动 RUAInfer（可通过 `ruainfer status` 查看各角色暴露的 HTTP URL）
    ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
 
-   # 2. 在 RPent 侧启动命令中，把上述角色端口传给 RPent 自己的参数（非 RUAInfer 参数）
+   # 2. 将暴露的 HTTP URL 直接传给 RPent
    rpent --robot libero --planner flash \
      --molmo-endpoint http://127.0.0.1:<grounder_port> \
      --sam3-endpoint http://127.0.0.1:<segmenter_port>

@@ -58,14 +58,14 @@ Connecting RPent
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
 
-Legacy ``POST /call`` compatibility (``--harness rpent``, targeting ``RLinf/RPent#479``):
+RPent ``POST /call`` compatibility mode (``--harness rpent``) — pass RUAInfer's exposed HTTP URLs directly to RPent:
 
 .. code-block:: bash
 
-   # 1. Start RUAInfer (serves role ports only; check ports via `ruainfer status`)
+   # 1. Start RUAInfer (inspect bound HTTP URLs via `ruainfer status`)
    ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
 
-   # 2. Run RPent and pass those role URLs to RPent's own client flags
+   # 2. Pass the exposed HTTP URLs directly to RPent
    rpent --robot libero --planner flash \
      --molmo-endpoint http://127.0.0.1:<grounder_port> \
      --sam3-endpoint http://127.0.0.1:<segmenter_port>
