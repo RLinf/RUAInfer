@@ -41,12 +41,6 @@
 从 RPent 接入
 ~~~~~~~~~~~~~~~
 
-在 ``ruainfer serve`` 中传入 ``--harness rpent`` ，可在不改变原生 ``POST /rpc`` 的前提下按需挂载 ``POST /call`` 兼容胶水层：
-
-.. code-block:: bash
-
-   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
-
 .. code-block:: bash
 
    # 模式 1：通过 GET /v1/ruainfer/manifest 自动发现所有角色
@@ -63,6 +57,17 @@
    rpent --robot libero --planner stateless \
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
+
+旧版 ``POST /call`` 兼容模式（ ``--harness rpent`` ，对接 ``RLinf/RPent#479`` ）：
+
+.. code-block:: bash
+
+   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
+
+   # 使用 RPent 现有单服务地址参数直连（不走 /dev/shm，仅 msgpack / JSON）
+   rpent --robot libero --planner flash \
+     --molmo-endpoint http://127.0.0.1:<grounder_port> \
+     --sam3-endpoint http://127.0.0.1:<segmenter_port>
 
 独立 Python 客户端 SDK（ ``ruainfer.connect()`` ）
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

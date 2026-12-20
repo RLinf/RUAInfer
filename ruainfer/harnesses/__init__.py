@@ -12,14 +12,47 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Opt-in external protocol compatibility harnesses for RUAInfer."""
+"""Opt-in compatibility harness registry."""
 
 from __future__ import annotations
 
-from ruainfer.harnesses.registry import (
-    SUPPORTED_HARNESSES,
-    attach_harness,
-    normalize_harness,
-)
+from collections.abc import Callable
+from typing import Any
 
-__all__ = ["SUPPORTED_HARNESSES", "attach_harness", "normalize_harness"]
+from ruainfer.core.errors import ConfigError
+
+
+def _attach_rpent(gateway: Any) -> None:
+    from ruainfer.harnesses.rpent import attach_rpent_compat
+
+    attach_rpent_compat(gateway)
+
+
+_HARNESS_ATTACHERS: dict[str, Callable[[Any], None]] = {
+    "rpent": _attach_rpent,
+}
+SUPPORTED_HARNESSES: tuple[str, ...] = tuple(_HARNESS_ATTACHERS)
+
+
+def normalize_harness(harness: str | None) -> str | None:
+    """Validate and normalize an optional ``--harness`` name."""
+    cleaned = harness.strip().lower() if harness else ""
+    if cleaned and cleaned not in _HARNESS_ATTACHERS:
+        raise ConfigError(
+            f"unsupported harness {harness!r}; supported: {SUPPORTED_HARNESSES}"
+        )
+    return cleaned or None
+
+
+def attach_harness(gateway: Any, harness: str | None) -> None:
+    """Attach an optional additive compatibility harness to ``gateway``."""
+    name = normalize_harness(harness)
+    if name is not None:
+        _HARNESS_ATTACHERS[name](gateway)
+
+
+__all__ = [
+    "SUPPORTED_HARNESSES",
+    "attach_harness",
+    "normalize_harness",
+]

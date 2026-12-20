@@ -19,6 +19,7 @@ from __future__ import annotations
 import inspect
 import json
 import os
+import socket
 import socketserver
 import threading
 import urllib.parse
@@ -78,6 +79,14 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
     """HTTP handler serving ``GET /health``, ``POST /rpc``, and ``POST /``."""
 
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
+
+    def setup(self) -> None:
+        self.disable_nagle_algorithm = getattr(self.request, "family", None) in (
+            socket.AF_INET,
+            socket.AF_INET6,
+        )
+        super().setup()
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -87,15 +96,58 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
             return "unix"
         return str(self.client_address[0])
 
-    def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+    def _send_bytes(
+        self, status: int, content_type: str, body: bytes, *, close: bool = False
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if close:
+            self.send_header("Connection", "close")
+            self.close_connection = True
         self.end_headers()
         try:
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
+            self.close_connection = True
+
+    def send_response_bytes(
+        self, status: int, content_type: str, body: bytes, *, close: bool = False
+    ) -> None:
+        """Write an HTTP response body with optional ``Connection: close``."""
+        self._send_bytes(status, content_type, body, close=close)
+
+    def drain_body(self, remaining: int, *, max_bytes: int = 16 * 1024 * 1024) -> None:
+        """Discard up to *max_bytes* of unread request body to avoid TCP RST."""
+        left = min(max(remaining, 0), max_bytes)
+        while left > 0:
+            chunk = self.rfile.read(min(left, 65536))
+            if not chunk:
+                break
+            left -= len(chunk)
+
+    def parse_content_length(self) -> tuple[int | None, tuple[int, str] | None]:
+        """Validate ``Transfer-Encoding`` and ``Content-Length`` headers."""
+        te = (self.headers.get("Transfer-Encoding") or "").lower()
+        if "chunked" in te:
+            return None, (400, "Transfer-Encoding: chunked is not supported")
+        raw_len = self.headers.get("Content-Length", "0")
+        try:
+            content_length = int(raw_len)
+        except ValueError:
+            return None, (400, "invalid Content-Length header")
+        if content_length < 0:
+            return None, (400, "invalid Content-Length header")
+        if content_length > MAX_BODY_BYTES:
+            return None, (413, f"request exceeds max size {MAX_BODY_BYTES}")
+        return content_length, None
+
+    def read_validated_body(self) -> tuple[bytes | None, tuple[int, str] | None]:
+        """Read and return a size-validated HTTP request body."""
+        content_length, err = self.parse_content_length()
+        if err is not None or content_length is None:
+            return None, err
+        return (self.rfile.read(content_length) if content_length > 0 else b""), None
 
     def _send_error_payload(
         self,
@@ -162,26 +214,27 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
             self.headers.get("Accept"), default=req_ctype
         )
 
-        try:
-            content_length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            self._send_error_payload(
-                400,
+        raw_body, body_err = self.read_validated_body()
+        if body_err is not None or raw_body is None:
+            err_status, err_msg = body_err or (400, "invalid request body")
+            self.close_connection = True
+            self._send_bytes(
+                err_status,
                 resp_ctype,
-                code="bad_request",
-                message="invalid Content-Length header",
+                encode_payload(
+                    {
+                        "error": {
+                            "code": "payload_too_large"
+                            if err_status == 413
+                            else "bad_request",
+                            "message": err_msg,
+                        }
+                    },
+                    resp_ctype,
+                ),
+                close=True,
             )
             return
-        if content_length < 0 or content_length > MAX_BODY_BYTES:
-            self._send_error_payload(
-                413,
-                resp_ctype,
-                code="payload_too_large",
-                message=f"request exceeds max size {MAX_BODY_BYTES}",
-            )
-            return
-
-        raw_body = self.rfile.read(content_length) if content_length > 0 else b""
         try:
             request = decode_payload(raw_body, req_ctype, shm_reader=server.shm_reader)
         except CodecError as exc:

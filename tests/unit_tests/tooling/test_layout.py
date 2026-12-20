@@ -50,14 +50,11 @@ def test_layout_detects_violations(tmp_path: Path) -> None:
 
 
 def test_layout_allows_compat_strings_only_in_harness_module(tmp_path: Path) -> None:
-    rpent_dir = tmp_path / "ruainfer" / "harnesses" / "rpent"
-    rpent_dir.mkdir(parents=True)
+    harnesses_dir = tmp_path / "ruainfer" / "harnesses"
+    harnesses_dir.mkdir(parents=True)
     (tmp_path / "ruainfer" / "__init__.py").write_text(HEADER, encoding="utf-8")
-    (tmp_path / "ruainfer" / "harnesses" / "__init__.py").write_text(
-        HEADER, encoding="utf-8"
-    )
-    (rpent_dir / "__init__.py").write_text(HEADER, encoding="utf-8")
-    compat_file = rpent_dir / "adapter.py"
+    (harnesses_dir / "__init__.py").write_text(HEADER, encoding="utf-8")
+    compat_file = harnesses_dir / "rpent.py"
     compat_file.write_text(
         HEADER
         + "METHODS = ('molmo.ground', 'sam3.segment', 'fast_perception.perceive')\n",

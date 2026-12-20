@@ -30,11 +30,12 @@ HEAVY_GPU_ROOTS = frozenset({"torch", "vllm", "sglang"})
 LEGACY_RPC_PREFIXES = ("molmo.", "fast_perception.", "sam3.")
 # Opt-in compatibility harness modules permitted to declare external RPC method names.
 # Forbidden imports (rpent/robots) and lazy GPU import rules still apply everywhere.
-COMPAT_HARNESS_MODULES = frozenset({("ruainfer", "harnesses", "rpent", "adapter.py")})
+COMPAT_HARNESS_MODULES = frozenset({("ruainfer", "harnesses", "rpent.py")})
 FORBIDDEN_INTERNAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"/home/[A-Za-z0-9._-]+/"),
     re.compile(r"/Users/[A-Za-z0-9._-]+/"),
     re.compile(r"/mnt/(?:nvme|public)/"),
+    re.compile(r"\bnicsefc\b"),
 )
 _INTERNAL_SCAN_SUFFIXES = frozenset(
     {".py", ".sh", ".yaml", ".yml", ".json", ".rst", ".md", ".toml"}

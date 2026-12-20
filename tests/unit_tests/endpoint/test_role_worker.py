@@ -158,3 +158,21 @@ def test_role_worker_parser_accepts_harness_flag() -> None:
         parser.parse_args(["--endpoint", "molmo", "--harness", "rpent"]).harness
         == "rpent"
     )
+
+
+def test_role_worker_validates_harness_before_load(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from ruainfer.core.errors import ConfigError
+    from ruainfer.endpoint import role_worker
+
+    called = {"load": False}
+
+    def _fail_if_called(*_a: object, **_kw: object) -> None:
+        called["load"] = True
+        raise AssertionError("adapter should not load on invalid --harness")
+
+    monkeypatch.setattr(role_worker, "resolve_endpoint_model_config", _fail_if_called)
+    with pytest.raises(ConfigError, match="unsupported harness"):
+        role_worker.main(["--endpoint", "molmo", "--harness", "bogus"])
+    assert called["load"] is False

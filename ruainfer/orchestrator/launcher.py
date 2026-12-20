@@ -414,6 +414,10 @@ class StackLauncher:
         self.output_dir = Path(output_dir) if output_dir is not None else None
         self.state_dir = Path(state_dir) if state_dir is not None else None
         self.persist_state = persist_state
+        if harness is not None:
+            from ruainfer.harnesses import normalize_harness
+
+            harness = normalize_harness(harness)
         self.harness = harness
         self.run_preflight = run_preflight
         self.probe = probe
@@ -468,6 +472,10 @@ class StackLauncher:
             run_preflight=do_preflight,
             probe=self.probe,
         )
+        if self.harness:
+            for ep_spec in plan.endpoints.values():
+                if ep_spec.backend == "role_worker" and "--harness" not in ep_spec.argv:
+                    ep_spec.argv.extend(["--harness", self.harness])
         self._plan = plan
         self._manifest = manifest_from_deployment_plan(plan)
         return plan
@@ -586,11 +594,8 @@ class StackLauncher:
         for ep_name, ep_spec in plan.endpoints.items():
             Path(ep_spec.log_file).parent.mkdir(parents=True, exist_ok=True)
             cmd = list(ep_spec.argv)
-            if ep_spec.backend == "role_worker":
-                if "--parent-watch" not in cmd:
-                    cmd.append("--parent-watch")
-                if self.harness and "--harness" not in cmd:
-                    cmd.extend(["--harness", self.harness])
+            if ep_spec.backend == "role_worker" and "--parent-watch" not in cmd:
+                cmd.append("--parent-watch")
             self.supervisor.add(
                 ProcessSpec(
                     name=ep_name,

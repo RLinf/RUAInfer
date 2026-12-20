@@ -41,12 +41,6 @@ Launch all four built-in roles (``planner``, ``observer``, ``grounder``, ``segme
 Connecting RPent
 ~~~~~~~~~~~~~~~~~~
 
-Pass ``--harness rpent`` to ``ruainfer serve`` to mount the optional additive ``POST /call`` compatibility glue alongside native ``POST /rpc``:
-
-.. code-block:: bash
-
-   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
-
 .. code-block:: bash
 
    # Mode 1: Auto-discover all roles via GET /v1/ruainfer/manifest
@@ -63,6 +57,17 @@ Pass ``--harness rpent`` to ``ruainfer serve`` to mount the optional additive ``
    rpent --robot libero --planner stateless \
      --ruainfer-url http://127.0.0.1:8080 \
      --observer-url http://127.0.0.1:18001/v1
+
+Legacy ``POST /call`` compatibility (``--harness rpent``, targeting ``RLinf/RPent#479``):
+
+.. code-block:: bash
+
+   ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
+
+   # Connect RPent directly using its existing per-service endpoint flags
+   rpent --robot libero --planner flash \
+     --molmo-endpoint http://127.0.0.1:<grounder_port> \
+     --sam3-endpoint http://127.0.0.1:<segmenter_port>
 
 Standalone Python SDK (``ruainfer.connect()``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
