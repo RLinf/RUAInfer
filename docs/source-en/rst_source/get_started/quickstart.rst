@@ -62,9 +62,10 @@ Legacy ``POST /call`` compatibility (``--harness rpent``, targeting ``RLinf/RPen
 
 .. code-block:: bash
 
+   # 1. Start RUAInfer (serves role ports only; check ports via `ruainfer status`)
    ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
 
-   # Connect RPent directly using its existing per-service endpoint flags
+   # 2. Run RPent and pass those role URLs to RPent's own client flags
    rpent --robot libero --planner flash \
      --molmo-endpoint http://127.0.0.1:<grounder_port> \
      --sam3-endpoint http://127.0.0.1:<segmenter_port>

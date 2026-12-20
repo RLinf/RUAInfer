@@ -62,9 +62,10 @@
 
 .. code-block:: bash
 
+   # 1. 启动 RUAInfer（仅按角色暴露端口，可用 `ruainfer status` 查看端口）
    ruainfer serve --harness rpent --config configs/lento/b300_1gpu.yaml
 
-   # 使用 RPent 现有单服务地址参数直连（不走 /dev/shm，仅 msgpack / JSON）
+   # 2. 在 RPent 侧启动命令中，把上述角色端口传给 RPent 自己的参数（非 RUAInfer 参数）
    rpent --robot libero --planner flash \
      --molmo-endpoint http://127.0.0.1:<grounder_port> \
      --sam3-endpoint http://127.0.0.1:<segmenter_port>

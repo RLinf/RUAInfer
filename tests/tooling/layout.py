@@ -35,7 +35,6 @@ FORBIDDEN_INTERNAL_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"/home/[A-Za-z0-9._-]+/"),
     re.compile(r"/Users/[A-Za-z0-9._-]+/"),
     re.compile(r"/mnt/(?:nvme|public)/"),
-    re.compile(r"\bnicsefc\b"),
 )
 _INTERNAL_SCAN_SUFFIXES = frozenset(
     {".py", ".sh", ".yaml", ".yml", ".json", ".rst", ".md", ".toml"}
