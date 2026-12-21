@@ -251,8 +251,7 @@ def test_h20_presets_and_vllm_omni_ws_url() -> None:
         == "ws://127.0.0.1:26794/v1/video/chat/stream"
     )
     assert (
-        rua_plan.roles["planner"].ws_url
-        == "ws://127.0.0.1:26794/v1/video/chat/stream"
+        rua_plan.roles["planner"].ws_url == "ws://127.0.0.1:26794/v1/video/chat/stream"
     )
     assert "--omni" in rua_plan.endpoints["omni_planner"].argv
 

@@ -440,9 +440,10 @@ def test_vllm_video_compat_plugin_preflight_and_apply() -> None:
     plan = build_deployment_plan(cfg)
     spec = plan.endpoints["planner"]
     assert spec.applied_plugins == ["vllm_video_compat"]
-    assert spec.env["PYTHONPATH"].split(":")[0].startswith(
-        VLLM_VIDEO_COMPAT_DIR
-    ) or VLLM_VIDEO_COMPAT_DIR in spec.env["PYTHONPATH"]
+    assert (
+        spec.env["PYTHONPATH"].split(":")[0].startswith(VLLM_VIDEO_COMPAT_DIR)
+        or VLLM_VIDEO_COMPAT_DIR in spec.env["PYTHONPATH"]
+    )
     get_plugin("vllm_video_compat").preflight_check(
         cfg.endpoints["planner"],
         probe=RuntimeProbe(),

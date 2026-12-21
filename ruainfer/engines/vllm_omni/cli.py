@@ -87,7 +87,9 @@ def build_vllm_omni_serve_argv(
         argv.extend(["--deploy-config", str(deploy_cfg)])
     if opts.get("trust_remote_code", True):
         argv.append("--trust-remote-code")
-    if media_path := opts.get("allowed_local_media_path", default_allowed_local_media_path):
+    if media_path := opts.get(
+        "allowed_local_media_path", default_allowed_local_media_path
+    ):
         argv.extend(["--allowed-local-media-path", str(media_path)])
     if enforce_eager or opts.get("enforce_eager", False):
         argv.append("--enforce-eager")

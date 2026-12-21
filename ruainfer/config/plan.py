@@ -307,11 +307,7 @@ def _build_vllm_omni_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[st
         default_allowed_local_media_path=_DEFAULT_ALLOWED_LOCAL_MEDIA_PATH,
         args=args,
     )
-    skip_keys = (
-        OMNI_RESERVED_ARGS
-        | _VLLM_COMPILATION_ARG_KEYS
-        | _VLLM_SPECIAL_ARG_KEYS
-    )
+    skip_keys = OMNI_RESERVED_ARGS | _VLLM_COMPILATION_ARG_KEYS | _VLLM_SPECIAL_ARG_KEYS
     _append_passthrough_args(argv, args, skip_keys=skip_keys)
     return argv
 
