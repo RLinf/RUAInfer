@@ -174,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--unix-socket", type=str, default=None)
     parser.add_argument("--config", type=Path, default=None)
     parser.add_argument("--parent-watch", action="store_true")
+    parser.add_argument("--harness", type=str, default=None)
     return parser
 
 
@@ -221,6 +222,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args, _unknown = parser.parse_known_args(list(argv) if argv is not None else None)
 
+    harness: str | None = None
+    if args.harness:
+        from ruainfer.harnesses import normalize_harness
+
+        harness = normalize_harness(args.harness)
+
     model_cfg = resolve_endpoint_model_config(args)
     # Initialize default /dev/shm media store so zero-copy mmap refs resolve cleanly.
     get_default_shm_store()
@@ -228,6 +235,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     adapter = create_adapter(model_cfg)
     adapter.load()
     gateway = create_gateway(adapter)
+    if harness:
+        from ruainfer.harnesses import attach_harness
+
+        attach_harness(gateway, harness)
     stop_event = threading.Event()
 
     def _request_stop(*_: Any) -> None:

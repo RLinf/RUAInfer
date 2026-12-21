@@ -90,7 +90,10 @@ class SegmenterGateway(RpcRoleGateway):
         normalized_inputs: list[dict[str, Any]] = []
         camera_order: list[str] = []
         for idx, frame in enumerate(frames):
-            cam_id = str(frame.get("camera_id") or frame.get("camera") or f"cam_{idx}")
+            raw_cam = frame.get("camera_id")
+            if raw_cam is None:
+                raw_cam = frame.get("camera")
+            cam_id = f"cam_{idx}" if raw_cam is None else str(raw_cam)
             camera_order.append(cam_id)
             raw_img = frame.get("image", frame.get("rgb", frame.get("rgb_png_b64")))
             f_ref = frame.get("frame_ref")

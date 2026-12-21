@@ -48,6 +48,7 @@ _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 RpcHandler = Callable[..., Any]
 GetHandler = Callable[[], tuple[int, dict[str, Any]]]
+PostRouteHandler = Callable[[Any], None]
 
 
 def is_same_host_url(url: str) -> bool:
@@ -86,15 +87,40 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
             return "unix"
         return str(self.client_address[0])
 
-    def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
+    def _send_bytes(
+        self, status: int, content_type: str, body: bytes, *, close: bool = False
+    ) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        if close:
+            self.send_header("Connection", "close")
+            self.close_connection = True
         self.end_headers()
         try:
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
-            pass
+        except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
+            self.close_connection = True
+
+    def send_response_bytes(
+        self, status: int, content_type: str, body: bytes, *, close: bool = False
+    ) -> None:
+        """Write an HTTP response body with optional ``Connection: close``."""
+        self._send_bytes(status, content_type, body, close=close)
+
+    def read_validated_body(self) -> tuple[bytes | None, tuple[int, str] | None]:
+        """Validate headers and read the HTTP request body (rejects chunked/oversized)."""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            return None, (400, "Transfer-Encoding: chunked is not supported")
+        try:
+            content_length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            return None, (400, "invalid Content-Length header")
+        if content_length < 0:
+            return None, (400, "invalid Content-Length header")
+        if content_length > MAX_BODY_BYTES:
+            return None, (413, f"request exceeds max size {MAX_BODY_BYTES}")
+        return (self.rfile.read(content_length) if content_length > 0 else b""), None
 
     def _send_error_payload(
         self,
@@ -134,6 +160,9 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         path = urllib.parse.urlsplit(self.path).path
         server: _BaseRpcHttpServer = self.server  # type: ignore[assignment]
+        if (post_route := server.post_routes.get(path)) is not None:
+            post_route(self)
+            return
         if path not in {"/rpc", "/"}:
             self._send_error_payload(
                 404,
@@ -158,26 +187,27 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
             self.headers.get("Accept"), default=req_ctype
         )
 
-        try:
-            content_length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
-            self._send_error_payload(
-                400,
+        raw_body, body_err = self.read_validated_body()
+        if body_err is not None or raw_body is None:
+            err_status, err_msg = body_err or (400, "invalid request body")
+            self.close_connection = True
+            self._send_bytes(
+                err_status,
                 resp_ctype,
-                code="bad_request",
-                message="invalid Content-Length header",
+                encode_payload(
+                    {
+                        "error": {
+                            "code": "payload_too_large"
+                            if err_status == 413
+                            else "bad_request",
+                            "message": err_msg,
+                        }
+                    },
+                    resp_ctype,
+                ),
+                close=True,
             )
             return
-        if content_length < 0 or content_length > MAX_BODY_BYTES:
-            self._send_error_payload(
-                413,
-                resp_ctype,
-                code="payload_too_large",
-                message=f"request exceeds max size {MAX_BODY_BYTES}",
-            )
-            return
-
-        raw_body = self.rfile.read(content_length) if content_length > 0 else b""
         try:
             request = decode_payload(raw_body, req_ctype, shm_reader=server.shm_reader)
         except CodecError as exc:
@@ -275,6 +305,7 @@ class _BaseRpcHttpServer:
     role: str
     handlers: dict[str, RpcHandler]
     get_routes: dict[str, GetHandler]
+    post_routes: dict[str, PostRouteHandler]
     shm_reader: ShmReaderCache
     shm_arena: ShmArena | None
     health_callback: Callable[[], dict[str, Any]] | None
@@ -308,8 +339,10 @@ class _TcpRpcServer(ThreadingHTTPServer, _BaseRpcHttpServer):
         shm_reader: ShmReaderCache,
         shm_arena: ShmArena | None,
         health_callback: Callable[[], dict[str, Any]] | None,
+        post_routes: dict[str, PostRouteHandler] | None = None,
     ) -> None:
         self.role = role
+        self.post_routes = post_routes if post_routes is not None else {}
         self.handlers = handlers
         self.get_routes = get_routes
         self.shm_reader = shm_reader
@@ -338,8 +371,10 @@ if hasattr(socketserver, "UnixStreamServer"):
             shm_reader: ShmReaderCache,
             shm_arena: ShmArena | None,
             health_callback: Callable[[], dict[str, Any]] | None,
+            post_routes: dict[str, PostRouteHandler] | None = None,
         ) -> None:
             self.role = role
+            self.post_routes = post_routes if post_routes is not None else {}
             self.handlers = handlers
             self.get_routes = get_routes
             self.shm_reader = shm_reader
@@ -370,6 +405,7 @@ class RpcServer:
         self.unix_socket = str(unix_socket) if unix_socket is not None else None
         self._handlers: dict[str, RpcHandler] = {}
         self._get_routes: dict[str, GetHandler] = {}
+        self._post_routes: dict[str, PostRouteHandler] = {}
         self._shm_reader = ShmReaderCache()
         self._shm_arena = ShmArena() if enable_shm_responses else None
         self._health_callback = health_callback
@@ -388,6 +424,10 @@ class RpcServer:
     def register_get(self, path: str, handler: GetHandler) -> None:
         """Register an additional HTTP GET JSON route."""
         self._get_routes[path] = handler
+
+    def register_post_route(self, path: str, handler: PostRouteHandler) -> None:
+        """Register an additive custom HTTP POST route handler."""
+        self._post_routes[path] = handler
 
     @property
     def url(self) -> str:
@@ -418,6 +458,7 @@ class RpcServer:
                 self._shm_reader,
                 self._shm_arena,
                 self._health_callback,
+                self._post_routes,
             )
         else:
             self._httpd = _TcpRpcServer(
@@ -428,6 +469,7 @@ class RpcServer:
                 self._shm_reader,
                 self._shm_arena,
                 self._health_callback,
+                self._post_routes,
             )
             self.port = int(self._httpd.server_address[1])
         self._thread = threading.Thread(
