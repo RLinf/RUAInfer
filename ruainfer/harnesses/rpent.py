@@ -40,11 +40,6 @@ _CT_MAP = {
 }
 
 
-# ---------------------------------------------------------------------------
-# 1. Public entry point
-# ---------------------------------------------------------------------------
-
-
 def attach_rpent_compat(gateway: Any) -> None:
     """Attach additive RPent ``POST /call`` route (msgpack/JSON only, no SHM)."""
     methods = _build_methods(gateway)
@@ -53,11 +48,6 @@ def attach_rpent_compat(gateway: Any) -> None:
     gateway.server.register_post_route(
         "/call", functools.partial(_handle_call, methods=methods)
     )
-
-
-# ---------------------------------------------------------------------------
-# 2. HTTP POST /call request -> dispatch -> response pipeline
-# ---------------------------------------------------------------------------
 
 
 def _handle_call(req: Any, *, methods: dict[str, Callable[..., Any]]) -> None:
@@ -126,11 +116,6 @@ def _handle_call(req: Any, *, methods: dict[str, Callable[..., Any]]) -> None:
     send(200, {"ok": True, "result": result})
 
 
-# ---------------------------------------------------------------------------
-# 3. Role/adapter method mapping
-# ---------------------------------------------------------------------------
-
-
 def _build_methods(gateway: Any) -> dict[str, Callable[..., Any]]:
     from ruainfer.gateways.grounder import GrounderGateway
     from ruainfer.gateways.segmenter import SegmenterGateway
@@ -151,11 +136,6 @@ def _build_methods(gateway: Any) -> dict[str, Callable[..., Any]]:
                 )
             }
     return {}
-
-
-# ---------------------------------------------------------------------------
-# 4. Per-method adapters (RPent params/returns <-> RUAInfer gateway)
-# ---------------------------------------------------------------------------
 
 
 def _molmo_ground(
@@ -245,11 +225,6 @@ def _fast_perception_perceive(
         raise ValueError("frames must be a list of mappings")
     res = gateway.perceive(observation_id, frames)
     return {k: v for k, v in res.items() if k != "masks"}
-
-
-# ---------------------------------------------------------------------------
-# 5. Wire codec & image helpers
-# ---------------------------------------------------------------------------
 
 
 def _decode_rpent_payload(raw_body: bytes, codec_ct: str) -> Any:
