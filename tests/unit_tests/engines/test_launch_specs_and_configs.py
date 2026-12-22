@@ -26,7 +26,7 @@ import pytest
 from benchmarks.e2e.summarize_e2e import summarize_e2e_dir
 from benchmarks.inference.summarize_results import collect_inference_summaries
 from ruainfer.config import build_deployment_plan, load_config
-from ruainfer.core.config import ModelConfig, SpeculativeConfig
+from ruainfer.core.config import ModelConfig, QuantizationConfig, SpeculativeConfig
 from ruainfer.core.errors import ConfigError
 from ruainfer.core.roles import ModelRole
 from ruainfer.engines import get_engine
@@ -54,6 +54,43 @@ def test_lento_yaml_presets_and_deployment_plans() -> None:
         assert "ruainfer.endpoint.role_worker" in plan.endpoints["fastseg"].argv
 
 
+def test_sglang_h100_dflash2_preset_and_launch_flags() -> None:
+    """SGLang 0.5.22 DFlash2 H100 preset plans cleanly with verified CLI/env flags."""
+    cfg_path = LENTO_DIR / "h100_8gpu_sglang_dflash2.yaml"
+    assert cfg_path.is_file()
+    cfg = load_config(cfg_path)
+    plan = build_deployment_plan(cfg, config_path=cfg_path)
+    assert plan.stack_name == "lento-sglang-dflash2"
+    assert set(plan.roles) == {"planner", "observer"}
+    spec = plan.endpoints["qwen27b"]
+    argv = spec.argv
+    assert "sglang.launch_server" in argv
+    assert spec.get_cli_option("--speculative-algorithm") == "DFLASH"
+    assert (
+        spec.get_cli_option("--speculative-draft-model-path")
+        == "z-lab/Qwen3.8-27B-DFlash2"
+    )
+    assert spec.get_cli_option("--speculative-dflash-block-size") == "8"
+    assert "--speculative-num-steps" not in argv
+    assert spec.get_cli_option("--attention-backend") == "fa3"
+    assert spec.get_cli_option("--mm-attention-backend") == "fa3"
+    assert spec.get_cli_option("--mamba-ssm-dtype") == "bfloat16"
+    assert spec.get_cli_option("--mamba-radix-cache-strategy") == "extra_buffer_lazy"
+    assert "--enable-nccl-nvls" in argv
+    assert "--enable-fused-qk-norm-rope" in argv
+    assert "--shared-expert-tp1" not in argv
+    assert spec.env["NCCL_NVLS_ENABLE"] == "1"
+    assert spec.env["SGLANG_USE_1STAGE_ALLREDUCE"] == "1"
+
+    # Also verify shared_expert_tp1 maps to env-only flag (not leaked to CLI).
+    fp8_cfg = cfg.model_copy(deep=True)
+    fp8_cfg.endpoints["qwen27b"].args["shared_expert_tp1"] = True
+    fp8_plan = build_deployment_plan(fp8_cfg, config_path=cfg_path)
+    fp8_spec = fp8_plan.endpoints["qwen27b"]
+    assert fp8_spec.env["SGLANG_SHARED_EXPERT_TP1"] == "1"
+    assert "--shared-expert-tp1" not in fp8_spec.argv
+
+
 def test_sglang_and_pytorch_backends() -> None:
     """SGLang and PyTorch backends build launch specs and enforce role constraints."""
     sglang = get_engine("sglang")
@@ -70,6 +107,54 @@ def test_sglang_and_pytorch_backends() -> None:
     sg_spec = sglang.build_launch_spec(planner)
     assert "sglang.launch_server" in sg_spec.command
     assert "--speculative-algorithm" in sg_spec.command
+    assert "MTP" in sg_spec.command
+    assert "--speculative-num-steps" in sg_spec.command
+
+    dflash_planner = ModelConfig(
+        role=ModelRole.PLANNER,
+        model_id="Qwen/Qwen3.8-27B",
+        engine="sglang",
+        port=30122,
+        tensor_parallel_size=8,
+        quantization=QuantizationConfig(
+            kv_cache_dtype="bfloat16", ssm_cache_dtype="bfloat16"
+        ),
+        speculative=SpeculativeConfig(
+            enabled=True,
+            method="dflash2",
+            draft_model="z-lab/Qwen3.8-27B-DFlash2",
+            num_speculative_tokens=8,
+        ),
+        engine_args={
+            "served_model_name": ["Qwen3.8-27B-Base", "fallback"],
+            "trust_remote_code": True,
+            "attention_backend": "fa3",
+            "mm_attention_backend": "fa3",
+            "enable_nccl_nvls": True,
+            "enable_fused_qk_norm_rope": True,
+            "shared_expert_tp1": True,
+            "mamba_radix_cache_strategy": "extra_buffer_lazy",
+            "chunked_prefill_size": 32768,
+            "disable_prefill_cuda_graph": True,
+        },
+        env={"SGLANG_SHARED_EXPERT_TP1": "0"},
+    )
+    df_spec = sglang.build_launch_spec(dflash_planner)
+    cmd = df_spec.command
+    assert cmd[cmd.index("--speculative-algorithm") + 1] == "DFLASH"
+    assert cmd[cmd.index("--speculative-dflash-block-size") + 1] == "8"
+    assert "--speculative-num-steps" not in cmd
+    assert cmd[cmd.index("--served-model-name") + 1] == "Qwen3.8-27B-Base"
+    assert cmd[cmd.index("--mamba-ssm-dtype") + 1] == "bfloat16"
+    assert cmd[cmd.index("--attention-backend") + 1] == "fa3"
+    assert cmd[cmd.index("--mamba-radix-cache-strategy") + 1] == "extra_buffer_lazy"
+    assert "--enable-nccl-nvls" in cmd
+    assert "--enable-fused-qk-norm-rope" in cmd
+    assert "--disable-prefill-cuda-graph" in cmd
+    assert "--trust-remote-code" in cmd
+    assert df_spec.env["NCCL_NVLS_ENABLE"] == "1"
+    # Explicit model.env takes precedence over backend default.
+    assert df_spec.env["SGLANG_SHARED_EXPERT_TP1"] == "0"
 
     with pytest.raises(ConfigError, match="planner/observer"):
         sglang.validate_config(

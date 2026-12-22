@@ -80,6 +80,7 @@ _VLLM_SPECIAL_ARG_KEYS = frozenset(
         "use_v2_model_runner",
     }
 )
+_SGLANG_SPECIAL_ARG_KEYS = frozenset({"shared_expert_tp1", "mamba_ssm_dtype"})
 
 
 def _format_http_host(host: str) -> str:
@@ -315,6 +316,11 @@ def _build_sglang_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
             argv.extend(["--quantization", ep.quantization.method])
         if ep.quantization.kv_cache_dtype not in ("auto", ep.dtype):
             argv.extend(["--kv-cache-dtype", ep.quantization.kv_cache_dtype])
+        if ep.quantization.ssm_cache_dtype and "mamba_ssm_dtype" not in args:
+            argv.extend(["--mamba-ssm-dtype", ep.quantization.ssm_cache_dtype])
+
+    if args.get("mamba_ssm_dtype"):
+        argv.extend(["--mamba-ssm-dtype", str(args["mamba_ssm_dtype"])])
 
     if not ep.enable_prefix_caching:
         argv.append("--disable-radix-cache")
@@ -322,12 +328,26 @@ def _build_sglang_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
         argv.append("--disable-cuda-graph")
 
     if ep.speculative is not None and ep.speculative.enabled:
-        argv.extend(["--speculative-algorithm", ep.speculative.method.upper()])
-        if ep.speculative.draft_model:
-            argv.extend(["--speculative-draft-model-path", ep.speculative.draft_model])
-        argv.extend(["--speculative-num-steps", str(ep.speculative.num_tokens)])
+        method = ep.speculative.method.strip().lower()
+        if method in ("dflash", "dflash2"):
+            argv.extend(["--speculative-algorithm", "DFLASH"])
+            if ep.speculative.draft_model:
+                argv.extend(
+                    ["--speculative-draft-model-path", ep.speculative.draft_model]
+                )
+            if ep.speculative.num_tokens:
+                argv.extend(
+                    ["--speculative-dflash-block-size", str(ep.speculative.num_tokens)]
+                )
+        else:
+            argv.extend(["--speculative-algorithm", ep.speculative.method.upper()])
+            if ep.speculative.draft_model:
+                argv.extend(
+                    ["--speculative-draft-model-path", ep.speculative.draft_model]
+                )
+            argv.extend(["--speculative-num-steps", str(ep.speculative.num_tokens)])
 
-    _append_passthrough_args(argv, args)
+    _append_passthrough_args(argv, args, skip_keys=_SGLANG_SPECIAL_ARG_KEYS)
     return argv
 
 
@@ -542,6 +562,10 @@ def build_deployment_plan(
             argv = _build_vllm_argv(py_bin, ep, ep_port)
             markers = ["vllm.entrypoints.openai.api_server", f"--port {ep_port}"]
         elif ep.backend == "sglang":
+            if ep.args.get("enable_nccl_nvls"):
+                env.setdefault("NCCL_NVLS_ENABLE", "1")
+            if ep.args.get("shared_expert_tp1"):
+                env.setdefault("SGLANG_SHARED_EXPERT_TP1", "1")
             argv = _build_sglang_argv(py_bin, ep, ep_port)
             markers = ["sglang.launch_server", f"--port {ep_port}"]
         else:

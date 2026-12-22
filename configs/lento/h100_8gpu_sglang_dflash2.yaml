@@ -1,0 +1,79 @@
+# Standalone SGLang 0.5.22 + DFlash2 (TP=8) preset for 8x NVIDIA H100 (SM90).
+#
+# Defaults to lossless BF16 weights. To run an FP8 Block128 checkpoint of
+# Qwen3.8-27B at TP=8 on SGLang 0.5.22, replace `model:` with the FP8 model
+# path and set `args.shared_expert_tp1: true` (sets SGLANG_SHARED_EXPERT_TP1=1
+# to bypass the dense-layer `(512/8) % 128` check).
+name: lento-sglang-dflash2
+
+gateway:
+  host: 127.0.0.1
+  port: 8080
+
+endpoints:
+  qwen27b:
+    api: openai
+    backend: sglang
+    model: Qwen/Qwen3.8-27B
+    host: 127.0.0.1
+    port: 30122
+    gpus: [0, 1, 2, 3, 4, 5, 6, 7]
+    tp: 8
+    gpu_memory_utilization: 0.75
+    max_model_len: 131072
+    max_num_seqs: 8
+    dtype: bfloat16
+    enable_prefix_caching: true
+    enable_cuda_graph: true
+    speculative:
+      enabled: true
+      method: dflash2
+      draft_model: z-lab/Qwen3.8-27B-DFlash2
+      num_tokens: 8
+    quantization:
+      kv_cache_dtype: bfloat16
+      ssm_cache_dtype: bfloat16
+    capabilities:
+      - chat_completions
+      - tool_calling
+      - vision
+      - kv_eviction
+    args:
+      trust_remote_code: true
+      attention_backend: fa3
+      mm_attention_backend: fa3
+      enable_fused_qk_norm_rope: true
+      enable_nccl_nvls: true
+      cuda_graph_max_bs_decode: 8
+      chunked_prefill_size: 32768
+      max_prefill_tokens: 32768
+      mamba_radix_cache_strategy: extra_buffer_lazy
+      mamba_full_memory_ratio: 0.9
+      mamba_track_interval: 512
+      mm_processor_worker_num: 4
+      mm_io_worker_num: 4
+      schedule_conservativeness: 0.2
+      num_continuous_decode_steps: 1
+      enable_cache_report: true
+      decode_log_interval: 100
+      reasoning_parser: qwen3
+      tool_call_parser: qwen3_coder
+    env:
+      OMP_NUM_THREADS: "1"
+      CUDA_DEVICE_ORDER: PCI_BUS_ID
+      NCCL_NVLS_ENABLE: "1"
+      NCCL_PROTO: Simple
+      NCCL_ALGO: allreduce:nvls
+      SGLANG_USE_1STAGE_ALLREDUCE: "1"
+      NCCL_MAX_CTAS: "32"
+      CUDA_DEVICE_MAX_CONNECTIONS: "32"
+      SGLANG_DISABLE_CUDAGRAPH_CHECK: "1"
+      SGLANG_JIT_DEEPGEMM_FAST_WARMUP: "1"
+      SGLANG_JIT_DEEPGEMM_COMPILE_WORKERS: "8"
+      SGLANG_ENABLE_SPEC_V2: "1"
+      SGLANG_MM_PRECOMPUTE_HASH: "1"
+      SGLANG_MM_BUFFER_SIZE_MB: "0"
+
+roles:
+  planner: qwen27b
+  observer: qwen27b
