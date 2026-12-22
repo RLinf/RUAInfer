@@ -1,0 +1,129 @@
+--- a/vllm/v1/core/kv_cache_utils.py
++++ b/vllm/v1/core/kv_cache_utils.py
+@@ -1059,6 +1059,12 @@
+         # All layers have the same page size, no need to unify.
+         return kv_cache_spec
+ 
++    mamba_block_sizes = [
++        spec.block_size
++        for spec in kv_cache_spec.values()
++        if isinstance(spec, MambaSpec)
++    ]
++    mamba_block_size = max(mamba_block_sizes) if mamba_block_sizes else None
+     max_page_size = max(page_sizes)
+     new_kv_cache_spec = {}
+     for layer_name, layer_spec in kv_cache_spec.items():
+@@ -1076,7 +1082,22 @@
+             new_kv_cache_spec[layer_name] = new_spec
+         else:
+             layer_page_size = layer_spec.page_size_bytes
+-            if max_page_size % layer_page_size == 0:
++            if (
++                mamba_block_size is not None
++                and isinstance(layer_spec, SlidingWindowSpec)
++                and layer_spec.indexes_kv_by_block_stride
++                and mamba_block_size % layer_spec.block_size == 0
++                and layer_page_size * (mamba_block_size // layer_spec.block_size)
++                <= max_page_size
++            ):
++                # Align SWA draft/target block_size to Mamba's block_size and pad
++                # the physical page instead of multiplying scheduler_block_size.
++                new_spec = replace(
++                    layer_spec,
++                    block_size=mamba_block_size,
++                    page_size_padded=max_page_size,
++                )
++            elif max_page_size % layer_page_size == 0:
+                 ratio = max_page_size // layer_page_size
+                 new_block_size = layer_spec.block_size * ratio
+                 new_spec = replace(layer_spec, block_size=new_block_size)
+--- a/vllm/config/speculative.py
++++ b/vllm/config/speculative.py
+@@ -1483,6 +1483,12 @@
+     def use_dflash(self) -> bool:
+         return self.method == "dflash"
+ 
++    def needs_eagle_block_drop(self) -> bool:
++        # DFlash stores unshifted context K/V from target hidden states and
++        # writes query/mask K/V strictly past the finalized prefix, so its
++        # cached blocks are never polluted by next-prefill lookahead tokens.
++        return self.use_eagle() and not self.use_dflash()
++
+     def use_dspark(self) -> bool:
+         return self.method == "dspark"
+ 
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ -245,6 +245,7 @@
+         )
+         speculative_config = vllm_config.speculative_config
+         self.use_eagle = False
++        self.drop_eagle_block = False
+         self.num_spec_tokens = vllm_config.num_speculative_tokens
+         self.num_lookahead_tokens = vllm_config.num_lookahead_tokens
+         # Positions past the computed tokens that the drafter reads mid-prefill.
+@@ -263,6 +264,7 @@
+                     vllm_num_speculative_tokens=self.num_spec_tokens,
+                 )
+             self.use_eagle = speculative_config.use_eagle()
++            self.drop_eagle_block = speculative_config.needs_eagle_block_drop()
+             if self.use_eagle:
+                 self.num_prefill_lookahead = (
+                     self.num_spec_tokens
+@@ -279,7 +281,7 @@
+             max_model_len=self.max_model_len,
+             max_in_flight_tokens=vllm_config.max_in_flight_tokens,
+             enable_caching=self.cache_config.enable_prefix_caching,
+-            use_eagle=self.use_eagle,
++            use_eagle=self.drop_eagle_block,
+             num_prefill_lookahead=self.num_prefill_lookahead,
+             log_stats=self.log_stats,
+             enable_kv_cache_events=self.enable_kv_cache_events,
+@@ -389,12 +391,12 @@
+         if start >= prefill_end:
+             return num_new_tokens
+ 
+-        block_size = self.cache_config.block_size
++        block_size = self.block_size
+         # The last block-aligned position whose state can be cached. With
+         # Eagle, FullAttn prunes the last matching block, so back off one
+         # block to avoid a Mamba cache miss.
+         last_cache_position = request.num_tokens - request.num_tokens % block_size
+-        if self.use_eagle:
++        if self.drop_eagle_block:
+             last_cache_position = max(last_cache_position - block_size, 0)
+ 
+         end = start + num_new_tokens
+--- a/vllm/v1/core/kv_cache_coordinator.py
++++ b/vllm/v1/core/kv_cache_coordinator.py
+@@ -773,7 +773,7 @@
+ 
+         num_groups = len(self.kv_cache_config.kv_cache_groups)
+         hit_length = max_cache_hit_length
+-        longest_hit_length = 0
++        max_group_hit = [0] * len(self.attention_groups)
+         hit_blocks_by_group: list[list[KVCacheBlock] | None] = [None] * num_groups
+         hit_length_by_group: list[int] = [0] * num_groups
+ 
+@@ -851,7 +851,7 @@
+                     hit_blocks_by_group[group_id] = blocks
+                     hit_length_by_group[group_id] = _new_hit_length
+ 
+-                longest_hit_length = max(longest_hit_length, curr_hit_length)
++                max_group_hit[idx] = max(max_group_hit[idx], _new_hit_length)
+ 
+             if curr_hit_length >= hit_length:
+                 break
+@@ -874,7 +874,11 @@
+         # Uncached shared prefix detection: if any attn. group cached a longer
+         # prefix than the reconciled hit, it is an uncached common prefix across
+         # requests that a sparse-retention group hasn't cached yet.
+-        num_uncached_common_prefix_tokens = longest_hit_length - hit_length
++        shared_hit_length = min(
++            (h for h in max_group_hit if h > hit_length),
++            default=hit_length,
++        )
++        num_uncached_common_prefix_tokens = shared_hit_length - hit_length
+         cache_hit_blocks = tuple(
+             blocks if blocks is not None else [] for blocks in hit_blocks_by_group
+         )

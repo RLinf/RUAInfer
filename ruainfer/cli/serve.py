@@ -89,6 +89,12 @@ def add_serve_arguments(
         help="Run live plugin preflight checks even when --dry-run is set.",
     )
     parser.add_argument(
+        "--harness",
+        type=str,
+        default=None,
+        help="Optional compatibility harness (e.g. rpent).",
+    )
+    parser.add_argument(
         "--state-dir",
         type=Path,
         default=None,

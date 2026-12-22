@@ -25,12 +25,14 @@ import sys
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+import httpx
+
+from ruainfer.utils.rpc import is_same_host_url, split_unix_url
 
 logger = logging.getLogger("ruainfer.supervisor")
 
@@ -401,12 +403,36 @@ class SupervisedProcess:
                     f"service {self.spec.name!r} exited early with code {exit_code}"
                 )
             try:
-                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-                req = urllib.request.Request(self.spec.healthcheck_url, method="GET")
-                with opener.open(req, timeout=2.0) as resp:
-                    if 200 <= int(resp.status) < 300:
-                        return True
-            except (urllib.error.URLError, OSError, ValueError):
+                url = self.spec.healthcheck_url
+                if url.startswith(("unix://", "http+unix://")):
+                    sock_path, target_path = split_unix_url(url)
+                    if url.startswith("unix://") and not target_path:
+                        if (
+                            sock_path.endswith("/health")
+                            and not Path(sock_path).is_socket()
+                        ):
+                            sock_path = sock_path[: -len("/health")]
+                        target_path = "/health"
+                    elif not target_path:
+                        target_path = "/health"
+                    if Path(sock_path).exists():
+                        with httpx.Client(
+                            base_url="http://localhost",
+                            transport=httpx.HTTPTransport(uds=sock_path),
+                            trust_env=False,
+                            timeout=2.0,
+                        ) as client:
+                            resp = client.get(target_path)
+                            if 200 <= resp.status_code < 300:
+                                return True
+                else:
+                    with httpx.Client(
+                        timeout=2.0, trust_env=not is_same_host_url(url)
+                    ) as client:
+                        resp = client.get(url)
+                        if 200 <= resp.status_code < 300:
+                            return True
+            except (httpx.HTTPError, OSError, ValueError):
                 pass
             time.sleep(poll_interval_s)
         raise TimeoutError(

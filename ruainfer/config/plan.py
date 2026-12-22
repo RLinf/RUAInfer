@@ -83,6 +83,34 @@ _VLLM_SPECIAL_ARG_KEYS = frozenset(
 )
 
 
+def _format_http_host(host: str) -> str:
+    cleaned = host.strip()
+    if ":" in cleaned and not cleaned.startswith("["):
+        return f"[{cleaned}]"
+    return cleaned
+
+
+def _connectable_local_host(host: str) -> str:
+    cleaned = host.strip()
+    if cleaned in ("0.0.0.0", ""):
+        return "127.0.0.1"
+    if cleaned == "::":
+        return "[::1]"
+    return _format_http_host(cleaned)
+
+
+def _resolve_advertised_model(ep: EndpointConfig) -> str:
+    if ep.backend in ("vllm", "sglang"):
+        served = ep.args.get("served_model_name")
+        if isinstance(served, str) and served.strip():
+            return served.strip()
+        if isinstance(served, (list, tuple)):
+            for item in served:
+                if isinstance(item, str) and item.strip():
+                    return item.strip()
+    return ep.model
+
+
 def _build_vllm_speculative_config(ep: EndpointConfig) -> dict[str, Any] | None:
     spec = ep.speculative
     if spec is None or not spec.enabled:
@@ -472,17 +500,22 @@ def build_deployment_plan(
     ports = _assign_ports(config, gateway_host=gw_host, gateway_port=gw_port)
     ep_plugins = resolve_endpoint_plugins(config)
 
-    gw_base = f"http://{gw_host}:{gw_port}"
+    gw_base = f"http://{_format_http_host(gw_host)}:{gw_port}"
+    gw_health_host = _connectable_local_host(gw_host)
     shim_port = resolve_shim_port(config, gw_port)
     gateway_plan = GatewayPlan(
         host=gw_host,
         port=gw_port,
         base_url=gw_base,
         cors_origins=config.gateway.resolved_cors_origins(),
-        health_url=f"{gw_base}/health",
+        health_url=f"http://{gw_health_host}:{gw_port}/health",
         manifest_url=f"{gw_base}/v1/ruainfer/manifest",
         shutdown_url=f"{gw_base}/v1/admin/shutdown",
-        shim_url=f"http://{gw_host}:{shim_port}" if shim_port is not None else None,
+        shim_url=(
+            f"http://{_format_http_host(gw_host)}:{shim_port}"
+            if shim_port is not None
+            else None
+        ),
     )
 
     endpoint_specs: dict[str, EndpointLaunchSpec] = {}
@@ -534,8 +567,8 @@ def build_deployment_plan(
             base_url = f"unix://{ep.unix_socket}"
             health_url = f"unix://{ep.unix_socket}/health"
         else:
-            base_url = f"http://{ep.host}:{ep_port}"
-            health_url = f"http://{ep.host}:{ep_port}/health"
+            base_url = f"http://{_format_http_host(ep.host)}:{ep_port}"
+            health_url = f"http://{_connectable_local_host(ep.host)}:{ep_port}/health"
 
         metadata: dict[str, Any] = {
             "dp": ep.dp,
@@ -609,7 +642,7 @@ def build_deployment_plan(
             adapter=ep_spec.adapter,
             base_url=ep_spec.base_url,
             healthcheck_url=ep_spec.healthcheck_url,
-            model=ep_spec.model,
+            model=_resolve_advertised_model(ep_cfg),
             capabilities=caps,
             overrides=merged_overrides,
             qos=qos,

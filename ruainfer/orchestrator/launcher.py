@@ -63,10 +63,59 @@ from ruainfer.plugins.base import RuntimeProbe
 logger = logging.getLogger("ruainfer.launcher")
 
 
+def _extract_request_hostname(request_host: str | None) -> str:
+    if not request_host:
+        return "127.0.0.1"
+    raw = request_host.strip()
+    if not raw:
+        return "127.0.0.1"
+    if raw.startswith("["):
+        end = raw.find("]")
+        host = raw[1:end] if end != -1 else raw.strip("[]")
+    else:
+        host = raw.split(":", 1)[0]
+    cleaned = host.strip()
+    if not cleaned or cleaned in ("0.0.0.0", "::"):
+        return "127.0.0.1"
+    return cleaned
+
+
+def resolve_manifest_for_host(
+    manifest: StackManifest,
+    request_host: str | None,
+) -> dict[str, Any]:
+    """Serialize ``manifest`` and rewrite wildcard role hosts to ``request_host``."""
+    payload = manifest.to_dict()
+    target_host = _extract_request_hostname(request_host)
+    formatted_host = f"[{target_host}]" if ":" in target_host else target_host
+    roles = payload.get("roles")
+    if not isinstance(roles, dict):
+        return payload
+    for entry in roles.values():
+        if not isinstance(entry, dict):
+            continue
+        raw_url = entry.get("url")
+        if not isinstance(raw_url, str) or not raw_url:
+            continue
+        parsed = urllib.parse.urlsplit(raw_url)
+        if parsed.scheme in {"http", "https"} and (parsed.hostname or "") in {
+            "0.0.0.0",
+            "::",
+        }:
+            netloc = (
+                f"{formatted_host}:{parsed.port}"
+                if parsed.port is not None
+                else formatted_host
+            )
+            entry["url"] = urllib.parse.urlunsplit(parsed._replace(netloc=netloc))
+    return payload
+
+
 class _ManifestRequestHandler(BaseHTTPRequestHandler):
     """HTTP handler for v3 manifest discovery, health, metrics, and admin shutdown."""
 
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
@@ -98,7 +147,10 @@ class _ManifestRequestHandler(BaseHTTPRequestHandler):
         path = urllib.parse.urlsplit(self.path).path
         srv: ManifestHttpServer = self.server.owner  # type: ignore[attr-defined]
         if path == MANIFEST_PATH:
-            self._send_json(200, srv.manifest.to_dict())
+            self._send_json(
+                200,
+                resolve_manifest_for_host(srv.manifest, self.headers.get("Host")),
+            )
             return
         if path == "/health":
             self._send_json(
@@ -354,6 +406,7 @@ class StackLauncher:
         output_dir: str | Path | None = None,
         state_dir: str | Path | None = None,
         persist_state: bool = True,
+        harness: str | None = None,
         run_preflight: bool = True,
         probe: RuntimeProbe | None = None,
         on_shutdown: Callable[[dict[str, Any]], dict[str, Any] | None] | None = None,
@@ -370,6 +423,11 @@ class StackLauncher:
         self.output_dir = Path(output_dir) if output_dir is not None else None
         self.state_dir = Path(state_dir) if state_dir is not None else None
         self.persist_state = persist_state
+        if harness is not None:
+            from ruainfer.harnesses import normalize_harness
+
+            harness = normalize_harness(harness)
+        self.harness = harness
         self.run_preflight = run_preflight
         self.probe = probe
         self.on_shutdown = on_shutdown
@@ -424,6 +482,10 @@ class StackLauncher:
             run_preflight=do_preflight,
             probe=self.probe,
         )
+        if self.harness:
+            for ep_spec in plan.endpoints.values():
+                if ep_spec.backend == "role_worker" and "--harness" not in ep_spec.argv:
+                    ep_spec.argv.extend(["--harness", self.harness])
         self._plan = plan
         self._manifest = manifest_from_deployment_plan(plan)
         return plan
@@ -577,12 +639,12 @@ class StackLauncher:
                 )
             )
 
-        manifest_srv = self.start_manifest_only(
-            on_shutdown=self.on_shutdown,
-            auto_stop_on_shutdown=self.auto_stop_on_shutdown,
-        )
         try:
             self.supervisor.start_all(wait_ready=wait_ready, timeout_s=timeout_s)
+            manifest_srv = self.start_manifest_only(
+                on_shutdown=self.on_shutdown,
+                auto_stop_on_shutdown=self.auto_stop_on_shutdown,
+            )
             if self.persist_state:
                 self._state_path = write_stack_state(
                     self._build_runtime_state(plan),
@@ -631,6 +693,7 @@ def _launch_detached(
     log_dir: str | Path | None,
     timeout_s: float,
     state_dir: str | Path | None,
+    harness: str | None = None,
 ) -> int:
     resolved_log_dir = get_log_dir(resolved_name, log_dir)
     resolved_log_dir.mkdir(parents=True, exist_ok=True)
@@ -656,6 +719,8 @@ def _launch_detached(
         cmd.extend(["--roles", ",".join(roles)])
     if state_dir is not None:
         cmd.extend(["--state-dir", str(state_dir)])
+    if harness:
+        cmd.extend(["--harness", harness])
 
     with open(gateway_log, "ab") as log_handle:
         proc = subprocess.Popen(
@@ -715,6 +780,7 @@ def launch_stack(
     run_preflight: bool | None = None,
     wait_ready: bool = True,
     state_dir: str | Path | None = None,
+    harness: str | None = None,
 ) -> int:
     """Launch or dry-run a RUAInfer v3 stack from a validated ``RUAInferConfig``."""
     resolved_name = name or cfg.name
@@ -733,6 +799,7 @@ def launch_stack(
         output_dir=resolved_log_dir,
         state_dir=state_dir,
         run_preflight=effective_preflight,
+        harness=harness,
     )
     if dry_run:
         plan_dict = launcher.build_plan(run_preflight=effective_preflight)
@@ -753,6 +820,7 @@ def launch_stack(
             log_dir=resolved_log_dir,
             timeout_s=timeout_s,
             state_dir=state_dir,
+            harness=launcher.harness,
         )
 
     stop_event = threading.Event()
@@ -809,6 +877,7 @@ def serve_from_args(args: argparse.Namespace) -> int:
         dry_run=dry_run,
         run_preflight=run_preflight,
         state_dir=getattr(args, "state_dir", None),
+        harness=getattr(args, "harness", None),
     )
 
 
@@ -828,6 +897,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--detach", "-d", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--preflight", action="store_true")
+    parser.add_argument("--harness", type=str, default=None)
     return parser
 
 

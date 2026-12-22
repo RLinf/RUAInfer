@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         ManifestHttpServer,
         StackLauncher,
         launch_stack,
+        resolve_manifest_for_host,
         serve_from_args,
     )
     from ruainfer.orchestrator.metrics import (
@@ -85,6 +86,10 @@ _LAZY_EXPORTS: dict[str, tuple[str, str]] = {
     "pick_free_port": ("ruainfer.orchestrator.supervisor", "pick_free_port"),
     "process_identity": ("ruainfer.orchestrator.supervisor", "process_identity"),
     "remove_stack_state": ("ruainfer.orchestrator.state", "remove_stack_state"),
+    "resolve_manifest_for_host": (
+        "ruainfer.orchestrator.launcher",
+        "resolve_manifest_for_host",
+    ),
     "serve_from_args": ("ruainfer.orchestrator.launcher", "serve_from_args"),
     "stack_state_path": ("ruainfer.orchestrator.state", "stack_state_path"),
     "stop_owned_processes": (
@@ -119,6 +124,7 @@ __all__ = [
     "pick_free_port",
     "process_identity",
     "remove_stack_state",
+    "resolve_manifest_for_host",
     "serve_from_args",
     "stack_state_path",
     "stop_owned_processes",

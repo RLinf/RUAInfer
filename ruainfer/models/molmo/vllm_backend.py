@@ -153,6 +153,8 @@ class MolmoSpecWorkerExtension:
 class VllmMolmoBackend:
     """Thread-safe async vLLM V1 runner for Molmo2 (supports NVFP4 + point_ngram)."""
 
+    mm_encoder_cudagraph: bool = False
+
     def __init__(
         self,
         checkpoint: str,
@@ -167,6 +169,7 @@ class VllmMolmoBackend:
         prompt_lookup_max: int = 3,
         prompt_lookup_min: int = 2,
         enforce_eager: bool = False,
+        mm_encoder_cudagraph: bool = False,
         local_files_only: bool = True,
         max_image_cache: int = 32,
         warmup: bool = True,
@@ -188,6 +191,7 @@ class VllmMolmoBackend:
         self.prompt_lookup_max = int(prompt_lookup_max or 3)
         self.prompt_lookup_min = int(prompt_lookup_min or 2)
         self.enforce_eager = bool(enforce_eager)
+        self.mm_encoder_cudagraph = bool(mm_encoder_cudagraph)
         self.local_files_only = bool(local_files_only)
 
         self._image_cache_max = max(1, int(max_image_cache))
@@ -297,10 +301,13 @@ class VllmMolmoBackend:
         }
         if not self.enforce_eager:
             sizes = [s for s in (1, 2, 4, 8, 16) if s <= max(self.max_num_seqs, 8)]
-            kwargs["compilation_config"] = {
+            comp_cfg: dict[str, Any] = {
                 "cudagraph_mode": "FULL_AND_PIECEWISE",
                 "cudagraph_capture_sizes": sizes,
             }
+            if self.mm_encoder_cudagraph:
+                comp_cfg["cudagraph_mm_encoder"] = True
+            kwargs["compilation_config"] = comp_cfg
 
         qmode = (self.quantization or "none").lower()
         has_serialized = self._has_serialized_quant_config(self.checkpoint)

@@ -30,6 +30,7 @@ from ruainfer.utils.rpc.rpc import (
     RpcClient,
     RpcServer,
     is_same_host_url,
+    split_unix_url,
 )
 
 __all__ = [
@@ -46,4 +47,5 @@ __all__ = [
     "is_shm_available",
     "negotiate_accept_content_type",
     "normalize_content_type",
+    "split_unix_url",
 ]

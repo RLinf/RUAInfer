@@ -334,7 +334,7 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
     import signal
 
     calls: list[tuple[int, int]] = []
-    alive = {100, 200}
+    alive = {999100, 999200}
 
     def fake_identity(pid: int) -> dict[str, object] | None:
         if pid not in alive:
@@ -351,6 +351,9 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
         if sig == signal.SIGKILL:
             alive.discard(pgid)
 
+    def fail_kill(*args: object) -> None:
+        raise AssertionError("must not fall through to os.kill")
+
     monkeypatch.setattr(
         "ruainfer.orchestrator.supervisor.process_identity", fake_identity
     )
@@ -358,28 +361,30 @@ def test_stop_owned_processes_reverse_pgid_sigterm_then_sigkill(
         "ruainfer.orchestrator.supervisor.list_pgid_pids",
         lambda pgid: [pgid] if pgid in alive else [],
     )
+    monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.getpgrp", lambda: 1)
     monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.killpg", fake_killpg)
+    monkeypatch.setattr("ruainfer.orchestrator.supervisor.os.kill", fail_kill)
 
     entries = [
         {
-            "pid": 100,
-            "pgid": 100,
-            "start_ticks": "t-100",
-            "cmdline_markers": ["worker_100"],
+            "pid": 999100,
+            "pgid": 999100,
+            "start_ticks": "t-999100",
+            "cmdline_markers": ["worker_999100"],
         },
         {
-            "pid": 200,
-            "pgid": 200,
-            "start_ticks": "t-200",
-            "cmdline_markers": ["worker_200"],
+            "pid": 999200,
+            "pgid": 999200,
+            "start_ticks": "t-999200",
+            "cmdline_markers": ["worker_999200"],
         },
     ]
     res = stop_owned_processes(entries, timeout_s=0.15)
-    assert res["stopped_owned_pids"] == [200, 100]
+    assert res["stopped_owned_pids"] == [999200, 999100]
     assert res["absent_or_identity_mismatch_pids"] == []
-    assert calls[:2] == [(200, signal.SIGTERM), (100, signal.SIGTERM)]
-    assert (200, signal.SIGKILL) in calls
-    assert (100, signal.SIGKILL) in calls
+    assert calls[:2] == [(999200, signal.SIGTERM), (999100, signal.SIGTERM)]
+    assert (999200, signal.SIGKILL) in calls
+    assert (999100, signal.SIGKILL) in calls
 
 
 def test_supervised_process_stop_kills_entire_process_group(tmp_path: Path) -> None:
@@ -527,3 +532,89 @@ def test_preflight_and_bench_segment_single_prompt(
     bp_res = bench_perception.bench_segmenter("http://127.0.0.1:1", runs=1, warmup=1)
     assert "segment_prompt" in bp_res and "segment_point" in bp_res
     assert len(calls) == 4
+
+
+def test_manifest_server_rewrites_wildcard_hosts_from_request_header() -> None:
+    cfg = load_config_dict(
+        {
+            "name": "wildcard-manifest",
+            "gateway": {"host": "127.0.0.1", "port": 8080},
+            "endpoints": {
+                "qwen27b": {
+                    "backend": "vllm",
+                    "model": "/weights/qwen27b",
+                    "host": "0.0.0.0",
+                    "port": 33710,
+                    "args": {"served_model_name": "Qwen3.8-27B"},
+                },
+                "sam3": {
+                    "backend": "role_worker",
+                    "api": "segmenter",
+                    "adapter": "sam3",
+                    "runtime": "torch",
+                    "model": "facebook/sam3",
+                    "host": "127.0.0.1",
+                    "port": 29325,
+                },
+            },
+            "roles": {
+                "planner": "qwen27b",
+                "segmenter.sam3": "sam3",
+            },
+        }
+    )
+    launcher = StackLauncher(cfg, port=0, run_preflight=False)
+    with launcher.start_manifest_only() as srv:
+        resp_remote = httpx.get(
+            srv.manifest_url,
+            headers={"Host": "10.20.30.40:8080"},
+            trust_env=False,
+        )
+        assert resp_remote.status_code == 200
+        roles_remote = resp_remote.json()["roles"]
+        assert roles_remote["planner"]["url"] == "http://10.20.30.40:33710/v1"
+        assert roles_remote["planner"]["model_id"] == "Qwen3.8-27B"
+        assert roles_remote["segmenter.sam3"]["url"] == "http://127.0.0.1:29325"
+
+        resp_wildcard = httpx.get(
+            srv.manifest_url,
+            headers={"Host": "0.0.0.0:8080"},
+            trust_env=False,
+        )
+        assert resp_wildcard.status_code == 200
+        assert (
+            resp_wildcard.json()["roles"]["planner"]["url"]
+            == "http://127.0.0.1:33710/v1"
+        )
+
+
+def test_supervised_process_wait_ready_supports_tcp_and_unix_sockets(
+    tmp_path: Path,
+) -> None:
+    from ruainfer.orchestrator import SupervisedProcess
+    from ruainfer.utils.rpc import RpcServer
+
+    with RpcServer(role="custom", host="127.0.0.1", port=0) as tcp_srv:
+        tcp_proc = SupervisedProcess(
+            ProcessSpec(
+                name="tcp-health",
+                command=[sys.executable, "-c", "pass"],
+                env={},
+                healthcheck_url=f"{tcp_srv.url}/health",
+            ),
+            use_short_ipc=False,
+        )
+        assert tcp_proc.wait_ready(timeout_s=3.0, poll_interval_s=0.05) is True
+
+    sock_path = tmp_path / "worker.sock"
+    with RpcServer(role="segmenter", unix_socket=sock_path):
+        unix_proc = SupervisedProcess(
+            ProcessSpec(
+                name="unix-health",
+                command=[sys.executable, "-c", "pass"],
+                env={},
+                healthcheck_url=f"unix://{sock_path}/health",
+            ),
+            use_short_ipc=False,
+        )
+        assert unix_proc.wait_ready(timeout_s=3.0, poll_interval_s=0.05) is True

@@ -374,9 +374,13 @@ def _prepare_wire_value(
     raise CodecError(f"unsupported wire value type: {type(value).__name__}")
 
 
-def _restore_wire_value(value: Any, *, shm_reader: ShmReaderCache | None = None) -> Any:
+def _restore_wire_value(
+    value: Any, *, shm_reader: ShmReaderCache | None = None, allow_shm: bool = True
+) -> Any:
     if isinstance(value, Mapping):
         if value.get("__shm__") is True:
+            if not allow_shm:
+                raise CodecError("SHM array references are disabled on this endpoint")
             reader = (
                 shm_reader if shm_reader is not None else ShmReaderCache(max_entries=1)
             )
@@ -418,11 +422,14 @@ def _restore_wire_value(value: Any, *, shm_reader: ShmReaderCache | None = None)
             return base64.b64decode(value["data"])
 
         return {
-            str(k): _restore_wire_value(v, shm_reader=shm_reader)
+            str(k): _restore_wire_value(v, shm_reader=shm_reader, allow_shm=allow_shm)
             for k, v in value.items()
         }
     if isinstance(value, list):
-        return [_restore_wire_value(item, shm_reader=shm_reader) for item in value]
+        return [
+            _restore_wire_value(item, shm_reader=shm_reader, allow_shm=allow_shm)
+            for item in value
+        ]
     return value
 
 
@@ -489,6 +496,7 @@ def decode_payload(
     content_type: str = MSGPACK_CONTENT_TYPE,
     *,
     shm_reader: ShmReaderCache | None = None,
+    allow_shm: bool = True,
 ) -> Any:
     """Decode JSON or ``vnd.ruainfer.msgpack.v1`` bytes back into Python/NumPy values.
 
@@ -511,4 +519,4 @@ def decode_payload(
             unpacked = json.loads(raw.decode("utf-8"))
     except Exception as exc:
         raise CodecError(f"failed to decode {ctype} payload: {exc}") from exc
-    return _restore_wire_value(unpacked, shm_reader=shm_reader)
+    return _restore_wire_value(unpacked, shm_reader=shm_reader, allow_shm=allow_shm)

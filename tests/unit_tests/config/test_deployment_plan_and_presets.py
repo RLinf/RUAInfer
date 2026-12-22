@@ -178,5 +178,61 @@ def test_lento_presets_load_and_build_valid_plans(
             == "ruainfer.engines.kernels.sm90_hopper.worker_extension.HopperQwen38WorkerExtension"
         )
         assert qwen_spec.env["VLLM_H100_GDN_SPLITV"] == "1"
+        assert qwen_spec.get_cli_option("--mm-encoder-tp-mode") == "data"
+        fastseg_opts = cfg.endpoints["fastseg"].options
+        assert fastseg_opts["include_unknown"] is False
+        assert fastseg_opts["max_regions_per_frame"] == 12
+        assert fastseg_opts["reject_margin"] == 0.02
     else:
         assert plan.mps is None
+
+
+@pytest.mark.parametrize(
+    ("served_model_name", "expected_role_model"),
+    [
+        ("Qwen3.8-27B-NVFP4", "Qwen3.8-27B-NVFP4"),
+        (["Qwen3.8-27B-Alias", "fallback"], "Qwen3.8-27B-Alias"),
+    ],
+)
+def test_plan_advertises_served_model_name_and_connectable_wildcard_health(
+    served_model_name: str | list[str],
+    expected_role_model: str,
+) -> None:
+    """Role bindings advertise served_model_name and wildcard hosts get local health URLs."""
+    cfg = load_config_dict(
+        {
+            "name": "wildcard-served",
+            "gateway": {"host": "0.0.0.0", "port": 18080},
+            "endpoints": {
+                "qwen": {
+                    "backend": "vllm",
+                    "model": "/weights/qwen27b",
+                    "host": "0.0.0.0",
+                    "port": 33710,
+                    "args": {"served_model_name": served_model_name},
+                },
+                "sam3": {
+                    "backend": "role_worker",
+                    "api": "segmenter",
+                    "adapter": "sam3",
+                    "runtime": "torch",
+                    "model": "/weights/sam3.pt",
+                    "host": "::",
+                    "port": 29325,
+                },
+            },
+            "roles": {
+                "planner": "qwen",
+                "segmenter.sam3": "sam3",
+            },
+        }
+    )
+    plan = build_deployment_plan(cfg)
+    assert plan.gateway.health_url == "http://127.0.0.1:18080/health"
+    assert plan.endpoints["qwen"].model == "/weights/qwen27b"
+    assert plan.endpoints["qwen"].get_cli_option("--model") == "/weights/qwen27b"
+    assert plan.endpoints["qwen"].healthcheck_url == "http://127.0.0.1:33710/health"
+    assert plan.endpoints["sam3"].healthcheck_url == "http://[::1]:29325/health"
+    assert plan.endpoints["sam3"].base_url == "http://[::]:29325"
+    assert plan.roles["planner"].model == expected_role_model
+    assert plan.roles["segmenter.sam3"].model == "/weights/sam3.pt"
