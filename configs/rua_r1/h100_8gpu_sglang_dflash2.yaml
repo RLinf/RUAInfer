@@ -1,10 +1,10 @@
-# Standalone SGLang 0.5.22 + DFlash2 (TP=8) preset for 8x NVIDIA H100 (SM90).
+# Standalone RUA-R1 SGLang 0.5.22 + DFlash2 (TP=8) preset for 8x NVIDIA H100 (SM90).
 #
 # Defaults to lossless BF16 weights. To run an FP8 Block128 checkpoint of
 # Qwen3.8-27B at TP=8 on SGLang 0.5.22, replace `model:` with the FP8 model
 # path and set `args.shared_expert_tp1: true` (sets SGLANG_SHARED_EXPERT_TP1=1
 # to bypass the dense-layer `(512/8) % 128` check).
-name: lento-sglang-dflash2
+name: rua-r1-sglang-dflash2
 
 gateway:
   host: 127.0.0.1

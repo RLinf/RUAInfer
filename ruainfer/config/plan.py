@@ -80,7 +80,9 @@ _VLLM_SPECIAL_ARG_KEYS = frozenset(
         "use_v2_model_runner",
     }
 )
-_SGLANG_SPECIAL_ARG_KEYS = frozenset({"shared_expert_tp1", "mamba_ssm_dtype"})
+_SGLANG_SPECIAL_ARG_KEYS = frozenset(
+    {"served_model_name", "shared_expert_tp1", "mamba_ssm_dtype"}
+)
 
 
 def _format_http_host(host: str) -> str:
@@ -304,6 +306,14 @@ def _build_sglang_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
         "--mem-fraction-static",
         str(ep.gpu_memory_utilization),
     ]
+    served_name = args.get("served_model_name")
+    if isinstance(served_name, str) and served_name.strip():
+        argv.extend(["--served-model-name", served_name.strip()])
+    elif isinstance(served_name, (list, tuple)):
+        for item in served_name:
+            if isinstance(item, str) and item.strip():
+                argv.extend(["--served-model-name", item.strip()])
+                break
     if ep.dp > 1:
         argv.extend(["--dp", str(ep.dp)])
     if ep.max_model_len is not None:
@@ -316,11 +326,22 @@ def _build_sglang_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
             argv.extend(["--quantization", ep.quantization.method])
         if ep.quantization.kv_cache_dtype not in ("auto", ep.dtype):
             argv.extend(["--kv-cache-dtype", ep.quantization.kv_cache_dtype])
-        if ep.quantization.ssm_cache_dtype and "mamba_ssm_dtype" not in args:
-            argv.extend(["--mamba-ssm-dtype", ep.quantization.ssm_cache_dtype])
 
-    if args.get("mamba_ssm_dtype"):
-        argv.extend(["--mamba-ssm-dtype", str(args["mamba_ssm_dtype"])])
+    raw_ssm_dtype = args.get("mamba_ssm_dtype")
+    ssm_override = (
+        raw_ssm_dtype.strip()
+        if isinstance(raw_ssm_dtype, str)
+        else (
+            ""
+            if raw_ssm_dtype is None or isinstance(raw_ssm_dtype, bool)
+            else str(raw_ssm_dtype).strip()
+        )
+    )
+    ssm_dtype = ssm_override or (
+        ep.quantization.ssm_cache_dtype if ep.quantization is not None else None
+    )
+    if ssm_dtype:
+        argv.extend(["--mamba-ssm-dtype", str(ssm_dtype)])
 
     if not ep.enable_prefix_caching:
         argv.append("--disable-radix-cache")
@@ -340,7 +361,7 @@ def _build_sglang_argv(py_bin: str, ep: EndpointConfig, port: int) -> list[str]:
                     ["--speculative-dflash-block-size", str(ep.speculative.num_tokens)]
                 )
         else:
-            argv.extend(["--speculative-algorithm", ep.speculative.method.upper()])
+            argv.extend(["--speculative-algorithm", method.upper()])
             if ep.speculative.draft_model:
                 argv.extend(
                     ["--speculative-draft-model-path", ep.speculative.draft_model]

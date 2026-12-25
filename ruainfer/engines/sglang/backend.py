@@ -139,7 +139,17 @@ class SGLangEngineBackend(EngineBackend):
             cmd.extend(["--quantization", model.quantization.method])
         if model.quantization.kv_cache_dtype not in ("auto", model.dtype):
             cmd.extend(["--kv-cache-dtype", model.quantization.kv_cache_dtype])
-        ssm_dtype = args.get("mamba_ssm_dtype") or model.quantization.ssm_cache_dtype
+        raw_ssm_dtype = args.get("mamba_ssm_dtype")
+        ssm_override = (
+            raw_ssm_dtype.strip()
+            if isinstance(raw_ssm_dtype, str)
+            else (
+                ""
+                if raw_ssm_dtype is None or isinstance(raw_ssm_dtype, bool)
+                else str(raw_ssm_dtype).strip()
+            )
+        )
+        ssm_dtype = ssm_override or model.quantization.ssm_cache_dtype
         if ssm_dtype:
             cmd.extend(["--mamba-ssm-dtype", str(ssm_dtype)])
         if not model.enable_prefix_caching:
@@ -165,9 +175,7 @@ class SGLangEngineBackend(EngineBackend):
                         ]
                     )
             else:
-                cmd.extend(
-                    ["--speculative-algorithm", model.speculative.method.upper()]
-                )
+                cmd.extend(["--speculative-algorithm", method.upper()])
                 if model.speculative.draft_model:
                     cmd.extend(
                         [
@@ -211,7 +219,7 @@ class SGLangEngineBackend(EngineBackend):
             "reasoning_parser",
         ):
             val = args.get(value_key)
-            if val is not None and val is not False:
+            if val is not None and not isinstance(val, bool) and val != "":
                 cmd.extend([f"--{value_key.replace('_', '-')}", str(val)])
 
         return EngineLaunchSpec(

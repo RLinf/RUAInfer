@@ -37,6 +37,7 @@ from ruainfer.engines.kernels.sm103_blackwell import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LENTO_DIR = REPO_ROOT / "configs" / "lento"
+RUA_R1_DIR = REPO_ROOT / "configs" / "rua_r1"
 
 
 def test_lento_yaml_presets_and_deployment_plans() -> None:
@@ -56,11 +57,11 @@ def test_lento_yaml_presets_and_deployment_plans() -> None:
 
 def test_sglang_h100_dflash2_preset_and_launch_flags() -> None:
     """SGLang 0.5.22 DFlash2 H100 preset plans cleanly with verified CLI/env flags."""
-    cfg_path = LENTO_DIR / "h100_8gpu_sglang_dflash2.yaml"
+    cfg_path = RUA_R1_DIR / "h100_8gpu_sglang_dflash2.yaml"
     assert cfg_path.is_file()
     cfg = load_config(cfg_path)
     plan = build_deployment_plan(cfg, config_path=cfg_path)
-    assert plan.stack_name == "lento-sglang-dflash2"
+    assert plan.stack_name == "rua-r1-sglang-dflash2"
     assert set(plan.roles) == {"planner", "observer"}
     spec = plan.endpoints["qwen27b"]
     argv = spec.argv
@@ -90,6 +91,52 @@ def test_sglang_h100_dflash2_preset_and_launch_flags() -> None:
     assert fp8_spec.env["SGLANG_SHARED_EXPERT_TP1"] == "1"
     assert "--shared-expert-tp1" not in fp8_spec.argv
 
+    # enable_nccl_nvls defaults NCCL_NVLS_ENABLE=1 when omitted from ep.env.
+    nvls_cfg = cfg.model_copy(deep=True)
+    nvls_cfg.endpoints["qwen27b"].env.pop("NCCL_NVLS_ENABLE", None)
+    nvls_spec = build_deployment_plan(nvls_cfg, config_path=cfg_path).endpoints[
+        "qwen27b"
+    ]
+    assert "--enable-nccl-nvls" in nvls_spec.argv
+    assert nvls_spec.env["NCCL_NVLS_ENABLE"] == "1"
+
+    # Explicit ep.env overrides both backend-injected env defaults.
+    ovr_cfg = cfg.model_copy(deep=True)
+    ovr_cfg.endpoints["qwen27b"].args["shared_expert_tp1"] = True
+    ovr_cfg.endpoints["qwen27b"].env["NCCL_NVLS_ENABLE"] = "0"
+    ovr_cfg.endpoints["qwen27b"].env["SGLANG_SHARED_EXPERT_TP1"] = "0"
+    ovr_spec = build_deployment_plan(ovr_cfg, config_path=cfg_path).endpoints["qwen27b"]
+    assert ovr_spec.env["NCCL_NVLS_ENABLE"] == "0"
+    assert ovr_spec.env["SGLANG_SHARED_EXPERT_TP1"] == "0"
+
+    # Falsy/bool mamba_ssm_dtype falls back to quantization.ssm_cache_dtype;
+    # non-empty string overrides it.
+    for falsy in (None, "", "   ", False, True):
+        ssm_cfg = cfg.model_copy(deep=True)
+        ssm_cfg.endpoints["qwen27b"].args["mamba_ssm_dtype"] = falsy
+        ssm_spec = build_deployment_plan(ssm_cfg, config_path=cfg_path).endpoints[
+            "qwen27b"
+        ]
+        assert ssm_spec.get_cli_option("--mamba-ssm-dtype") == "bfloat16"
+
+    ssm_ovr_cfg = cfg.model_copy(deep=True)
+    ssm_ovr_cfg.endpoints["qwen27b"].args["mamba_ssm_dtype"] = "float32"
+    ssm_ovr_spec = build_deployment_plan(ssm_ovr_cfg, config_path=cfg_path).endpoints[
+        "qwen27b"
+    ]
+    assert ssm_ovr_spec.get_cli_option("--mamba-ssm-dtype") == "float32"
+
+    # List served_model_name emits first non-empty stripped entry (not JSON).
+    served_cfg = cfg.model_copy(deep=True)
+    served_cfg.endpoints["qwen27b"].args["served_model_name"] = [
+        "Qwen3.8-27B-Base",
+        "fallback",
+    ]
+    served_plan = build_deployment_plan(served_cfg, config_path=cfg_path)
+    served_spec = served_plan.endpoints["qwen27b"]
+    assert served_spec.get_cli_option("--served-model-name") == "Qwen3.8-27B-Base"
+    assert served_plan.roles["planner"].model == "Qwen3.8-27B-Base"
+
 
 def test_sglang_and_pytorch_backends() -> None:
     """SGLang and PyTorch backends build launch specs and enforce role constraints."""
@@ -100,15 +147,30 @@ def test_sglang_and_pytorch_backends() -> None:
         engine="sglang",
         port=30000,
         tensor_parallel_size=4,
+        quantization=QuantizationConfig(ssm_cache_dtype="bfloat16"),
         speculative=SpeculativeConfig(
-            enabled=True, method="mtp", num_speculative_tokens=5
+            enabled=True, method=" mtp ", num_speculative_tokens=5
         ),
+        engine_args={
+            "tool_call_parser": "",
+            "attention_backend": True,
+            "schedule_conservativeness": 0.0,
+            "mamba_ssm_dtype": False,
+        },
     )
     sg_spec = sglang.build_launch_spec(planner)
     assert "sglang.launch_server" in sg_spec.command
-    assert "--speculative-algorithm" in sg_spec.command
-    assert "MTP" in sg_spec.command
+    assert (
+        sg_spec.command[sg_spec.command.index("--speculative-algorithm") + 1] == "MTP"
+    )
     assert "--speculative-num-steps" in sg_spec.command
+    assert "--tool-call-parser" not in sg_spec.command
+    assert "--attention-backend" not in sg_spec.command
+    assert (
+        sg_spec.command[sg_spec.command.index("--schedule-conservativeness") + 1]
+        == "0.0"
+    )
+    assert sg_spec.command[sg_spec.command.index("--mamba-ssm-dtype") + 1] == "bfloat16"
 
     dflash_planner = ModelConfig(
         role=ModelRole.PLANNER,
