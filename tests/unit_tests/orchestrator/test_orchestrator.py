@@ -618,3 +618,85 @@ def test_supervised_process_wait_ready_supports_tcp_and_unix_sockets(
             use_short_ipc=False,
         )
         assert unix_proc.wait_ready(timeout_s=3.0, poll_interval_s=0.05) is True
+
+
+def test_omni_stream_plan_manifest_and_discovery() -> None:
+    from ruainfer.client.discovery import OpenAIEndpointHandle, RUAInferClient
+    from ruainfer.config import build_deployment_plan
+    from ruainfer.core.roles import RoleProtocol
+    from ruainfer.orchestrator.launcher import manifest_from_deployment_plan
+
+    base_cfg = {
+        "name": "omni-routing-test",
+        "endpoints": {
+            "omni_ep": {
+                "backend": "vllm_omni",
+                "api": "omni_stream",
+                "model": "Qwen/Qwen3-Omni-30B-A3B-Instruct",
+                "host": "127.0.0.1",
+                "port": 26801,
+            }
+        },
+        "roles": {
+            "custom.omni": "omni_ep",
+        },
+    }
+
+    plan_default = build_deployment_plan(
+        load_config_dict(base_cfg), run_preflight=False
+    )
+    assert (
+        plan_default.endpoints["omni_ep"].ws_url
+        == "ws://127.0.0.1:26801/v1/video/chat/stream"
+    )
+
+    custom_cfg = {
+        "name": "omni-routing-test",
+        "endpoints": {
+            "omni_ep": {
+                **base_cfg["endpoints"]["omni_ep"],
+                "args": {"ws_stream_path": "/v1/realtime?duplex=1"},
+            }
+        },
+        "roles": {
+            "custom.omni": "omni_ep",
+        },
+    }
+    plan_custom = build_deployment_plan(
+        load_config_dict(custom_cfg), run_preflight=False
+    )
+    ep_spec = plan_custom.endpoints["omni_ep"]
+    assert ep_spec.ws_url == "ws://127.0.0.1:26801/v1/realtime?duplex=1"
+    assert "--ws-stream-path" not in ep_spec.argv
+
+    manifest = manifest_from_deployment_plan(plan_custom)
+    role_ep = manifest.require_role("custom.omni")
+    assert role_ep.protocol == RoleProtocol.OMNI_STREAM.value
+    assert role_ep.url == "http://127.0.0.1:26801/v1"
+    assert role_ep.ws_url == "ws://127.0.0.1:26801/v1/realtime?duplex=1"
+
+    with RUAInferClient(manifest) as client:
+        handle = client._endpoints["custom.omni"]
+        assert isinstance(handle, OpenAIEndpointHandle)
+        assert handle.base_url == "http://127.0.0.1:26801/v1"
+        assert handle.ws_url == "ws://127.0.0.1:26801/v1/realtime?duplex=1"
+        assert client.openai_base_url("custom.omni") == "http://127.0.0.1:26801/v1"
+
+
+def test_vllm_omni_backend_shares_cli_and_ws_stream_path() -> None:
+    from ruainfer.core.config import ModelConfig
+    from ruainfer.core.roles import ModelRole
+    from ruainfer.engines.vllm_omni.backend import VllmOmniEngineBackend
+
+    backend = VllmOmniEngineBackend()
+    mc = ModelConfig(
+        role=ModelRole.PLANNER,
+        engine="vllm_omni",
+        model_id="Qwen/Qwen3-Omni-30B-A3B-Instruct",
+        host="127.0.0.1",
+        port=26801,
+        engine_args={"ws_stream_path": "v1/realtime?duplex=1"},
+    )
+    spec = backend.build_launch_spec(mc, python_executable=sys.executable)
+    assert "--omni" in spec.command
+    assert spec.metadata["ws_stream_path"] == "/v1/realtime?duplex=1"

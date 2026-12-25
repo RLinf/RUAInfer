@@ -354,6 +354,9 @@ def manifest_from_deployment_plan(plan: DeploymentPlan) -> StackManifest:
         if binding.api == "openai":
             protocol = RoleProtocol.OPENAI_HTTP.value
             url = f"{binding.base_url.rstrip('/')}/v1"
+        elif binding.api == "omni_stream":
+            protocol = RoleProtocol.OMNI_STREAM.value
+            url = f"{binding.base_url.rstrip('/')}/v1"
         else:
             protocol = RoleProtocol.ROLE_RPC.value
             url = binding.base_url
@@ -369,6 +372,7 @@ def manifest_from_deployment_plan(plan: DeploymentPlan) -> StackManifest:
             capabilities=tuple(binding.capabilities),
             endpoint_id=binding.endpoint,
             api=binding.api,
+            ws_url=binding.ws_url,
             extra=extra,
         )
     return StackManifest(

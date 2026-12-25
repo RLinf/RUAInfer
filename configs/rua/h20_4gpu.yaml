@@ -1,0 +1,75 @@
+# RUA preset for 4x NVIDIA H20-3e (SM90a, 141GB HBM3e, NVSwitch, CUDA 13.0)
+# Full-duplex Omni main planner (standard OpenAI HTTP / WS) + grounder role_worker
+# exposed via opt-in `--harness rpent` (POST /call).
+name: rua
+
+gateway:
+  host: 127.0.0.1
+  port: 8080
+
+endpoints:
+  omni_planner:
+    api: omni_stream
+    backend: vllm_omni
+    model: Qwen/Qwen3-Omni-30B-A3B-Instruct
+    host: 127.0.0.1
+    port: 26794
+    gpus: [0]
+    tp: 1
+    gpu_memory_utilization: 0.85
+    max_model_len: 32768
+    max_num_seqs: 8
+    dtype: bfloat16
+    capabilities:
+      - video_stream
+      - audio_stream
+      - chat_completions
+      - vision
+    args:
+      trust_remote_code: true
+      allowed_local_media_path: /dev/shm/ruainfer/media
+      ws_stream_path: /v1/video/chat/stream
+    env:
+      OMP_NUM_THREADS: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+
+  molmo:
+    api: grounder
+    backend: role_worker
+    adapter: molmo
+    runtime: vllm
+    model: allenai/Molmo2-8B
+    host: 127.0.0.1
+    port: 28320
+    gpus: [3]
+    tp: 1
+    gpu_memory_utilization: 0.45
+    max_model_len: 4096
+    max_num_seqs: 8
+    dtype: bfloat16
+    enable_cuda_graph: true
+    speculative:
+      enabled: true
+      method: point_ngram
+      num_tokens: 7
+      prompt_lookup_min: 2
+      prompt_lookup_max: 3
+    plugins:
+      - molmo_point_ngram
+    capabilities:
+      - ground
+      - ground_surface
+      - verify
+      - point_xy
+    options:
+      max_crops: 6
+      compile_mm_encoder: false
+      rpc_codec: msgpack
+    env:
+      OMP_NUM_THREADS: "1"
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+
+roles:
+  planner: omni_planner
+  planner.omni: omni_planner
+  grounder: molmo

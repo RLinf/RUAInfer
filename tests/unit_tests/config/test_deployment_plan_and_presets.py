@@ -236,3 +236,31 @@ def test_plan_advertises_served_model_name_and_connectable_wildcard_health(
     assert plan.endpoints["sam3"].base_url == "http://[::]:29325"
     assert plan.roles["planner"].model == expected_role_model
     assert plan.roles["segmenter.sam3"].model == "/weights/sam3.pt"
+
+
+def test_h20_presets_and_vllm_omni_ws_url() -> None:
+    """Clean H20 presets parse strictly and populate ws_url for vllm_omni."""
+    rua_path = REPO_ROOT / "configs" / "rua" / "h20_4gpu.yaml"
+    lento_path = LENTO_PRESET_DIR / "h20_4gpu.yaml"
+
+    rua_cfg = load_config(rua_path)
+    rua_plan = build_deployment_plan(rua_cfg, config_path=rua_path)
+    assert rua_plan.endpoints["omni_planner"].backend == "vllm_omni"
+    assert (
+        rua_plan.endpoints["omni_planner"].ws_url
+        == "ws://127.0.0.1:26794/v1/video/chat/stream"
+    )
+    assert (
+        rua_plan.roles["planner"].ws_url == "ws://127.0.0.1:26794/v1/video/chat/stream"
+    )
+    assert "--omni" in rua_plan.endpoints["omni_planner"].argv
+
+    lento_cfg = load_config(lento_path)
+    lento_plan = build_deployment_plan(lento_cfg, config_path=lento_path)
+    assert "vllm_video_compat" in lento_plan.endpoints["qwen27b"].applied_plugins
+    assert set(lento_cfg.roles) == {
+        "planner",
+        "observer",
+        "observer.lento",
+        "grounder",
+    }
