@@ -299,6 +299,12 @@ class _RpcHttpRequestHandler(BaseHTTPRequestHandler):
         self._send_bytes(200, resp_ctype, encoded)
 
 
+class _TcpRpcHttpRequestHandler(_RpcHttpRequestHandler):
+    # Headers and body are separate writes. Don't wait for a delayed ACK
+    # before sending small replies on persistent HTTP/1.1 connections.
+    disable_nagle_algorithm = True
+
+
 class _BaseRpcHttpServer:
     """Shared state mixin for TCP and Unix stream RPC servers."""
 
