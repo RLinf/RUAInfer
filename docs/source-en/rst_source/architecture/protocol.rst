@@ -95,11 +95,12 @@ Implemented in ``ruainfer/utils/rpc/`` (``codec.py`` and ``rpc.py``) and ``ruain
 
   - ``point_xy = [x, y]`` (``[col, row]``)
   - ``box_xyxy = [x1, y1, x2, y2]``
+  - The Molmo2 grounder clamps valid points to ``[0, width - 1]`` and ``[0, height - 1]`` so you can pass ``point_xy`` directly to ``segmenter.segment`` on the same frame.
 
 Standard RPC Methods
 ~~~~~~~~~~~~~~~~~~~~~~
 
-- ``grounder``: ``grounder.describe``, ``grounder.ground(image, query, mode="point")``, ``grounder.verify(image, query, point_xy)``
+- ``grounder``: ``grounder.describe``, ``grounder.ground(image, query, mode="manipulation")``, ``grounder.verify(image, query, point_xy)``
 - ``segmenter``: ``segmenter.describe``, ``segmenter.perceive(observation_id, frames)``, ``segmenter.segment(image, text_prompt=None, point_xy=None, box_xyxy=None, min_score=0.2)``
 - ``am_actor``: ``am_actor.describe``, ``am_actor.act(observation, instruction="", session_id=None)``, ``am_actor.reset(session_id=None)``
 - ``custom``: ``custom.describe``, ``custom.invoke(action, payload=None)``
