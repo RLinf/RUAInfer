@@ -97,6 +97,10 @@ class SGLangEngineBackend(EngineBackend):
         if model.gpus:
             env["CUDA_VISIBLE_DEVICES"] = ",".join(str(g) for g in model.gpus)
         _apply_mps_env(env, model, hardware)
+        if args.get("enable_nccl_nvls"):
+            env.setdefault("NCCL_NVLS_ENABLE", "1")
+        if args.get("shared_expert_tp1"):
+            env.setdefault("SGLANG_SHARED_EXPERT_TP1", "1")
         for key, val in model.env.items():
             env[str(key)] = str(val)
 
@@ -117,6 +121,16 @@ class SGLangEngineBackend(EngineBackend):
             "--mem-fraction-static",
             str(model.gpu_memory_utilization),
         ]
+        served_name = args.get("served_model_name")
+        if isinstance(served_name, str) and served_name.strip():
+            cmd.extend(["--served-model-name", served_name.strip()])
+        elif isinstance(served_name, (list, tuple)):
+            for item in served_name:
+                if isinstance(item, str) and item.strip():
+                    cmd.extend(["--served-model-name", item.strip()])
+                    break
+        if model.data_parallel_size > 1:
+            cmd.extend(["--dp", str(model.data_parallel_size)])
         if model.max_model_len is not None:
             cmd.extend(["--context-length", str(model.max_model_len)])
         if model.max_num_seqs:
@@ -125,27 +139,88 @@ class SGLangEngineBackend(EngineBackend):
             cmd.extend(["--quantization", model.quantization.method])
         if model.quantization.kv_cache_dtype not in ("auto", model.dtype):
             cmd.extend(["--kv-cache-dtype", model.quantization.kv_cache_dtype])
+        raw_ssm_dtype = args.get("mamba_ssm_dtype")
+        ssm_override = (
+            raw_ssm_dtype.strip()
+            if isinstance(raw_ssm_dtype, str)
+            else (
+                ""
+                if raw_ssm_dtype is None or isinstance(raw_ssm_dtype, bool)
+                else str(raw_ssm_dtype).strip()
+            )
+        )
+        ssm_dtype = ssm_override or model.quantization.ssm_cache_dtype
+        if ssm_dtype:
+            cmd.extend(["--mamba-ssm-dtype", str(ssm_dtype)])
         if not model.enable_prefix_caching:
             cmd.append("--disable-radix-cache")
         if not model.enable_cuda_graph:
             cmd.append("--disable-cuda-graph")
         if model.speculative.enabled and model.speculative.method:
-            cmd.extend(["--speculative-algorithm", model.speculative.method.upper()])
-            if model.speculative.draft_model:
-                cmd.extend(
-                    ["--speculative-draft-model-path", model.speculative.draft_model]
-                )
-            if model.speculative.num_speculative_tokens:
-                cmd.extend(
-                    [
-                        "--speculative-num-steps",
-                        str(model.speculative.num_speculative_tokens),
-                    ]
-                )
-        if args.get("tool_call_parser"):
-            cmd.extend(["--tool-call-parser", str(args["tool_call_parser"])])
-        if args.get("reasoning_parser"):
-            cmd.extend(["--reasoning-parser", str(args["reasoning_parser"])])
+            method = model.speculative.method.strip().lower()
+            if method in ("dflash", "dflash2"):
+                cmd.extend(["--speculative-algorithm", "DFLASH"])
+                if model.speculative.draft_model:
+                    cmd.extend(
+                        [
+                            "--speculative-draft-model-path",
+                            model.speculative.draft_model,
+                        ]
+                    )
+                if model.speculative.num_speculative_tokens:
+                    cmd.extend(
+                        [
+                            "--speculative-dflash-block-size",
+                            str(model.speculative.num_speculative_tokens),
+                        ]
+                    )
+            else:
+                cmd.extend(["--speculative-algorithm", method.upper()])
+                if model.speculative.draft_model:
+                    cmd.extend(
+                        [
+                            "--speculative-draft-model-path",
+                            model.speculative.draft_model,
+                        ]
+                    )
+                if model.speculative.num_speculative_tokens:
+                    cmd.extend(
+                        [
+                            "--speculative-num-steps",
+                            str(model.speculative.num_speculative_tokens),
+                        ]
+                    )
+        for flag_key in (
+            "trust_remote_code",
+            "enable_cache_report",
+            "enable_nccl_nvls",
+            "enable_fused_qk_norm_rope",
+            "disable_prefill_cuda_graph",
+        ):
+            if args.get(flag_key):
+                cmd.append(f"--{flag_key.replace('_', '-')}")
+        for value_key in (
+            "dist_init_addr",
+            "nccl_port",
+            "attention_backend",
+            "mm_attention_backend",
+            "cuda_graph_max_bs_decode",
+            "chunked_prefill_size",
+            "max_prefill_tokens",
+            "mamba_radix_cache_strategy",
+            "mamba_full_memory_ratio",
+            "mamba_track_interval",
+            "mm_processor_worker_num",
+            "mm_io_worker_num",
+            "schedule_conservativeness",
+            "num_continuous_decode_steps",
+            "decode_log_interval",
+            "tool_call_parser",
+            "reasoning_parser",
+        ):
+            val = args.get(value_key)
+            if val is not None and not isinstance(val, bool) and val != "":
+                cmd.extend([f"--{value_key.replace('_', '-')}", str(val)])
 
         return EngineLaunchSpec(
             engine=self.name,

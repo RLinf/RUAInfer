@@ -7,6 +7,7 @@ Strict v3 Configuration & Pure-YAML Presets
 RUAInfer v3 deploys multi-endpoint topologies using strict Pydantic v2 configuration (``ruainfer/config/``) built around four concepts: **Role**, **Endpoint**, **Process**, and **Binding**:
 
 - ``configs/lento/`` (``b300_1gpu.yaml``, ``h100_8gpu.yaml``, ``a800_8gpu.yaml``): Pure-YAML ``lento`` topology presets binding ``planner`` and ``observer`` (shared or split endpoints), ``grounder`` (Molmo2-8B), and ``segmenter`` (FastSAM-x + SigLIP2 or SAM3).
+- ``configs/rua_r1/`` (``h100_8gpu_sglang_dflash2.yaml``): Standalone RUA-R1 SGLang ``0.5.22`` + ``DFlash2`` (``TP=8``) H100 preset binding ``planner`` and ``observer`` to ``Qwen3.8-27B`` with ``fa3``, ``extra_buffer_lazy`` Radix cache, and NCCL NVLS.
 - ``ruainfer/config/``: Strict ``extra="forbid"`` schemas (``RUAInferConfig``, ``EndpointConfig``, ``RoleBinding``) and the pure, deterministic ``build_deployment_plan()`` planner.
 - ``ruainfer/plugins/``: Opt-in endpoint optimization plugins (``blackwell_megakernel``, ``hopper_fused``, ``molmo_point_ngram``) with explicit preflight checks and CLI/env injection.
 

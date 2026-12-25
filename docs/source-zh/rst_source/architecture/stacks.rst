@@ -7,6 +7,7 @@
 RUAInfer v3 基于 **Role / Endpoint / Process / Binding** 四概念严格配置模型（ ``ruainfer/config/`` ）编排多端点推理服务：
 
 - ``configs/lento/`` （ ``b300_1gpu.yaml``、``h100_8gpu.yaml``、``a800_8gpu.yaml`` ）：纯 YAML 拓扑配方，声明 ``planner`` / ``observer`` （共享或独立端点）、``grounder`` （Molmo2-8B）与 ``segmenter`` （FastSAM-x + SigLIP2 或 SAM3）绑定。
+- ``configs/rua_r1/`` （ ``h100_8gpu_sglang_dflash2.yaml`` ）：独立的 RUA-R1 SGLang ``0.5.22`` + ``DFlash2`` （ ``TP=8`` ）H100 预设，将 ``planner`` / ``observer`` 绑定至启用 ``fa3``、``extra_buffer_lazy`` Radix 缓存与 NCCL NVLS 的 ``Qwen3.8-27B`` 端点。
 - ``ruainfer/config/`` ：开启 ``extra="forbid"`` 的 Pydantic v2 校验模型（ ``RUAInferConfig``、``EndpointConfig``、``RoleBinding`` ）与纯函数确定性规划器 ``build_deployment_plan()`` 。
 - ``ruainfer/plugins/`` ：显式按需启用的优化插件（ ``blackwell_megakernel``、``hopper_fused``、``molmo_point_ngram`` ），提供启动前自检与 CLI/环境变量注入。
 
