@@ -41,8 +41,13 @@ RUA_R1_DIR = REPO_ROOT / "configs" / "rua_r1"
 
 
 def test_lento_yaml_presets_and_deployment_plans() -> None:
-    """All official configs/lento/*.yaml presets parse and plan for A800/H100/B300."""
-    for name in ("a800_8gpu.yaml", "h100_8gpu.yaml", "b300_1gpu.yaml"):
+    """All official configs/lento/*.yaml presets parse and plan for A800/H100/B300/MI325X."""
+    for name in (
+        "a800_8gpu.yaml",
+        "h100_8gpu.yaml",
+        "b300_1gpu.yaml",
+        "mi325x_3gpu.yaml",
+    ):
         cfg_path = LENTO_DIR / name
         assert cfg_path.is_file()
         cfg = load_config(cfg_path)
