@@ -32,6 +32,7 @@ from ruainfer.config.schema import (
     EndpointConfig,
     PluginConfig,
     RUAInferConfig,
+    resolve_shim_port,
     validate_port_assignments,
 )
 from ruainfer.core.errors import ConfigError
@@ -473,6 +474,9 @@ def _assign_ports(
         raise ConfigError(str(exc)) from exc
 
     used_ports: set[int] = {gateway_port}
+    shim_port = resolve_shim_port(config, gateway_port)
+    if shim_port is not None:
+        used_ports.add(shim_port)
     for ep in config.endpoints.values():
         if ep.port is not None:
             used_ports.add(ep.port)
@@ -539,6 +543,7 @@ def build_deployment_plan(
 
     gw_base = f"http://{_format_http_host(gw_host)}:{gw_port}"
     gw_health_host = _connectable_local_host(gw_host)
+    shim_port = resolve_shim_port(config, gw_port)
     gateway_plan = GatewayPlan(
         host=gw_host,
         port=gw_port,
@@ -547,6 +552,11 @@ def build_deployment_plan(
         health_url=f"http://{gw_health_host}:{gw_port}/health",
         manifest_url=f"{gw_base}/v1/ruainfer/manifest",
         shutdown_url=f"{gw_base}/v1/admin/shutdown",
+        shim_url=(
+            f"http://{_format_http_host(gw_host)}:{shim_port}"
+            if shim_port is not None
+            else None
+        ),
     )
 
     endpoint_specs: dict[str, EndpointLaunchSpec] = {}
@@ -659,6 +669,17 @@ def build_deployment_plan(
         merged_overrides = dict(binding.overrides)
         if binding.options:
             merged_overrides["options"] = dict(binding.options)
+        qos = None
+        if binding.qos is not None:
+            qos = binding.qos.model_dump()
+            qos["supports_priority"] = (
+                ep_spec.backend == "vllm"
+                and ep_spec.get_cli_option("--scheduling-policy") == "priority"
+            )
+            qos["max_num_seqs"] = ep_cfg.max_num_seqs
+            qos["reserved_fast_slots"] = int(
+                ep_cfg.options.get("reserved_fast_slots", 0)
+            )
         role_bindings[role_name] = RoleManifestBinding(
             role=role_name,
             endpoint=binding.endpoint,
@@ -669,6 +690,7 @@ def build_deployment_plan(
             model=_resolve_advertised_model(ep_cfg),
             capabilities=caps,
             overrides=merged_overrides,
+            qos=qos,
         )
 
     mps_plan = (

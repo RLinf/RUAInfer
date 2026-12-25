@@ -44,6 +44,7 @@ from ruainfer.core.manifest import MANIFEST_PATH, RoleEndpoint, StackManifest
 from ruainfer.core.roles import RoleProtocol
 from ruainfer.orchestrator.metrics import RequestMetrics
 from ruainfer.orchestrator.mps import CudaMpsManager
+from ruainfer.orchestrator.shim import LocalControlShim, ShimServer
 from ruainfer.orchestrator.state import (
     EndpointProcessState,
     StackRuntimeState,
@@ -350,14 +351,18 @@ def _filter_config_roles(
 def manifest_from_deployment_plan(plan: DeploymentPlan) -> StackManifest:
     """Build a ``StackManifest`` from a resolved ``DeploymentPlan``."""
     roles: dict[str, RoleEndpoint] = {}
+    shim_url = plan.gateway.shim_url
     for role_name, binding in plan.roles.items():
+        extra: dict[str, Any] = {}
         if binding.api == "openai":
             protocol = RoleProtocol.OPENAI_HTTP.value
             url = f"{binding.base_url.rstrip('/')}/v1"
+            if binding.qos is not None and shim_url:
+                extra["upstream_url"] = url
+                url = f"{shim_url}/r/{role_name}/v1"
         else:
             protocol = RoleProtocol.ROLE_RPC.value
             url = binding.base_url
-        extra: dict[str, Any] = {}
         if binding.adapter:
             extra["adapter"] = binding.adapter
         if binding.overrides:
@@ -371,14 +376,17 @@ def manifest_from_deployment_plan(plan: DeploymentPlan) -> StackManifest:
             api=binding.api,
             extra=extra,
         )
+    extra_meta: dict[str, Any] = {
+        "endpoints": sorted(plan.endpoints),
+        "mps_enabled": bool(plan.mps and plan.mps.enabled),
+    }
+    if shim_url:
+        extra_meta["shim_url"] = shim_url
     return StackManifest(
         stack=plan.stack_name,
         hardware="v3",
         roles=roles,
-        extra={
-            "endpoints": sorted(plan.endpoints),
-            "mps_enabled": bool(plan.mps and plan.mps.enabled),
-        },
+        extra=extra_meta,
     )
 
 
@@ -428,6 +436,7 @@ class StackLauncher:
         self.supervisor = ProcessSupervisor(use_short_ipc=True)
         self.mps = CudaMpsManager(None)
         self._manifest_server: ManifestHttpServer | None = None
+        self._shim_server: ShimServer | None = None
         self._manifest: StackManifest | None = None
         self._plan: DeploymentPlan | None = None
         self._state_path: Path | None = None
@@ -513,6 +522,8 @@ class StackLauncher:
         plan = self.build_deployment_plan(run_preflight=False)
         manifest = manifest_from_deployment_plan(plan)
         self._manifest = manifest
+        if plan.gateway.shim_url and self._shim_server is None:
+            self._shim_server = self._start_shim(plan, manifest)
         gw_host = self.host_override or plan.gateway.host
         gw_port = (
             self.port_override if self.port_override is not None else plan.gateway.port
@@ -526,6 +537,24 @@ class StackLauncher:
             auto_stop_on_shutdown=auto_stop_on_shutdown,
         ).start()
         return self._manifest_server
+
+    def _start_shim(self, plan: DeploymentPlan, manifest: StackManifest) -> ShimServer:
+        assert plan.gateway.shim_url is not None
+        shim_addr = urllib.parse.urlsplit(plan.gateway.shim_url)
+        am_actor_reset = None
+        if "am_actor" in manifest.roles:
+            from ruainfer.client import RUAInferClient
+
+            client = RUAInferClient.from_manifest(manifest)
+
+            def am_actor_reset(session_id: str) -> dict[str, Any]:
+                return client.endpoints["am_actor"].reset(session_id=session_id)
+
+        return ShimServer(
+            lambda: LocalControlShim.from_plan(plan, am_actor_reset=am_actor_reset),
+            host=shim_addr.hostname or plan.gateway.host,
+            port=int(shim_addr.port or 0),
+        ).start()
 
     def _build_runtime_state(self, plan: DeploymentPlan) -> StackRuntimeState:
         assert self._manifest_server is not None
@@ -632,6 +661,9 @@ class StackLauncher:
             if self._manifest_server is not None:
                 self._manifest_server.stop()
                 self._manifest_server = None
+            if self._shim_server is not None:
+                self._shim_server.stop()
+                self._shim_server = None
             self.supervisor.stop_all()
             self.mps.stop()
             self.metrics.close()
