@@ -324,3 +324,50 @@ def test_molmo_vllm_backend_forwards_mm_encoder_cudagraph(monkeypatch) -> None:
 
     backend._build_engine_args()
     assert captured["compilation_config"]["cudagraph_mm_encoder"] is True
+
+
+def test_molmo_torch_loader_preserves_optional_processor_flags(monkeypatch) -> None:
+    """Keep Molmo2 spatial tokens while filtering unknown processor options."""
+    import sys
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    flags = {
+        "image_use_col_tokens": True,
+        "use_single_crop_col_tokens": False,
+        "use_single_crop_start_token": True,
+    }
+
+    class ProcessorMixin:
+        attributes = ["tokenizer"]
+        optional_attributes = list(flags)
+
+        def __init__(self, **kwargs):
+            self.received = kwargs
+
+    class MolmoProcessor(ProcessorMixin):
+        def __init__(self):
+            super().__init__(tokenizer="tok", unsupported=True, **flags)
+
+    original = ProcessorMixin.__init__
+    transformers = SimpleNamespace(
+        AutoProcessor=SimpleNamespace(
+            from_pretrained=lambda *a, **kw: MolmoProcessor()
+        ),
+        AutoModelForImageTextToText=Mock(),
+    )
+    processing = SimpleNamespace(ProcessorMixin=ProcessorMixin)
+    torch = SimpleNamespace(
+        cuda=SimpleNamespace(is_available=lambda: True), bfloat16="bf16"
+    )
+    monkeypatch.setitem(sys.modules, "transformers", transformers)
+    monkeypatch.setitem(sys.modules, "transformers.processing_utils", processing)
+    monkeypatch.setitem(sys.modules, "torch", torch)
+
+    config = ModelConfig(
+        role=ModelRole.GROUNDER, model_id="/local/molmo", engine="torch"
+    )
+    adapter = MolmoAdapter(config)
+    adapter.load()
+    assert ProcessorMixin.__init__ is original
+    assert adapter._processor.received == {"tokenizer": "tok", **flags}
