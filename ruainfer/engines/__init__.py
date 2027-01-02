@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from .registry import get_engine, get_engine_cls, list_engines, register_engine
     from .sglang.backend import SGLangEngineBackend
     from .strata9.backend import Strata9EngineBackend
+    from .ultrafast.backend import UltrafastEngineBackend
     from .vllm.backend import VllmEngineBackend
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "PyTorchEngineBackend",
     "SGLangEngineBackend",
     "Strata9EngineBackend",
+    "UltrafastEngineBackend",
     "VllmEngineBackend",
     "get_engine",
     "get_engine_cls",
@@ -49,6 +51,10 @@ def __getattr__(name: str) -> Any:
         from . import registry
 
         return getattr(registry, name)
+    if name == "UltrafastEngineBackend":
+        from .ultrafast.backend import UltrafastEngineBackend
+
+        return UltrafastEngineBackend
     if name == "VllmEngineBackend":
         from .vllm.backend import VllmEngineBackend
 

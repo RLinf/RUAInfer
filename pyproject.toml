@@ -75,6 +75,7 @@ Documentation = "https://rlinf.github.io/RUAInfer/en/"
 include-package-data = true
 
 [tool.setuptools.package-data]
+"ruainfer.engines.ultrafast" = ["launch.sh"]
 "ruainfer.engines.kernels" = ["**/*.cu", "**/*.cuh", "**/*.cpp", "**/*.h", "**/README.md"]
 
 [tool.pytest.ini_options]

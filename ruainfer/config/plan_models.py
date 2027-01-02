@@ -72,7 +72,7 @@ class EndpointLaunchSpec(PlanModel):
 
     name: str
     model: str
-    backend: Literal["vllm", "sglang", "role_worker"]
+    backend: Literal["vllm", "sglang", "ultrafast", "role_worker"]
     api: str
     adapter: str | None = None
     runtime: str | None = None

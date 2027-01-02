@@ -1,0 +1,28 @@
+# Set ULTRAFAST_LENTO_ROOT to the prepared RUA/Lento-1.0 directory.
+name: lento-ultrafast
+gateway: {host: 127.0.0.1, port: 8080}
+endpoints:
+  lento:
+    backend: ultrafast
+    api: openai
+    model: Qwen-Lento-1.0
+    host: 127.0.0.1
+    port: 26793
+    gpus: [0, 1, 2, 3, 4, 5, 6, 7]
+    tp: 8
+    dtype: bfloat16
+    gpu_memory_utilization: 0.85
+    max_model_len: 65280
+    enable_prefix_caching: true
+    enable_cuda_graph: true
+    speculative: {method: dflash2, num_tokens: 7}
+    options:
+      grounder_port: 28320
+      segmenter_port: 29324
+    env:
+      OMP_NUM_THREADS: "4"
+roles:
+  planner: lento
+  observer: lento
+  grounder: lento
+  segmenter: lento

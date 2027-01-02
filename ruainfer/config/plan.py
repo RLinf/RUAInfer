@@ -582,6 +582,19 @@ def build_deployment_plan(
                 env["VLLM_USE_V2_MODEL_RUNNER"] = "1"
             argv = _build_vllm_argv(py_bin, ep, ep_port)
             markers = ["vllm.entrypoints.openai.api_server", f"--port {ep_port}"]
+        elif ep.backend == "ultrafast":
+            from ruainfer.engines.ultrafast.backend import WORKER, build_endpoint_launch
+
+            if len(config.endpoints) != 1:
+                raise ConfigError("ultrafast owns the entire Lento worker")
+            if set(config.roles) != {"planner", "observer", "grounder", "segmenter"}:
+                raise ConfigError("ultrafast requires all four Lento roles")
+            launch = build_endpoint_launch(ep, ep_port, preflight=run_preflight)
+            if gw_port in ep.options.values():
+                raise ConfigError("ultrafast RPC port conflicts with gateway")
+            argv = launch.command
+            env.update(launch.env)
+            markers = [str(WORKER), f"--port {ep_port}"]
         elif ep.backend == "sglang":
             if ep.args.get("enable_nccl_nvls"):
                 env.setdefault("NCCL_NVLS_ENABLE", "1")
@@ -610,7 +623,7 @@ def build_deployment_plan(
             "gpu_memory_utilization": ep.gpu_memory_utilization,
             "dtype": ep.dtype,
         }
-        if ep.backend == "role_worker":
+        if ep.backend in ("role_worker", "ultrafast"):
             metadata["options"] = dict(ep.options)
             if ep.speculative is not None:
                 metadata["speculative"] = ep.speculative.model_dump(mode="json")
@@ -670,6 +683,11 @@ def build_deployment_plan(
             capabilities=caps,
             overrides=merged_overrides,
         )
+
+        if ep_cfg.backend == "ultrafast":
+            from ruainfer.engines.ultrafast.backend import bind_role
+
+            role_bindings[role_name] = bind_role(role_bindings[role_name], ep_cfg)
 
     mps_plan = (
         MpsPlan(

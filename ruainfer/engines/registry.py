@@ -27,6 +27,7 @@ _BUILTIN_MODULES: dict[str, str] = {
     "vllm": "ruainfer.engines.vllm.backend",
     "sglang": "ruainfer.engines.sglang.backend",
     "pytorch": "ruainfer.engines.pytorch.backend",
+    "ultrafast": "ruainfer.engines.ultrafast.backend",
     "strata9": "ruainfer.engines.strata9.backend",
 }
 _BUILTINS_LOADED = False

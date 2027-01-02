@@ -475,6 +475,10 @@ class StackLauncher:
         )
         if self.harness:
             for ep_spec in plan.endpoints.values():
+                if ep_spec.backend == "ultrafast":
+                    raise ConfigError(
+                        "ultrafast uses the native role APIs and does not support --harness"
+                    )
                 if ep_spec.backend == "role_worker" and "--harness" not in ep_spec.argv:
                     ep_spec.argv.extend(["--harness", self.harness])
         self._plan = plan

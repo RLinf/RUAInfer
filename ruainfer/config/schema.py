@@ -127,7 +127,7 @@ class EndpointConfig(StrictConfigModel):
     """Single deployment unit: 1 model, 1 backend, 1 process group."""
 
     model: str = Field(min_length=1)
-    backend: Literal["vllm", "sglang", "role_worker"]
+    backend: Literal["vllm", "sglang", "ultrafast", "role_worker"]
     api: Literal["openai", "grounder", "segmenter", "am_actor", "custom"] | None = None
     adapter: str | None = Field(default=None, min_length=1)
     runtime: Literal["vllm", "torch", "pytorch"] | None = None
@@ -166,7 +166,7 @@ class EndpointConfig(StrictConfigModel):
 
     @model_validator(mode="after")
     def _validate_endpoint(self) -> EndpointConfig:
-        if self.backend in ("vllm", "sglang"):
+        if self.backend in ("vllm", "sglang", "ultrafast"):
             if self.api is None:
                 self.api = "openai"
             elif self.api != "openai":

@@ -12,6 +12,7 @@ RUAInfer clearly separates upstream open-source research components it integrate
 - Four-Six: Upstream adaptive NVFP4 (`M=4` vs `M=6` per-block MSE selection) and static FP8 mixed-precision quantization algorithm, wrapped by RUAInfer's export/CLI tooling (`scripts/quantize/`, `foursix_quant.py`).
 - vLLM, SGLang, and FlashInfer: Upstream LLM serving engines, PagedAttention/Pooling runners, and attention/GEMM/sampling primitives.
 - RPent (https://github.com/RLinf/RPent): Upper-layer multi-agent Robot Use Agent (RUA) framework & asynchronous environment observer runtime, completely decoupled from RUAInfer via role-based protocols.
+- Ultrafast-Embodied (https://github.com/Ultrafast-Embodied/Ultrafast-Embodied, Apache-2.0). The optional Lento worker adapts initialization from RUA/Lento-1.0/runtime/engine/server.py at 582229304b28c576f6187780c3dbcff95a3f6b34. The external runtime, weights and assets remain subject to their respective licenses.
 - Strata9: On-device / edge inference runtime integration target.
 - Upstream foundation & perception models: Qwen3.8, Molmo 2, FastSAM, SigLIP 2, and SAM 3.
 

@@ -1,5 +1,6 @@
 include README.md README.zh-CN.md LICENSE CONTRIBUTING.md CONTRIBUTING_zh.md
 include pyproject.toml setup.py ruainfer-install.sh
+recursive-include ruainfer/engines/ultrafast launch.sh
 recursive-include ruainfer *.py *.cu *.cuh *.cpp *.h *.md *.yaml *.yml *.json
 recursive-include configs *.yaml *.yml *.json *.md
 recursive-include scripts *.py *.sh *.txt *.md
