@@ -104,10 +104,11 @@ class MolmoAdapter(ModelAdapter):
         orig_proc_init = ProcessorMixin.__init__
 
         def _compat_proc_init(self_proc: Any, *args: Any, **kwargs: Any) -> Any:
-            valid = set(getattr(self_proc, "attributes", ())) | {
-                "chat_template",
-                "audio_tokenizer",
-            }
+            valid = (
+                set(getattr(self_proc, "attributes", ()))
+                | set(getattr(self_proc, "optional_attributes", ()))
+                | {"chat_template", "audio_tokenizer"}
+            )
             filtered = {k: v for k, v in kwargs.items() if k in valid}
             return orig_proc_init(self_proc, *args, **filtered)
 
